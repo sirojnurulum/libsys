@@ -3,6 +3,7 @@
 <header>
   <nav aria-label="Navigasi katalog">
     <a href="{% url 'opac_search' %}" data-testid="public-nav-catalog">Katalog</a>
+    <a href="{% url 'ebook_list' %}" data-testid="public-nav-ebooks">E-Book</a>
     {% if user.is_authenticated %}
       <a href="{% url 'member_account' %}" data-testid="public-nav-account">Akun Saya</a>
       <form method="post" action="{% url 'member_logout' %}" style="display:inline">

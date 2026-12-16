@@ -1,0 +1,19 @@
+{% extends "patrons/base.html" %}
+{% block title %}E-Book — LibSys{% endblock %}
+{% block patron_content %}
+<h1>Koleksi E-Book</h1>
+<div data-testid="ebook-list">
+  <ul>
+    {% for ebook in ebooks %}
+      <li>
+        <a href="{% url 'ebook_detail' ebook.pk %}" data-testid="ebook-detail-link">{{ ebook.title }}</a>
+        {% if ebook.author %} — {{ ebook.author }}{% endif %}
+        {% if ebook.publication_year %} ({{ ebook.publication_year }}){% endif %}
+        <span>{{ ebook.get_category_display }} · {{ ebook.format|upper }}</span>
+      </li>
+    {% empty %}
+      <li>Belum ada e-book yang diterbitkan.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

@@ -19,6 +19,19 @@ from circulation.views import (
     staff_checkout,
 )
 from core.views import StaffLoginView, healthz, staff_home
+from digital.views import (
+    ebook_detail,
+    ebook_list,
+    ebook_read,
+    ebook_stream,
+    staff_ebook_create,
+    staff_ebook_delete,
+    staff_ebook_edit,
+    staff_ebook_list,
+    staff_network_create,
+    staff_network_delete,
+    staff_network_list,
+)
 from notifications.views import notification_log
 from patrons.views import (
     MemberLoginView,
@@ -43,6 +56,10 @@ urlpatterns = [
     path("katalog/", opac_search, name="opac_search"),
     path("katalog/<int:pk>/", opac_detail, name="opac_detail"),
     path("katalog/<int:bib_id>/reservasi/", account_reserve, name="opac_reserve"),
+    path("ebook/", ebook_list, name="ebook_list"),
+    path("ebook/<int:pk>/", ebook_detail, name="ebook_detail"),
+    path("ebook/<int:pk>/baca/", ebook_read, name="ebook_read"),
+    path("ebook/<int:pk>/stream/", ebook_stream, name="ebook_stream"),
     path("masuk/", MemberLoginView.as_view(), name="member_login"),
     path("keluar/", LogoutView.as_view(), name="member_logout"),
     path("akun/", member_account, name="member_account"),
@@ -73,4 +90,11 @@ urlpatterns = [
     path("staf/pengaturan-denda/", fine_policy_list, name="fine_policy_list"),
     path("staf/pengaturan-denda/baru/", fine_policy_create, name="fine_policy_create"),
     path("staf/pengaturan-denda/<int:pk>/ubah/", fine_policy_edit, name="fine_policy_edit"),
+    path("staf/ebook/", staff_ebook_list, name="staff_ebook_list"),
+    path("staf/ebook/baru/", staff_ebook_create, name="staff_ebook_create"),
+    path("staf/ebook/<int:pk>/ubah/", staff_ebook_edit, name="staff_ebook_edit"),
+    path("staf/ebook/<int:pk>/hapus/", staff_ebook_delete, name="staff_ebook_delete"),
+    path("staf/jaringan/", staff_network_list, name="staff_network_list"),
+    path("staf/jaringan/baru/", staff_network_create, name="staff_network_create"),
+    path("staf/jaringan/<int:pk>/hapus/", staff_network_delete, name="staff_network_delete"),
 ]

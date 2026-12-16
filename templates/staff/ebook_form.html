@@ -1,0 +1,11 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} E-Book — LibSys{% endblock %}
+{% block staff_content %}
+<h1>{% if is_create %}Tambah E-Book{% else %}Ubah E-Book{% endif %}</h1>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" data-testid="ebook-submit-button">Simpan</button>
+</form>
+<p><a href="{% url 'staff_ebook_list' %}">Kembali ke daftar e-book</a></p>
+{% endblock %}

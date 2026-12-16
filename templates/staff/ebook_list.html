@@ -1,0 +1,29 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}E-Book — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Kelola E-Book</h1>
+<p><a href="{% url 'staff_ebook_create' %}" data-testid="ebook-add-link">Tambah E-Book</a></p>
+<table data-testid="ebook-list-table">
+  <thead><tr><th>Judul</th><th>Pengarang</th><th>Format</th><th>Kategori</th><th>Terbit</th><th>Aksi</th></tr></thead>
+  <tbody>
+    {% for ebook in ebooks %}
+      <tr data-testid="ebook-row">
+        <td>{{ ebook.title }}</td>
+        <td>{{ ebook.author }}</td>
+        <td>{{ ebook.get_format_display }}</td>
+        <td>{{ ebook.get_category_display }}</td>
+        <td>{% if ebook.is_published %}Ya{% else %}Belum{% endif %}</td>
+        <td>
+          <a href="{% url 'staff_ebook_edit' ebook.pk %}" data-testid="ebook-edit-link">Ubah</a>
+          <form method="post" action="{% url 'staff_ebook_delete' ebook.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" data-testid="ebook-delete-button">Hapus</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Belum ada e-book.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

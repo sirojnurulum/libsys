@@ -1,0 +1,19 @@
+{% extends "patrons/base.html" %}
+{% block title %}{{ asset.title }} — LibSys{% endblock %}
+{% block patron_content %}
+<p><a href="{% url 'ebook_list' %}">Kembali ke daftar e-book</a></p>
+<article data-testid="ebook-detail">
+  <h1>{{ asset.title }}</h1>
+  <dl>
+    {% if asset.author %}<dt>Pengarang</dt><dd>{{ asset.author }}</dd>{% endif %}
+    {% if asset.publisher %}<dt>Penerbit</dt><dd>{{ asset.publisher }}</dd>{% endif %}
+    {% if asset.publication_year %}<dt>Tahun</dt><dd>{{ asset.publication_year }}</dd>{% endif %}
+    {% if asset.isbn %}<dt>ISBN</dt><dd>{{ asset.isbn }}</dd>{% endif %}
+    <dt>Kategori</dt><dd>{{ asset.get_category_display }}</dd>
+    <dt>Format</dt><dd>{{ asset.format|upper }}</dd>
+  </dl>
+  {% if asset.description %}<p>{{ asset.description }}</p>{% endif %}
+  <p>E-book hanya dapat dibaca dari komputer di dalam perpustakaan dan tidak dapat diunduh.</p>
+  <a href="{% url 'ebook_read' asset.pk %}" data-testid="ebook-read-button">Baca E-book</a>
+</article>
+{% endblock %}

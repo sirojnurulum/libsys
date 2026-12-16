@@ -1,0 +1,22 @@
+{% extends "patrons/base.html" %}
+{% block title %}Baca {{ asset.title }} — LibSys{% endblock %}
+{% block patron_content %}
+<p><a href="{% url 'ebook_detail' asset.pk %}">Kembali ke detail e-book</a></p>
+<h1>{{ asset.title }}</h1>
+{% if error %}
+  <p role="alert" data-testid="ebook-error">{{ error }}</p>
+{% else %}
+  <div data-testid="ebook-watermark" class="ebook-watermark">{{ patron.member_no }} — {{ patron.full_name }}</div>
+  {% if asset.format == "pdf" %}
+    <iframe data-testid="ebook-viewer" src="{{ stream_url }}#toolbar=0&navpanes=0" title="{{ asset.title }}" width="100%" height="800"></iframe>
+  {% else %}
+    <div data-testid="ebook-content">
+      {% for chapter in chapters %}
+        <p>{{ chapter|linebreaksbr }}</p>
+      {% empty %}
+        <p>Tidak ada teks yang dapat ditampilkan.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

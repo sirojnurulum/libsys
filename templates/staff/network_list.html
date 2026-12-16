@@ -1,0 +1,27 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Jaringan Perpustakaan — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Jaringan Dalam Perpustakaan</h1>
+<p>E-book hanya dapat dibaca dari alamat IP pada jaringan aktif di bawah ini.</p>
+<p><a href="{% url 'staff_network_create' %}" data-testid="network-add-link">Tambah Jaringan</a></p>
+<table data-testid="network-list-table">
+  <thead><tr><th>Label</th><th>CIDR</th><th>Aktif</th><th>Aksi</th></tr></thead>
+  <tbody>
+    {% for network in networks %}
+      <tr data-testid="network-row">
+        <td>{{ network.label }}</td>
+        <td>{{ network.cidr }}</td>
+        <td>{% if network.is_active %}Ya{% else %}Tidak{% endif %}</td>
+        <td>
+          <form method="post" action="{% url 'staff_network_delete' network.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" data-testid="network-delete-button">Hapus</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4">Belum ada jaringan yang diizinkan.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

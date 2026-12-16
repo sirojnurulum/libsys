@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "catalog",
     "reports",
     "notifications",
+    "digital",
     "patrons",
     "circulation",
 ]
@@ -80,6 +81,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_ROOT = BASE_DIR / "private_media"
+MEDIA_URL = "/private-media/"
+TRUSTED_PROXY_CIDRS = env("TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -89,5 +93,6 @@ LOGIN_REDIRECT_URL = "/akun/"
 LOGOUT_REDIRECT_URL = "/katalog/"
 STAFF_LOGIN_URL = "/staf/login/"
 HOLD_SHELF_DAYS = int(env("HOLD_SHELF_DAYS", "3"))
+EBOOK_MAX_UPLOAD_BYTES = int(env("EBOOK_MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "libsys@localhost")
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

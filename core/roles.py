@@ -11,6 +11,7 @@ def _permissions_for(role: str) -> list[Permission]:
         return list(
             Permission.objects.filter(
                 models.Q(content_type__app_label="catalog")
+                | models.Q(content_type__app_label="digital")
                 | models.Q(
                     content_type__app_label="patrons",
                     codename__in=[
