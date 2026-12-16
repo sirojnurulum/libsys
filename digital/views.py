@@ -406,9 +406,15 @@ def ebook_return(request, loan_id: int):
     patron = getattr(request.user, "patron", None)
     if patron is None:
         raise PermissionDenied
-    loan = get_object_or_404(
-        EbookLoan, pk=loan_id, patron=patron, returned_at__isnull=True
-    )
+    loan = EbookLoan.objects.filter(pk=loan_id, patron=patron).first()
+    if loan is None:
+        # Pinjaman teranonimkan (patron NULL) yang sudah dikembalikan tetap dianggap idempoten.
+        loan = get_object_or_404(
+            EbookLoan, pk=loan_id, patron__isnull=True, returned_at__isnull=False
+        )
+    if loan.returned_at is not None:
+        messages.info(request, "E-book sudah dikembalikan.")
+        return redirect("member_account")
     try:
         return_ebook(loan_id=loan.pk, patron=patron, now=timezone.now())
     except LendingError as exc:

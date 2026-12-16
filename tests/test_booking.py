@@ -1,7 +1,8 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from django.contrib.auth.models import Group, User
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import AuditLog
@@ -523,3 +524,66 @@ def test_staff_cancel_booking_requires_permission_and_post(client):
     assert client.post(url).status_code == 302
     booking.refresh_from_db()
     assert booking.status == "cancelled"
+
+
+@pytest.mark.django_db
+def test_booking_str_uses_jakarta_localtime():
+    staff = make_staff()
+    ws = make_workstation("PC-B1")
+    patron = make_patron("M030")
+    start = datetime(2030, 1, 15, 1, 0, tzinfo=UTC)
+    booking = create_booking(
+        workstation_id=ws.pk,
+        patron=patron,
+        start_at=start,
+        end_at=start + timedelta(hours=1),
+        actor=staff,
+        now=start - timedelta(hours=1),
+    )
+    assert "2030-01-15 08:00" in str(booking)
+    assert "2030-01-15 01:00" not in str(booking)
+
+
+@pytest.mark.django_db
+def test_booking_minimum_duration_is_15_minutes():
+    staff = make_staff()
+    ws = make_workstation("PC-B2")
+    patron = make_patron("M031")
+    now = timezone.make_aware(datetime(2030, 1, 15, 8, 0))
+    start = now + timedelta(hours=1)
+    with pytest.raises(KioskError) as exc:
+        create_booking(
+            workstation_id=ws.pk,
+            patron=patron,
+            start_at=start,
+            end_at=start + timedelta(minutes=10),
+            actor=staff,
+            now=now,
+        )
+    assert exc.value.code == "invalid_booking_duration"
+
+    booking = create_booking(
+        workstation_id=ws.pk,
+        patron=patron,
+        start_at=start,
+        end_at=start + timedelta(minutes=15),
+        actor=staff,
+        now=now,
+    )
+    assert booking.status == "booked"
+    assert booking.end_at - booking.start_at == timedelta(minutes=15)
+
+
+@pytest.mark.django_db
+def test_booking_check_constraint_rejects_non_positive_interval():
+    ws = make_workstation("PC-B3")
+    patron = make_patron("M032")
+    start = timezone.make_aware(datetime(2030, 1, 15, 9, 0))
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            WorkstationBooking.objects.create(
+                workstation=ws,
+                patron=patron,
+                start_at=start,
+                end_at=start,
+            )

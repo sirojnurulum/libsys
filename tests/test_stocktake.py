@@ -62,6 +62,9 @@ def test_scan_expected_duplicate_and_unexpected_barcodes():
     assert entry.scanned_by == staff
     assert entry.is_expected is True
     assert AuditLog.objects.filter(action="stocktake.scan", entity_id=str(entry.pk)).exists()
+    scan_audit = AuditLog.objects.get(action="stocktake.scan", entity_id=str(entry.pk))
+    assert scan_audit.metadata["is_expected"] is True
+    assert scan_audit.metadata["item_id"] == a.pk
 
     with pytest.raises(StocktakeError) as exc:
         scan_item(session_id=session.pk, barcode="BC-A", actor=staff, now=now)
@@ -70,10 +73,16 @@ def test_scan_expected_duplicate_and_unexpected_barcodes():
     outside = scan_item(session_id=session.pk, barcode="BC-B", actor=staff, now=now)
     assert outside.is_expected is False
     assert outside.item_id == b.pk
+    outside_audit = AuditLog.objects.get(action="stocktake.scan", entity_id=str(outside.pk))
+    assert outside_audit.metadata["is_expected"] is False
+    assert outside_audit.metadata["item_id"] == b.pk
     unknown = scan_item(session_id=session.pk, barcode="UNKNOWN-1", actor=staff, now=now)
     assert unknown.is_expected is False
     assert unknown.item_id is None
     assert unknown.barcode == "UNKNOWN-1"
+    unknown_audit = AuditLog.objects.get(action="stocktake.scan", entity_id=str(unknown.pk))
+    assert unknown_audit.metadata["is_expected"] is False
+    assert unknown_audit.metadata["item_id"] is None
 
     with pytest.raises(StocktakeError) as exc:
         scan_item(session_id=session.pk, barcode="", actor=staff, now=now)
@@ -103,6 +112,9 @@ def test_complete_session_summary_and_closed_rejects_scan():
     audit = AuditLog.objects.get(action="stocktake.complete")
     assert audit.metadata["missing"] == 1
     assert audit.metadata["unexpected"] == 1
+    assert audit.metadata["expected"] == 2
+    assert audit.metadata["scanned_total"] == 2
+    assert audit.metadata["location_code"] == ""
     with pytest.raises(StocktakeError) as exc:
         scan_item(session_id=session.pk, barcode="BC-B", actor=staff, now=now)
     assert exc.value.code == "session_closed"
@@ -145,6 +157,11 @@ def test_stocktake_views_permissions_and_flow(client):
     assert detail.status_code == 200
     assert b'data-testid="stocktake-scan-input"' in detail.content
     assert b'data-testid="stocktake-summary"' in detail.content
+    assert b"<h2>Belum Terpindai</h2>" in detail.content
+    assert (
+        b"onsubmit=\"return confirm('Selesaikan stock opname? Tindakan ini final.');\""
+        in detail.content
+    )
 
     assert client.get(f"{detail_url}scan/").status_code == 405
     scan = client.post(f"{detail_url}scan/", {"barcode": "BC-A"}, follow=True)
@@ -188,6 +205,7 @@ def test_stocktake_detail_shows_missing_and_unexpected_after_complete(client):
     assert unexpected_match and "EXTRA-2" in unexpected_match.group(1)
     assert "BC-A" in raw
     assert 'data-testid="stocktake-completed"' in raw
+    assert "<h2>Tidak Ditemukan</h2>" in raw
 
 
 @pytest.mark.django_db

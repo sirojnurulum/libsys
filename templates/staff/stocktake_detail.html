@@ -58,8 +58,8 @@
   {% endfor %}
 </ul>
 
-<h2>Tidak Ditemukan</h2>
-{# Judul bagian eksemplar yang tidak ditemukan saat stock opname. #}
+<h2>{% if session.status == "completed" %}Tidak Ditemukan{% else %}Belum Terpindai{% endif %}</h2>
+{# Judul bagian eksemplar yang belum ditemukan; selama sesi terbuka memakai label belum terpindai. #}
 <ul data-testid="stocktake-missing-list">
   {% for entry in missing_entries %}
     {# Loop setiap eksemplar yang belum ditemukan. #}
@@ -99,8 +99,8 @@
 
 {% if session.status != "completed" %}
 {# Tombol selesai hanya tampil selama sesi belum berstatus completed. #}
-<form method="post" action="{% url 'staff_stocktake_complete' session.pk %}">
-  {# Form POST untuk menandai sesi stock opname selesai. #}
+<form method="post" action="{% url 'staff_stocktake_complete' session.pk %}" onsubmit="return confirm('Selesaikan stock opname? Tindakan ini final.');">
+  {# Form POST untuk menandai sesi stock opname selesai dengan konfirmasi final. #}
   {% csrf_token %}
   {# Token CSRF. #}
   <button type="submit" data-testid="stocktake-complete-button">Selesaikan Stock Opname</button>

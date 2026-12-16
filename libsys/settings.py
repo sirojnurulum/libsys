@@ -52,6 +52,39 @@ SESSION_COOKIE_SECURE = env("SESSION_COOKIE_SECURE", "0") == "1"
 CSRF_COOKIE_SECURE = env("CSRF_COOKIE_SECURE", "0") == "1"
 # Paksa redirect semua request HTTP ke HTTPS bila env diaktifkan.
 SECURE_SSL_REDIRECT = env("SECURE_SSL_REDIRECT", "0") == "1"
+# Kebijakan referrer: kirim origin saat lintas situs, path penuh hanya same-origin.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Tingkat log aplikasi dari env; huruf kecil diubah ke besar dan nilainya divalidasi.
+LOG_LEVEL = env("LOG_LEVEL", "INFO").strip().upper()
+if LOG_LEVEL not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+    raise RuntimeError(
+        "LOG_LEVEL harus salah satu dari DEBUG, INFO, WARNING, ERROR, atau CRITICAL."
+    )
+# Konfigurasi logging terstruktur: satu baris per log berisi waktu, level, logger, pesan.
+LOGGING = {
+    "version": 1,
+    # Logger bawaan Django tidak dimatikan agar pesan error tetap terlihat.
+    "disable_existing_loggers": False,
+    "formatters": {
+        "structured": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+            "datefmt": "%Y-%m-%dT%H:%M:%S%z",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "structured",
+        },
+    },
+    "root": {"handlers": ["console"], "level": LOG_LEVEL},
+    # Logger aplikasi Django dan core memakai level dan handler yang sama.
+    "loggers": {
+        "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        "core": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
+}
 
 # Aplikasi Django yang aktif: bawaan admin/auth/session + aplikasi domain perpustakaan.
 INSTALLED_APPS = [
@@ -74,6 +107,8 @@ INSTALLED_APPS = [
 
 # Urutan middleware yang memproses setiap request dari atas ke bawah.
 MIDDLEWARE = [
+    # Tambahkan header keamanan default pada semua response (tanpa menimpa yang sudah ada).
+    "core.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",  # Header keamanan (SSL, HSTS, dll).
     "django.contrib.sessions.middleware.SessionMiddleware",  # Memuat sesi user.
     "django.middleware.common.CommonMiddleware",  # Normalisasi URL, dsb.
@@ -81,7 +116,17 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",  # Menempelkan user ke request.
     "django.contrib.messages.middleware.MessageMiddleware",  # Menyediakan pesan flash.
     "django.middleware.clickjacking.XFrameOptionsMiddleware",  # Proteksi clickjacking.
+    # Batasi percobaan login gagal per IP + path (pelengkap rate limit Nginx).
+    "core.middleware.LoginRateLimitMiddleware",
 ]
+
+# Cache lokal per proses untuk rate limit login; belum butuh Redis pada fase ini.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "libsys-locmem",
+    },
+}
 
 # Root URL conf: semua routing utama didefinisikan di libsys/urls.py.
 ROOT_URLCONF = "libsys.urls"
@@ -117,8 +162,15 @@ DATABASES = {
     }
 }
 
-# Daftar validator password dikosongkan (tidak ada aturan kekuatan password Django).
-AUTH_PASSWORD_VALIDATORS = []
+# Validator password: minimal 8 karakter, bukan password umum, dan bukan angka semua.
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 8},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
 
 # Bahasa default aplikasi: Indonesia.
 LANGUAGE_CODE = "id"
@@ -153,6 +205,12 @@ LOGIN_REDIRECT_URL = "/akun/"
 LOGOUT_REDIRECT_URL = "/katalog/"
 # URL login khusus staf.
 STAFF_LOGIN_URL = "/staf/login/"
+# Batas percobaan login gagal per IP + path dalam satu jendela (env, default 20).
+LOGIN_RATE_LIMIT_ATTEMPTS = int(env("LOGIN_RATE_LIMIT_ATTEMPTS", "20"))
+# Jendela waktu perhitungan percobaan login gagal dalam detik.
+LOGIN_RATE_LIMIT_WINDOW = 300
+# Batas harian notifikasi per penerima + jenis (0 = tanpa batas).
+NOTIFICATION_DAILY_LIMIT = int(env("NOTIFICATION_DAILY_LIMIT", "0"))
 # Lama hari buku ditahan di rak hold (baca dari env, default 3).
 HOLD_SHELF_DAYS = int(env("HOLD_SHELF_DAYS", "3"))
 # Batas ukuran unggahan ebook dalam byte (env, default 20 MB).

@@ -1,6 +1,7 @@
 import hashlib
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import User
@@ -8,7 +9,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import AuditLog
-from kiosk.models import AgentCommand, KioskSession
+from kiosk.models import AgentCommand, KioskSession, Workstation
 from kiosk.services import (
     KioskError,
     ack_command,
@@ -287,3 +288,16 @@ def test_heartbeat_expires_session_past_ends_at(client):
     assert session.ended_at == ends_at
     assert ws.status == "online"
     assert AuditLog.objects.filter(action="session.expire", entity_id=str(session.pk)).exists()
+
+
+@pytest.mark.django_db
+def test_create_workstation_maps_integrity_error_to_code_taken():
+    staff = make_staff()
+    with patch(
+        "kiosk.services.Workstation.objects.create",
+        side_effect=IntegrityError("duplicate key"),
+    ):
+        with pytest.raises(KioskError) as exc:
+            create_workstation(name="PC Race", code="PC-RACE", location="", actor=staff)
+    assert exc.value.code == "code_taken"
+    assert not Workstation.objects.filter(code="PC-RACE").exists()

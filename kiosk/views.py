@@ -64,7 +64,7 @@ ERROR_MESSAGES = {
     "guest_name_too_long": "Nama tamu maksimal 100 karakter.",
     "workstation_offline": "Workstation sedang offline.",
     "booking_past": "Waktu booking tidak boleh di masa lalu.",
-    "invalid_booking_duration": "Durasi booking tidak valid (minimal 1 menit, maksimal 240 menit).",
+    "invalid_booking_duration": "Durasi booking tidak valid (minimal 15 menit, maksimal 240 menit).",
     "booking_conflict": "Slot workstation sudah dipesan. Pilih waktu lain.",
     "patron_booking_conflict": "Anda sudah memiliki booking pada waktu tersebut.",
     "booking_not_cancellable": "Booking tidak dapat dibatalkan karena statusnya sudah berubah.",
@@ -168,11 +168,13 @@ def staff_kiosk_reset_token(request, pk: int):
     # Sukses -> pesan peringatan agar token disimpan sekarang.
     messages.success(request, "Token agen berhasil direset. Simpan token baru sekarang.")
     # Render form dengan token baru (hanya sekali tampil).
-    return render(
+    response = render(
         request,
         "staff/kiosk_workstation_form.html",
         {"form": None, "new_token": token, "workstation": workstation},
     )
+    response["Cache-Control"] = "no-store, private"
+    return response
 
 
 # Halaman/form kebijakan kiosk; menyimpan policy aktif dan mencatat audit perubahan.

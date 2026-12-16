@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, time, timedelta
 
 # Import transaction untuk transaksi atomik dan select_for_update.
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 # Import timezone untuk waktu lokal/aware.
 from django.utils import timezone
@@ -21,6 +21,8 @@ from .models import AgentCommand, KioskPolicy, KioskSession, Workstation, Workst
 
 # TTL perintah PENDING (detik) sebelum ditandai FAILED jika belum diambil agen.
 COMMAND_TTL_SECONDS = 300
+# Durasi minimum satu booking (menit).
+MIN_BOOKING_MINUTES = 15
 # Durasi maksimum satu booking (menit).
 MAX_BOOKING_MINUTES = 240
 
@@ -62,12 +64,15 @@ def create_workstation(*, name: str, code: str, location: str = "", actor):
         if Workstation.objects.filter(code=clean_code).exists():
             raise KioskError("code_taken")
         # Buat workstation dengan hash token (plaintext tidak disimpan).
-        workstation = Workstation.objects.create(
-            name=clean_name,
-            code=clean_code,
-            location=clean_location,
-            agent_token_hash=_hash_token(token),
-        )
+        try:
+            workstation = Workstation.objects.create(
+                name=clean_name,
+                code=clean_code,
+                location=clean_location,
+                agent_token_hash=_hash_token(token),
+            )
+        except IntegrityError as exc:
+            raise KioskError("code_taken") from exc
         # Catat audit pembuatan workstation.
         log_action(
             actor=actor,
@@ -563,8 +568,12 @@ def create_booking(
     # Booking tidak boleh mulai di masa lalu.
     if start_at < current:
         raise KioskError("booking_past")
-    # Durasi harus positif dan <= MAX_BOOKING_MINUTES.
-    if end_at <= start_at or end_at - start_at > timedelta(minutes=MAX_BOOKING_MINUTES):
+    # Durasi harus 15..240 menit.
+    duration = end_at - start_at
+    if (
+        duration < timedelta(minutes=MIN_BOOKING_MINUTES)
+        or duration > timedelta(minutes=MAX_BOOKING_MINUTES)
+    ):
         raise KioskError("invalid_booking_duration")
     # Tanggal lokal untuk cek masa berlaku/restriction.
     today = timezone.localdate(current)

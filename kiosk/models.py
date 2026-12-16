@@ -283,7 +283,15 @@ class WorkstationBooking(models.Model):
         indexes = [
             models.Index(fields=["workstation", "start_at"], name="kiosk_booking_ws_start_idx")
         ]
+        constraints = [
+            # Slot booking harus berakhir setelah waktu mulai.
+            models.CheckConstraint(
+                condition=models.Q(end_at__gt=models.F("start_at")),
+                name="kiosk_booking_end_after_start",
+            )
+        ]
 
     # Representasi teks booking.
     def __str__(self):
-        return f"{self.workstation.code} {self.start_at:%Y-%m-%d %H:%M} ({self.status})"
+        local_start = timezone.localtime(self.start_at)
+        return f"{self.workstation.code} {local_start:%Y-%m-%d %H:%M} ({self.status})"

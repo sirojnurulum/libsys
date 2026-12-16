@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from core.models import AuditLog
 from core.roles import ensure_roles
-from kiosk.models import AgentCommand, KioskSession, Workstation
+from kiosk.models import AgentCommand, KioskSession, Workstation, WorkstationBooking
 from kiosk.services import create_workstation, get_active_policy
 from patrons.models import Patron
 
@@ -96,6 +96,7 @@ def test_workstation_create_and_token_reset_views(client):
     assert client.get(f"/staf/kiosk/workstation/{ws.pk}/token/").status_code == 405
     reset = client.post(f"/staf/kiosk/workstation/{ws.pk}/token/")
     assert reset.status_code == 200
+    assert reset["Cache-Control"] == "no-store, private"
     assert b'data-testid="kiosk-new-token"' in reset.content
     ws.refresh_from_db()
     assert ws.agent_token_hash != token
@@ -366,3 +367,60 @@ def test_dashboard_shows_command_log_and_offline_command_is_rejected(client):
     assert rejected.status_code == 200
     assert not AgentCommand.objects.filter(workstation=ws_off).exists()
     assert b"offline" in rejected.content.lower()
+
+
+@pytest.mark.django_db
+def test_dashboard_actions_gated_by_permissions_and_destructive_commands_confirm(client):
+    petugas = make_staff("petugas-gate", "Petugas Kiosk")
+    pustakawan = make_staff("pust-gate", "Pustakawan")
+    ws_active = make_workstation("PC-G1")
+    ws_idle = make_workstation("PC-G2")
+    patron = make_patron("M900")
+    now = timezone.now()
+    KioskSession.objects.create(
+        workstation=ws_active,
+        guest_name="Tamu Gate",
+        started_at=now,
+        ends_at=now + timedelta(minutes=30),
+    )
+    WorkstationBooking.objects.create(
+        workstation=ws_idle,
+        patron=patron,
+        start_at=now + timedelta(hours=1),
+        end_at=now + timedelta(hours=2),
+    )
+
+    client.force_login(pustakawan)
+    read_only = client.get("/staf/kiosk/")
+    assert read_only.status_code == 200
+    content = read_only.content
+    assert f'data-testid="kiosk-workstation-card-{ws_active.pk}"'.encode() in content
+    assert f'data-testid="kiosk-extend-session-button-{ws_active.pk}"'.encode() not in content
+    assert f'data-testid="kiosk-end-session-button-{ws_active.pk}"'.encode() not in content
+    assert f'data-testid="kiosk-start-session-button-{ws_idle.pk}"'.encode() not in content
+    assert f'data-testid="kiosk-cmd-lock-{ws_idle.pk}"'.encode() not in content
+    assert b'data-testid="kiosk-booking-cancel-button"' not in content
+
+    client.force_login(petugas)
+    full = client.get("/staf/kiosk/")
+    assert full.status_code == 200
+    body = full.content
+    assert f'data-testid="kiosk-extend-session-button-{ws_active.pk}"'.encode() in body
+    assert f'data-testid="kiosk-end-session-button-{ws_active.pk}"'.encode() in body
+    assert f'data-testid="kiosk-start-session-button-{ws_idle.pk}"'.encode() in body
+    assert f'data-testid="kiosk-cmd-lock-{ws_idle.pk}"'.encode() in body
+    assert b'data-testid="kiosk-booking-cancel-button"' in body
+
+    text = body.decode()
+    for cmd in ("restart", "shutdown", "logoff"):
+        marker = f'data-testid="kiosk-cmd-{cmd}-{ws_idle.pk}"'
+        idx = text.index(marker)
+        form_start = text.rfind("<form", 0, idx)
+        form_end = text.find("</form>", idx)
+        snippet = text[form_start:form_end]
+        assert 'onsubmit="return confirm(' in snippet
+    lock_marker = f'data-testid="kiosk-cmd-lock-{ws_idle.pk}"'
+    lock_idx = text.index(lock_marker)
+    lock_form_start = text.rfind("<form", 0, lock_idx)
+    lock_form_end = text.find("</form>", lock_idx)
+    assert "confirm(" not in text[lock_form_start:lock_form_end]

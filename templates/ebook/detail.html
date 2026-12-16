@@ -40,7 +40,7 @@
             <button type="submit" data-testid="ebook-borrow-button">Pinjam E-book</button>
           </form>
         {% else %}
-          <p>Anda meminjam e-book ini sampai {{ active_loan.due_at }}.</p>
+          <p>Anda meminjam e-book ini sampai {{ active_loan.due_at|date:"Y-m-d H:i" }} WIB.</p>
           <form method="post" action="{% url 'ebook_return' active_loan.pk %}">
             {% csrf_token %}
             <button type="submit" data-testid="ebook-return-button">Kembalikan E-book</button>

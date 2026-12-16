@@ -55,6 +55,7 @@
       {# Jika ada sesi aktif pada workstation ini, tampilkan kontrol sesi. #}
       <p>Sesi aktif: {{ session.label }} — berakhir {{ session.ends_at }}{% if session.extended_minutes %} (diperpanjang {{ session.extended_minutes }} menit){% endif %}</p>
       {# Info sesi: label pemakai, waktu berakhir, dan menit perpanjangan bila pernah diperpanjang. #}
+      {% if perms.kiosk.change_kiosksession %}
       <form method="post" action="{% url 'staff_kiosk_extend_session' session.pk %}">
         {# Form POST untuk memperpanjang sesi aktif. #}
         {% csrf_token %}
@@ -73,8 +74,10 @@
         <button type="submit" data-testid="kiosk-end-session-button-{{ ws.pk }}">Akhiri Sesi</button>
         {# Tombol submit untuk mengakhiri sesi. #}
       </form>
+      {% endif %}
     {% else %}
       {# Jika workstation tidak punya sesi aktif, tampilkan form mulai sesi baru. #}
+      {% if perms.kiosk.add_kiosksession %}
       <form method="post" action="{% url 'staff_kiosk_start_session' ws.pk %}">
         {# Form POST untuk memulai sesi baru di workstation ini. #}
         {% csrf_token %}
@@ -94,11 +97,13 @@
         <button type="submit" data-testid="kiosk-start-session-button-{{ ws.pk }}">Mulai Sesi</button>
         {# Tombol submit untuk memulai sesi. #}
       </form>
+      {% endif %}
     {% endif %}
+    {% if perms.kiosk.change_workstation %}
     <div>
       {% for cmd in commands %}
         {# Loop daftar perintah kendali workstation (pasangan kode & label dari view). #}
-        <form method="post" action="{% url 'staff_kiosk_command' ws.pk %}" style="display:inline">
+        <form method="post" action="{% url 'staff_kiosk_command' ws.pk %}" style="display:inline"{% if cmd.0 == "restart" or cmd.0 == "shutdown" or cmd.0 == "logoff" %} onsubmit="return confirm('Kirim perintah {{ cmd.1 }} ke workstation {{ ws.code }}?');"{% endif %}>
           {# Form POST inline untuk mengirim satu perintah ke workstation. #}
           {% csrf_token %}
           {# Token CSRF. #}
@@ -109,6 +114,7 @@
         </form>
       {% endfor %}
     </div>
+    {% endif %}
   </section>
   {% endwith %}
 {% empty %}

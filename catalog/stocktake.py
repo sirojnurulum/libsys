@@ -123,7 +123,12 @@ def scan_item(*, session_id: int, barcode: str, actor, now=None) -> StocktakeEnt
             actor=actor,
             action="stocktake.scan",
             entity=entry,
-            metadata={"session_id": session.pk, "barcode": clean_barcode},
+            metadata={
+                "session_id": session.pk,
+                "barcode": clean_barcode,
+                "is_expected": entry.is_expected,
+                "item_id": entry.item_id,
+            },
         )
     return entry
 
@@ -180,6 +185,9 @@ def complete_stocktake(*, session_id: int, actor, now=None) -> StocktakeSession:
             metadata={
                 "missing": summary["missing"],
                 "unexpected": summary["unexpected"],
+                "expected": summary["expected"],
+                "scanned_total": summary["scanned_total"],
+                "location_code": session.location_code,
             },
         )
     return session

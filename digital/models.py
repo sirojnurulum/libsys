@@ -104,6 +104,19 @@ class EbookLicense(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            # Kuota salinan paralel dan lama pinjam minimal 1.
+            models.CheckConstraint(
+                condition=models.Q(concurrent_loans__gte=1),
+                name="ebook_license_concurrent_loans_gte_1",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(loan_days__gte=1),
+                name="ebook_license_loan_days_gte_1",
+            ),
+        ]
+
     def __str__(self):
         return f"Lisensi {self.ebook.title}"
 

@@ -1,10 +1,11 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Group, User
 from django.core import signing
 from django.core.files.base import ContentFile
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -408,3 +409,67 @@ def test_return_anonymizes_non_opt_in_patron_and_keeps_opt_in_history():
     loan2.refresh_from_db()
     assert loan1.patron is None
     assert loan2.patron == p2
+
+
+@pytest.mark.django_db
+def test_double_return_is_idempotent_and_other_patron_loan_still_404(client, media_root):
+    ebook = make_ebook()
+    give_license(ebook, copies=2, days=5)
+    patron = make_patron("M030")
+    other = make_patron("M031")
+    loan = borrow_ebook(ebook_id=ebook.pk, patron=patron, actor=patron.user)
+    other_loan = borrow_ebook(ebook_id=ebook.pk, patron=other, actor=other.user)
+    client.force_login(patron.user)
+
+    assert client.post(f"/akun/ebook/{other_loan.pk}/kembali/").status_code == 404
+    first = client.post(f"/akun/ebook/{loan.pk}/kembali/", follow=True)
+    assert first.status_code == 200
+    assert "E-book berhasil dikembalikan." in first.content.decode()
+    loan.refresh_from_db()
+    assert loan.returned_at is not None
+    assert loan.patron is None
+    returned_at = loan.returned_at
+
+    second = client.post(f"/akun/ebook/{loan.pk}/kembali/", follow=True)
+    assert second.status_code == 200
+    assert "E-book sudah dikembalikan." in second.content.decode()
+    loan.refresh_from_db()
+    assert loan.returned_at == returned_at
+    other_loan.refresh_from_db()
+    assert other_loan.returned_at is None
+
+
+@pytest.mark.django_db
+def test_ebook_due_at_displayed_in_wib_on_detail_and_account(client, media_root):
+    ebook = make_ebook(title="Buku WIB")
+    give_license(ebook, copies=1, days=5)
+    patron = make_patron("M032")
+    due_at = datetime(2030, 1, 15, 1, 0, tzinfo=UTC)
+    EbookLoan.objects.create(
+        ebook=ebook,
+        patron=patron,
+        borrowed_at=timezone.now(),
+        due_at=due_at,
+    )
+    client.force_login(patron.user)
+
+    detail = client.get(f"/ebook/{ebook.pk}/")
+    assert detail.status_code == 200
+    assert "2030-01-15 08:00 WIB" in detail.content.decode()
+    assert "2030-01-15 01:00" not in detail.content.decode()
+
+    account = client.get("/akun/")
+    assert account.status_code == 200
+    assert "2030-01-15 08:00 WIB" in account.content.decode()
+    assert "2030-01-15 01:00" not in account.content.decode()
+
+
+@pytest.mark.django_db
+def test_license_check_constraints_reject_non_positive_values():
+    ebook = make_ebook()
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            EbookLicense.objects.create(ebook=ebook, concurrent_loans=0, loan_days=7)
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            EbookLicense.objects.create(ebook=ebook, concurrent_loans=1, loan_days=0)

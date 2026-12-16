@@ -10,8 +10,8 @@ It brings three systems together in one modular platform:
 
 LibSys is designed to run **on-premises** on a local server inside the library building, using a Docker Compose deployment, with no mandatory cloud dependency.
 
-> **Project status: early design and planning.**
-> There is no working application yet. The repository currently contains the approved design documents and the MIT license. The implementation plan and source code are being prepared. Do not deploy this in production until the implementation, tests, and security review are complete.
+> **Project status: working implementation in active hardening (pre-production).**
+> Core ILS, digital library, kiosk management, OAI-PMH, PWA offline OPAC, circulation completeness, hold/notification lifecycle, and search/audit trail are implemented and covered by automated tests (`pytest`, 251+ tests). Security hardening, CI, and production deployment configuration are in place. Review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
 ---
 
@@ -43,11 +43,16 @@ What exists today:
 - [x] Approved system design: [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md).
 - [x] MIT License.
 - [x] Core ILS: catalog, patrons, circulation, fines, holds, OPAC, reports, Excel import/export, QR labels, notifications, seed data.
-- [x] Digital e-books with in-library network access controls and private streaming.
-- [x] Kiosk management (workstations, sessions, policies, agent, command audit) — kiosk agent needs OS-level operational setup per deployment.
-- [x] Automated tests (`pytest`, 143 tests) and production Docker Compose configuration with CI.
-- [ ] Production hardening/security review and TLS termination configured for your institution.
-- [ ] Phase 2+ roadmap items (see Roadmap).
+- [x] Circulation completeness (W1): hold expiry/renewal lifecycle, holiday handling, manual fine adjustments, and restriction/payment flows.
+- [x] Hold and notification lifecycle (W2): hold cancellation/expiry, customizable notification templates, daily notification rate limit, and systemd timer units.
+- [x] Search, facets, and audit log viewer (W4): PostgreSQL full-text/faceted OPAC and staff audit trail page.
+- [x] Digital e-books with in-library network access controls, private streaming, and e-book lending quotas.
+- [x] Kiosk management (workstations, sessions, policies, booking, agent, command audit) — kiosk agent needs OS-level operational setup per deployment.
+- [x] OAI-PMH/Dublin Core endpoint for metadata harvesting.
+- [x] PWA/offline read-only OPAC, stock taking, and PC booking.
+- [x] Automated tests (`pytest`, 251+ tests), production Docker Compose configuration, security hardening, and CI.
+- [ ] Production security review and TLS termination configured for your institution.
+- [ ] Remaining Phase 3 roadmap items (see Roadmap).
 
 Implementation specifications and plans live under `docs/superpowers/`. The software is usable for development and internal evaluation; review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
@@ -285,12 +290,22 @@ The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** an
 
 5. Before go-live: configure the in-library network CIDRs under **Staf → Jaringan** (otherwise e-book access is denied by default), configure SMTP/email environment variables, run a backup/restore drill, review the e-book licensing terms, and complete an institutional security/privacy review. The bundled Compose file is an on-prem baseline, not a substitute for your organization's operational controls.
 
+### Scheduled jobs, OAI-PMH, and runtime settings
+
+- **systemd timers:** example units live in `deploy/` — `libsys-notifications.timer`/`.service` (scheduled reminders, overdue, hold-ready notifications) and `libsys-expire-holds.timer`/`.service` (daily hold expiry). Install them on the host with `systemctl enable --now` and adjust paths/user to your deployment.
+- **OAI-PMH:** set `OAI_REPOSITORY_NAME`, `OAI_ADMIN_EMAIL`, and `OAI_PAGE_SIZE` in `.env`/`.env.prod` (or the shell environment). The endpoint is `/oai/` and serves Dublin Core metadata from the public catalog.
+- **Notifications:** `NOTIFICATION_DAILY_LIMIT` caps sends per recipient+kind per day (`0` disables the cap).
+- **Logging and login rate limit:** `LOG_LEVEL` accepts `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, or `CRITICAL`; logs are written to console as `timestamp LEVEL logger message`. `LOGIN_RATE_LIMIT_ATTEMPTS` (default `20` per 300 seconds) controls Django-side failed-login throttling per IP+path in addition to the Nginx `limit_req` rule.
+- **Local example:** `.env.example` documents the development defaults for these variables; `.env.prod.example` is the safe production template.
+
 ### Tests and CI
 
 - `make test` runs the Django test suite with PostgreSQL.
 - `make lint` runs `ruff check .`; `make check` runs Django system checks.
 - `manage.py makemigrations --check --dry-run` verifies no migrations are missing.
 - GitHub Actions workflow `.github/workflows/ci.yml` runs lint, Django checks, migration check, and tests against PostgreSQL 16 on pushes and pull requests.
+- Current baseline: 251+ automated tests.
+- Note: `pyright` is installed in dev dependencies, but Django dynamic attributes (`.objects`, query results) currently produce hundreds of basic-mode errors without stubs, so it is not yet a blocking CI step.
 
 ---
 
@@ -326,6 +341,16 @@ General expectations:
 ## Security
 
 Security issues should be reported responsibly. Do not publish exploit details, credentials, or sensitive data in a public issue. Until a private security contact is formally published, use the repository's private maintainer contact channels where available.
+
+Built-in hardening in the application:
+
+- **Security headers** (`core.middleware.SecurityHeadersMiddleware`): defaults for `Content-Security-Policy` (`default-src 'self'`, `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data:`, `frame-src 'self'`, `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`), `X-Content-Type-Options: nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin`. Existing per-view headers (such as the e-book stream CSP) are preserved. Nginx adds equivalent headers plus HSTS at the edge.
+- **Login rate limiting** (`core.middleware.LoginRateLimitMiddleware`): failed POST logins on `/masuk/`, `/staf/login/`, and `/admin/login/` are counted per client IP + path in Django cache (300-second window); reaching `LOGIN_RATE_LIMIT_ATTEMPTS` (default 20) returns HTTP 429 with an Indonesian message, and a successful login (302) clears the counter. Nginx `limit_req_zone login_limit` provides a second layer.
+- **Password validators**: Django `MinimumLengthValidator` (minimum 8 characters), `CommonPasswordValidator`, and `NumericPasswordValidator` are enabled.
+- **Structured logging**: console logging configured with timestamp, level, logger name, and message; level controlled by `LOG_LEVEL` (default `INFO`, invalid values fail startup).
+- **Secrets and cookies**: production refuses empty/short/placeholder `SECRET_KEY`; TLS proxy, secure cookies, CSRF trusted origins, and trusted proxy CIDRs are environment-driven as documented above.
+- **E-book protection**: private storage only, no public download endpoint, authenticated library-network streaming, and private no-store responses.
+- **Login throttling caveat**: the Django cache is per-process (`LocMemCache`); with multiple Gunicorn workers use Nginx rate limiting as the primary global throttle or configure a shared cache backend later.
 
 Never test against production data or real patron records. Use local, anonymized test fixtures only.
 

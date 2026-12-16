@@ -46,7 +46,7 @@
 <ul>
   {% for loan in ebook_loans %}
     <li>
-      {{ loan.ebook.title }} — jatuh tempo {{ loan.due_at }}
+      {{ loan.ebook.title }} — jatuh tempo {{ loan.due_at|date:"Y-m-d H:i" }} WIB
       <form method="post" action="{% url 'ebook_return' loan.pk %}" style="display:inline">
         {% csrf_token %}
         <button type="submit" data-testid="ebook-return-button">Kembalikan</button>

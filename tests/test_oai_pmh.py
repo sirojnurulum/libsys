@@ -1,7 +1,10 @@
+import time
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import pytest
+from django.core import signing
 from django.test import override_settings
 
 from catalog.models import BibliographicRecord
@@ -148,6 +151,16 @@ def test_get_record_escapes_xml_and_validates_identifier(client):
         "verb": "GetRecord", "identifier": ident, "metadataPrefix": "marc21",
     }))
     assert error_code(bad_prefix) == "cannotDisseminateFormat"
+
+
+@pytest.mark.django_db
+def test_get_record_checks_identifier_before_metadata_prefix(client):
+    missing_identifier = parse(client.get("/oai/", {
+        "verb": "GetRecord", "metadataPrefix": "marc21",
+    }))
+    assert error_code(missing_identifier) == "badArgument"
+    missing_both = parse(client.get("/oai/", {"verb": "GetRecord"}))
+    assert error_code(missing_both) == "badArgument"
 
 
 @pytest.mark.django_db
@@ -304,3 +317,26 @@ def test_set_argument_returns_no_set_hierarchy(client):
         "verb": "ListRecords", "metadataPrefix": "oai_dc", "set": "sains",
     }))
     assert error_code(root) == "noSetHierarchy"
+
+
+@pytest.mark.django_db
+@override_settings(OAI_PAGE_SIZE=1)
+def test_expired_resumption_token_is_rejected(client):
+    make_bib("Satu")
+    make_bib("Dua")
+    old_epoch = time.time() - 90000
+    with patch("django.core.signing.time.time", return_value=old_epoch):
+        token = signing.dumps(
+            {
+                "verb": "ListRecords",
+                "metadataPrefix": "oai_dc",
+                "from": "",
+                "until": "",
+                "set": "",
+                "last_updated": datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+                "last_id": 1,
+            },
+            salt="oai-pmh-token",
+        )
+    response = parse(client.get("/oai/", {"verb": "ListRecords", "resumptionToken": token}))
+    assert error_code(response) == "badResumptionToken"
