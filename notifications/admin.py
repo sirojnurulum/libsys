@@ -7,8 +7,8 @@ from .models import NotificationLog, NotificationTemplate
 # Admin log notifikasi: lihat riwayat pengiriman dan statusnya.
 @admin.register(NotificationLog)
 class NotificationLogAdmin(admin.ModelAdmin):
-    list_display = ("kind", "recipient", "status", "attempts", "created_at")
-    list_filter = ("kind", "status")
+    list_display = ("kind", "channel", "recipient", "status", "attempts", "created_at")
+    list_filter = ("kind", "channel", "status")
     search_fields = ("recipient", "subject", "dedupe_key")
 
 

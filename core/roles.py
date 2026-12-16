@@ -32,7 +32,7 @@ def _permissions_for(role: str) -> list[Permission]:
                 # Boleh melihat audit log.
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
                 # Semua permission di app acquisitions (vendor & pesanan pembelian).
-                | models.Q(content_type__app_label__in=["acquisitions", "serials", "reserves", "ill"])
+                | models.Q(content_type__app_label__in=["acquisitions", "serials", "reserves", "ill", "erm"])
             )
         )
     # Petugas Sirkulasi: akses penuh circulation, sebagian patrons & catalog, view auditlog.

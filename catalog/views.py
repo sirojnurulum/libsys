@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 
+from .isbn import IsbnLookupError, lookup_isbn, normalize_isbn
 from .models import BibliographicRecord, Item
 from .search import search_records
 
@@ -238,7 +239,7 @@ from django.db.models import ProtectedError
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 
-from .forms import BibliographicRecordForm, ItemForm
+from .forms import BibliographicRecordForm, IsbnImportForm, ItemForm
 
 
 # View publik sampul bibliografi: sajikan berkas gambar dari storage sesuai MIME ekstensinya.
@@ -417,3 +418,259 @@ def staff_item_delete(request, pk: int):
         return redirect("staff_catalog_index")
     messages.success(request, "Eksemplar berhasil dihapus.")
     return redirect("staff_catalog_index")
+
+
+# Peta pesan error Bahasa Indonesia untuk kode IsbnLookupError.
+ISBN_ERROR_MESSAGES = {
+    "invalid_isbn": "ISBN tidak valid. Gunakan format ISBN-10 atau ISBN-13 yang benar.",
+    "not_found": "Data buku dengan ISBN tersebut tidak ditemukan.",
+    "lookup_failed": "Gagal menghubungi layanan pencarian ISBN. Coba lagi nanti.",
+}
+
+
+# Ambil pesan error ISBN sesuai kode; kode tak dikenal memakai pesan umum.
+def _isbn_error_message(code: str) -> str:
+    return ISBN_ERROR_MESSAGES.get(code, "Gagal mengambil data ISBN.")
+
+
+# Halaman & proses impor judul katalog otomatis berdasarkan ISBN.
+@staff_permission_required("catalog.add_bibliographicrecord")
+@require_http_methods(["GET", "POST"])
+def staff_isbn_import(request):
+    # Form ISBN awal; terisi ulang dengan data POST bila ada.
+    form = IsbnImportForm(request.POST or None)
+    context = {
+        "form": form,
+        "error": None,
+        "result": None,
+    }
+    if request.method == "POST":
+        if not form.is_valid():
+            # Bedakan field kosong vs format di luar batas form.
+            if form.has_error("isbn", "required"):
+                context["error"] = "ISBN wajib diisi."
+            else:
+                context["error"] = ISBN_ERROR_MESSAGES["invalid_isbn"]
+            return render(request, "staff/isbn_import.html", context)
+        try:
+            # Normalisasi & validasi ISBN sebelum akses layanan luar.
+            normalized = normalize_isbn(form.cleaned_data["isbn"])
+        except IsbnLookupError as exc:
+            context["error"] = _isbn_error_message(exc.code)
+            return render(request, "staff/isbn_import.html", context)
+        # Cek duplikat lebih dulu agar tidak memanggil layanan luar untuk ISBN yang sudah ada.
+        if BibliographicRecord.objects.filter(isbn=normalized).exists():
+            context["error"] = "ISBN sudah ada di katalog."
+            return render(request, "staff/isbn_import.html", context)
+        try:
+            # Ambil metadata dari layanan ISBN (Open Library / fallback Google Books).
+            data = lookup_isbn(normalized)
+        except IsbnLookupError as exc:
+            context["error"] = _isbn_error_message(exc.code)
+            return render(request, "staff/isbn_import.html", context)
+        # Parse tahun terbit hanya bila berupa angka valid; selain itu simpan null.
+        publication_year = None
+        raw_year = data.get("publication_year")
+        if raw_year not in (None, ""):
+            try:
+                candidate = int(raw_year)
+            except (TypeError, ValueError):
+                candidate = None
+            if candidate is not None and 1 <= candidate <= 9999:
+                publication_year = candidate
+        with transaction.atomic():
+            record = BibliographicRecord.objects.create(
+                title=(data.get("title") or "")[:255],
+                author=(data.get("author") or "")[:255],
+                publisher=(data.get("publisher") or "")[:255],
+                publication_year=publication_year,
+                language=(data.get("language") or "")[:32],
+                isbn=normalized[:32],
+                subjects=data.get("subjects") or "",
+                summary=data.get("summary") or "",
+            )
+            # Catat audit impor ISBN; metadata menyimpan ISBN ternormalisasi.
+            log_action(
+                actor=request.user,
+                action="catalog.isbn_import",
+                entity=record,
+                metadata={"isbn": normalized},
+            )
+        messages.success(request, "Judul katalog berhasil diimpor dari ISBN.")
+        return redirect("staff_catalog_index")
+    return render(request, "staff/isbn_import.html", context)
+
+
+from django.core.exceptions import PermissionDenied
+
+from .forms import AuthorityForm
+from .marc import MarcError, encode_marc, from_bib, parse_marc, to_bib_fields
+from .models import Authority
+
+
+# Halaman & proses impor katalog dari berkas MARC21 (.mrc).
+@staff_permission_required("catalog.add_bibliographicrecord")
+@require_http_methods(["GET", "POST"])
+def staff_marc_import(request):
+    # Konteks awal template: menampilkan form impor MARC.
+    context = {"error": None, "result": None}
+    if request.method == "POST":
+        # Ambil berkas unggahan field "file".
+        upload = request.FILES.get("file")
+        if upload is None:
+            context["error"] = "Pilih berkas MARC (.mrc) terlebih dahulu."
+        else:
+            try:
+                # Parse seluruh record; format rusak/terpotong menjadi MarcError.
+                records = parse_marc(upload.read())
+            except MarcError:
+                context["error"] = "Berkas MARC tidak valid atau rusak."
+            else:
+                created = 0
+                skipped = 0
+                errors: list[str] = []
+                with transaction.atomic():
+                    for index, record in enumerate(records, start=1):
+                        fields = to_bib_fields(record)
+                        title = fields["title"].strip()
+                        # Record tanpa judul dilewati dan dicatat sebagai error.
+                        if not title:
+                            skipped += 1
+                            errors.append(f"Record #{index}: judul kosong, dilewati.")
+                            continue
+                        isbn = fields["isbn"].strip()
+                        # Duplikat ISBN yang sudah ada di katalog dilewati.
+                        if isbn and BibliographicRecord.objects.filter(isbn=isbn).exists():
+                            skipped += 1
+                            continue
+                        year = fields["publication_year"]
+                        if year is not None and not (1 <= year <= 9999):
+                            year = None
+                        bib = BibliographicRecord.objects.create(
+                            title=title[:255],
+                            author=fields["author"][:255],
+                            publisher=fields["publisher"][:255],
+                            publication_year=year,
+                            language=fields["language"][:32],
+                            isbn=isbn[:32],
+                            subjects=fields["subjects"],
+                            ddc=fields["ddc"][:32],
+                            summary=fields["summary"],
+                        )
+                        # Catat audit impor MARC untuk setiap judul yang dibuat.
+                        log_action(
+                            actor=request.user,
+                            action="catalog.marc_import",
+                            entity=bib,
+                            metadata={"isbn": isbn},
+                        )
+                        created += 1
+                context["result"] = {"created": created, "skipped": skipped, "errors": errors}
+                messages.success(
+                    request,
+                    f"Impor MARC selesai: {created} judul baru, {skipped} dilewati.",
+                )
+    return render(request, "staff/marc_import.html", context)
+
+
+# Endpoint unduh seluruh katalog dalam format MARC21 (.mrc).
+@staff_permission_required("catalog.view_bibliographicrecord")
+@require_http_methods(["GET"])
+def staff_marc_export(request):
+    # Encode setiap bibliografi menjadi record MARC lalu gabung menjadi satu berkas.
+    chunks = [
+        encode_marc(from_bib(bib)) for bib in BibliographicRecord.objects.order_by("pk")
+    ]
+    response = HttpResponse(b"".join(chunks), content_type="application/marc")
+    # Header unduhan dengan nama berkas .mrc.
+    response["Content-Disposition"] = 'attachment; filename="katalog-libsys.mrc"'
+    return response
+
+
+# Simpan authority baru lalu catat audit; dipakai form daftar & halaman tambah.
+def _create_authority(request, form) -> Authority:
+    authority = form.save()
+    log_action(
+        actor=request.user,
+        action="authority.create",
+        entity=authority,
+        metadata={"heading": authority.heading},
+    )
+    messages.success(request, "Authority berhasil ditambahkan.")
+    return authority
+
+
+# Halaman daftar authority + form tambah inline (POST membuat authority baru).
+@staff_permission_required("catalog.view_authority")
+@require_http_methods(["GET", "POST"])
+def staff_authority_list(request):
+    if request.method == "POST":
+        # Pembuatan authority butuh permission add_authority.
+        if not request.user.has_perm("catalog.add_authority"):
+            raise PermissionDenied
+        form = AuthorityForm(request.POST)
+        if form.is_valid():
+            _create_authority(request, form)
+            return redirect("staff_authority_list")
+    else:
+        form = AuthorityForm()
+    authorities = Authority.objects.all()
+    return render(
+        request,
+        "staff/authority_list.html",
+        {"authorities": authorities, "form": form},
+    )
+
+
+# Halaman form tambah authority terpisah.
+@staff_permission_required("catalog.add_authority")
+@require_http_methods(["GET", "POST"])
+def staff_authority_create(request):
+    form = AuthorityForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        _create_authority(request, form)
+        return redirect("staff_authority_list")
+    return render(
+        request,
+        "staff/authority_form.html",
+        {"form": form, "authority": None, "is_create": True},
+    )
+
+
+# Form edit authority yang sudah ada.
+@staff_permission_required("catalog.change_authority")
+@require_http_methods(["GET", "POST"])
+def staff_authority_edit(request, pk: int):
+    authority = get_object_or_404(Authority, pk=pk)
+    form = AuthorityForm(request.POST or None, instance=authority)
+    if request.method == "POST" and form.is_valid():
+        authority = form.save()
+        log_action(
+            actor=request.user,
+            action="authority.update",
+            entity=authority,
+            metadata={"changed": form.changed_data},
+        )
+        messages.success(request, "Authority berhasil diperbarui.")
+        return redirect("staff_authority_list")
+    return render(
+        request,
+        "staff/authority_form.html",
+        {"form": form, "authority": authority, "is_create": False},
+    )
+
+
+# Hapus authority (hanya via POST).
+@staff_permission_required("catalog.delete_authority")
+@require_POST
+def staff_authority_delete(request, pk: int):
+    authority = get_object_or_404(Authority, pk=pk)
+    log_action(
+        actor=request.user,
+        action="authority.delete",
+        entity=authority,
+        metadata={"heading": authority.heading},
+    )
+    authority.delete()
+    messages.success(request, "Authority berhasil dihapus.")
+    return redirect("staff_authority_list")

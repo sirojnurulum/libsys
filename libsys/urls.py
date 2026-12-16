@@ -171,6 +171,7 @@ from acquisitions.urls_extra import urlpatterns as acquisitions_extra_urlpattern
 from catalog.urls_extra import urlpatterns as catalog_extra_urlpatterns
 from circulation.urls_extra import urlpatterns as circulation_extra_urlpatterns
 from core.urls_extra import urlpatterns as core_extra_urlpatterns
+from erm.urls_extra import urlpatterns as erm_extra_urlpatterns
 from ill.urls_extra import urlpatterns as ill_extra_urlpatterns
 from patrons.urls_extra import urlpatterns as patrons_extra_urlpatterns
 from reserves.urls_extra import urlpatterns as reserves_extra_urlpatterns
@@ -181,6 +182,7 @@ urlpatterns += [
     *serials_extra_urlpatterns,
     *reserves_extra_urlpatterns,
     *ill_extra_urlpatterns,
+    *erm_extra_urlpatterns,
     *catalog_extra_urlpatterns,
     *circulation_extra_urlpatterns,
     *core_extra_urlpatterns,

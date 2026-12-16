@@ -22,9 +22,20 @@ class NotificationLog(models.Model):
         # Gagal terkirim (akan dicoba lagi sampai MAX_ATTEMPTS).
         FAILED = "failed", "Gagal"
 
+    # Kanal pengiriman notifikasi; default email agar log lama tetap kompatibel.
+    class Channel(models.TextChoices):
+        # Notifikasi via email.
+        EMAIL = "email", "Email"
+        # Notifikasi via gateway WhatsApp.
+        WHATSAPP = "whatsapp", "WhatsApp"
+
     # Jenis notifikasi.
     kind = models.CharField(max_length=20, choices=Kind.choices)
-    # Alamat email penerima.
+    # Kanal pengiriman (email atau WhatsApp).
+    channel = models.CharField(
+        max_length=20, choices=Channel.choices, default=Channel.EMAIL
+    )
+    # Alamat email atau nomor WhatsApp penerima (ternormalisasi).
     recipient = models.EmailField()
     # Kunci deduplikasi unik agar notifikasi yang sama tidak dikirim berulang.
     dedupe_key = models.CharField(max_length=150, unique=True)

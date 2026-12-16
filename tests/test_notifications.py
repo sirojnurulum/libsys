@@ -15,13 +15,14 @@ from notifications.services import send_notifications
 from patrons.models import Patron
 
 
-def make_patron(member_no="M001", email="m1@example.id", opt_in=True):
+def make_patron(member_no="M001", email="m1@example.id", opt_in=True, phone=""):
     user = User.objects.create_user(member_no, email=email or f"{member_no}@x.id", password="x")
     return Patron.objects.create(
         user=user,
         member_no=member_no,
         full_name=f"Anggota {member_no}",
         email=email,
+        phone=phone,
         category="general",
         membership_expires_at=date(2030, 12, 31),
         history_retention_opt_in=opt_in,
@@ -374,3 +375,217 @@ def test_systemd_notification_and_hold_expiry_units_exist():
     assert "docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T web" in hold_service
     assert "WorkingDirectory=" in hold_service
     assert "OnCalendar=" in hold_timer
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="https://wa.example.test/send",
+    WHATSAPP_API_TOKEN="tok",
+)
+def test_whatsapp_command_sends_to_patrons_with_phone_and_logs_channel(monkeypatch):
+    calls = []
+
+    def fake_send(*, phone, body, **kwargs):
+        calls.append((phone, body))
+
+    monkeypatch.setattr("notifications.services.send_whatsapp_message", fake_send)
+    patron = make_patron("W001", email="w1@example.id", phone="0812-3456 7890")
+    today = timezone.localdate()
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-WA")
+    out = StringIO()
+    call_command("send_whatsapp_notifications", stdout=out)
+    assert "Terkirim: 1" in out.getvalue()
+    assert len(calls) == 1
+    assert calls[0][0] == "6281234567890"
+    assert "BC-WA" in calls[0][1]
+    log = NotificationLog.objects.get()
+    assert log.channel == "whatsapp"
+    assert log.recipient == "6281234567890"
+    assert log.dedupe_key.startswith("wa:due_soon:")
+    assert log.status == "sent"
+    assert log.attempts == 1
+    assert mail.outbox == []
+
+    out2 = StringIO()
+    call_command("send_whatsapp_notifications", stdout=out2)
+    assert "Terkirim: 0" in out2.getvalue()
+    assert "Dilewati: 1" in out2.getvalue()
+    assert len(calls) == 1
+    assert NotificationLog.objects.count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="https://wa.example.test/send",
+    WHATSAPP_API_TOKEN="tok",
+)
+def test_whatsapp_command_skips_patrons_without_phone(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "notifications.services.send_whatsapp_message",
+        lambda **kw: calls.append(kw),
+    )
+    today = timezone.localdate()
+    no_phone = make_patron("W002", email="w2@example.id", phone="")
+    make_loan(no_phone, due_date=today + timedelta(days=1), barcode="BC-NOPHONE")
+    with_phone = make_patron("W003", email="w3@example.id", phone="0812345")
+    make_loan(with_phone, due_date=today + timedelta(days=1), barcode="BC-PHONE")
+    out = StringIO()
+    call_command("send_whatsapp_notifications", stdout=out)
+    assert "Terkirim: 1" in out.getvalue()
+    assert len(calls) == 1
+    assert calls[0]["phone"] == "62812345"
+    logs = list(NotificationLog.objects.all())
+    assert len(logs) == 1
+    assert logs[0].channel == "whatsapp"
+    assert logs[0].recipient == "62812345"
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="",
+    WHATSAPP_API_TOKEN="",
+)
+def test_whatsapp_command_not_configured_is_skipped(monkeypatch):
+    monkeypatch.delenv("WHATSAPP_API_URL", raising=False)
+    monkeypatch.delenv("WHATSAPP_API_TOKEN", raising=False)
+    calls = []
+    monkeypatch.setattr(
+        "notifications.services.send_whatsapp_message",
+        lambda **kw: calls.append(kw),
+    )
+    patron = make_patron("W004", email="w4@example.id", phone="0812345")
+    today = timezone.localdate()
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-NOCFG")
+    out = StringIO()
+    call_command("send_whatsapp_notifications", stdout=out)
+    assert "belum dikonfigurasi" in out.getvalue().lower()
+    assert calls == []
+    assert NotificationLog.objects.count() == 0
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="https://wa.example.test/send",
+    WHATSAPP_API_TOKEN="tok",
+)
+def test_whatsapp_failure_is_logged_and_retried(monkeypatch):
+    from notifications.services import send_whatsapp_notifications
+
+    attempts = []
+
+    def flaky(*, phone, body, **kwargs):
+        attempts.append(phone)
+        if len(attempts) == 1:
+            raise RuntimeError("gateway down")
+
+    monkeypatch.setattr("notifications.services.send_whatsapp_message", flaky)
+    patron = make_patron("W005", email="w5@example.id", phone="0812345")
+    today = timezone.localdate()
+    now = timezone.now()
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-WAFAIL")
+    stats = send_whatsapp_notifications(now=now)
+    assert stats.failed == 1
+    log = NotificationLog.objects.get(channel="whatsapp")
+    assert log.status == "failed"
+    assert log.attempts == 1
+    assert "gateway down" in log.error
+
+    retry = send_whatsapp_notifications(now=now)
+    assert retry.sent == 1
+    log.refresh_from_db()
+    assert log.status == "sent"
+    assert log.attempts == 2
+    assert log.sent_at == now
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="https://wa.example.test/send",
+    WHATSAPP_API_TOKEN="tok",
+    NOTIFICATION_DAILY_LIMIT=1,
+)
+def test_whatsapp_respects_daily_rate_limit(monkeypatch):
+    from notifications.services import send_whatsapp_notifications
+
+    calls = []
+    monkeypatch.setattr(
+        "notifications.services.send_whatsapp_message",
+        lambda **kw: calls.append(kw),
+    )
+    patron = make_patron("W006", email="w6@example.id", phone="0812345")
+    now = timezone.now()
+    today = timezone.localdate(now)
+    make_loan(patron, due_date=today - timedelta(days=2), barcode="BC-WA-OD1")
+    make_loan(patron, due_date=today - timedelta(days=3), barcode="BC-WA-OD2")
+    stats = send_whatsapp_notifications(now=now)
+    assert stats.sent == 1
+    assert stats.skipped == 1
+    assert len(calls) == 1
+    assert NotificationLog.objects.filter(channel="whatsapp", status="sent").count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WHATSAPP_API_URL="https://wa.example.test/send",
+    WHATSAPP_API_TOKEN="tok",
+)
+def test_email_and_whatsapp_channels_dedupe_independently(monkeypatch):
+    from notifications.services import send_whatsapp_notifications
+
+    calls = []
+    monkeypatch.setattr(
+        "notifications.services.send_whatsapp_message",
+        lambda **kw: calls.append(kw),
+    )
+    patron = make_patron("W007", email="w7@example.id", phone="0812345")
+    today = timezone.localdate()
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-BOTH")
+    send_whatsapp_notifications()
+    assert NotificationLog.objects.filter(channel="whatsapp").count() == 1
+    assert mail.outbox == []
+
+    stats = send_notifications()
+    assert stats.sent == 1
+    assert len(mail.outbox) == 1
+    assert NotificationLog.objects.filter(channel="email").count() == 1
+    assert NotificationLog.objects.filter(channel="whatsapp").count() == 1
+    assert len(calls) == 1
+
+    again = send_notifications()
+    assert again.sent == 0
+    assert len(mail.outbox) == 1
+    assert len(calls) == 1
+
+
+@pytest.mark.django_db
+def test_notification_log_page_shows_channel_and_keeps_permissions(client):
+    from django.contrib.auth.models import Permission
+
+    NotificationLog.objects.create(
+        kind="due_soon",
+        channel="whatsapp",
+        recipient="628123",
+        dedupe_key="wa:page",
+        subject="WA Page",
+        body="Isi pesan",
+    )
+    assert client.get("/staf/notifikasi/").status_code == 302
+    member = User.objects.create_user("member2", password="x")
+    client.force_login(member)
+    assert client.get("/staf/notifikasi/").status_code == 403
+    staff = User.objects.create_user("staf2", password="x", is_staff=True)
+    staff.user_permissions.add(Permission.objects.get(codename="view_patron"))
+    staff = User.objects.get(pk=staff.pk)
+    client.force_login(staff)
+    page = client.get("/staf/notifikasi/")
+    assert page.status_code == 200
+    assert b'data-testid="notification-log-table"' in page.content
+    assert b'data-testid="notification-channel"' in page.content
+    assert b"WhatsApp" in page.content

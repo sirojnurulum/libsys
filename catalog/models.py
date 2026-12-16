@@ -181,3 +181,40 @@ class StocktakeEntry(models.Model):
 
     def __str__(self):
         return f"{self.session.name}: {self.barcode}"
+
+
+# Catatan authority (kendali istilah nama/subjek) untuk konsistensi katalog.
+class Authority(models.Model):
+    # Pilihan jenis heading authority.
+    class HeadingType(models.TextChoices):
+        PERSONAL = "personal", "Nama Pribadi"
+        CORPORATE = "corporate", "Nama Korporasi"
+        SUBJECT = "subject", "Subjek"
+        UNIFORM = "uniform", "Judul Seragam"
+
+    # Istilah/heading utama yang dikendalikan.
+    heading = models.CharField(max_length=255)
+    # Jenis heading authority.
+    heading_type = models.CharField(
+        max_length=20, choices=HeadingType.choices, default=HeadingType.PERSONAL
+    )
+    # Rujukan silang "lihat juga" (boleh kosong).
+    see_also = models.TextField(blank=True)
+    # Sumber referensi heading (mis. LC, Perpustakaan Nasional).
+    source = models.CharField(max_length=255, blank=True)
+    # Timestamp dibuat/diubah otomatis.
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        # Urutkan daftar authority berdasarkan heading.
+        ordering = ["heading"]
+        # Heading yang sama hanya boleh sekali per jenis.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["heading", "heading_type"], name="unique_authority_heading_type"
+            )
+        ]
+
+    def __str__(self):
+        return self.heading

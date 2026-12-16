@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BibliographicRecord, Item
+from .models import Authority, BibliographicRecord, Item
 
 
 # Inline item di halaman admin bibliografi: tiap judul menampilkan daftar item.
@@ -30,3 +30,14 @@ class ItemAdmin(admin.ModelAdmin):
     list_filter = ("item_type", "status", "condition")
     # Pencarian berdasarkan barcode atau judul bibliografi terkait.
     search_fields = ("barcode", "bib__title")
+
+
+# Daftarkan model Authority (kendali istilah) ke halaman admin Django.
+@admin.register(Authority)
+class AuthorityAdmin(admin.ModelAdmin):
+    # Kolom ringkasan pada daftar authority.
+    list_display = ("heading", "heading_type", "source", "see_also")
+    # Filter samping berdasarkan jenis heading.
+    list_filter = ("heading_type",)
+    # Pencarian berdasarkan heading dan sumber.
+    search_fields = ("heading", "source")

@@ -9,8 +9,8 @@
 <table data-testid="notification-log-table">
   {# Tabel riwayat notifikasi. #}
   <thead>
-    <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Subjek</th><th>Status</th><th>Percobaan</th></tr>
-    {# Header kolom: waktu kirim, jenis notifikasi, penerima, subjek, status pengiriman, jumlah percobaan. #}
+    <tr><th>Waktu</th><th>Jenis</th><th>Kanal</th><th>Penerima</th><th>Subjek</th><th>Status</th><th>Percobaan</th></tr>
+    {# Header kolom: waktu kirim, jenis notifikasi, kanal, penerima, subjek, status pengiriman, jumlah percobaan. #}
   </thead>
   <tbody>
     {% for log in logs %}
@@ -20,6 +20,8 @@
         {# Waktu notifikasi dibuat. #}
         <td>{{ log.get_kind_display }}</td>
         {# Jenis notifikasi (mis. jatuh tempo, reservasi) dalam label terbaca. #}
+        <td data-testid="notification-channel">{{ log.get_channel_display }}</td>
+        {# Kanal pengiriman notifikasi (Email/WhatsApp). #}
         <td>{{ log.recipient }}</td>
         {# Alamat/nomor tujuan notifikasi. #}
         <td>{{ log.subject }}</td>
@@ -30,7 +32,7 @@
         {# Berapa kali pengiriman dicoba. #}
       </tr>
     {% empty %}
-      <tr><td colspan="6">Belum ada notifikasi.</td></tr>
+      <tr><td colspan="7">Belum ada notifikasi.</td></tr>
       {# Baris fallback saat log kosong. #}
     {% endfor %}
   </tbody>

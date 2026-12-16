@@ -2,4 +2,12 @@
 {% if perms.catalog.add_bibliographicrecord %}
 {# Menu Tambah Judul: buka form catatan bibliografi baru, hanya untuk staf berizin tambah bibliografi. #}
 <a href="{% url 'staff_bib_create' %}" data-testid="staff-nav-catalog-add">Tambah Judul</a>
+{# Menu Impor ISBN: cari metadata buku otomatis lewat ISBN, syarat izin sama dengan tambah bibliografi. #}
+<a href="{% url 'staff_isbn_import' %}" data-testid="staff-nav-isbn-import">Impor ISBN</a>
+{# Menu Impor MARC: unggah berkas MARC21 untuk menambah judul katalog, syarat izin sama dengan tambah bibliografi. #}
+<a href="{% url 'staff_marc_import' %}" data-testid="staff-nav-marc-import">Impor MARC</a>
+{% endif %}
+{% if perms.catalog.view_authority %}
+{# Menu Authority: kelola heading kendali istilah, hanya untuk staf berizin lihat authority. #}
+<a href="{% url 'staff_authority_list' %}" data-testid="staff-nav-authority">Authority</a>
 {% endif %}

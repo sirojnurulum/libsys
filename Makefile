@@ -5,8 +5,11 @@ COMPOSE ?= docker compose
 HOST ?= 127.0.0.1
 PORT ?= 8000
 DEV_ENV = DEBUG=1 SECRET_KEY=$${SECRET_KEY:-dev-insecure-dev-only}
+BASE_URL ?= http://127.0.0.1:8000
+LOAD_REQUESTS ?= 20
+LOAD_CONCURRENCY ?= 4
 
-.PHONY: help setup db-up db-down migrate roles superuser seed run test lint check e2e prod-up prod-down backup
+.PHONY: help setup db-up db-down migrate roles superuser seed run test lint check e2e prod-up prod-down backup load-test
 
 help:
 	@echo "LibSys — perintah yang tersedia:"
@@ -25,6 +28,7 @@ help:
 	@echo "  make prod-up   Jalankan stack produksi Docker Compose (butuh .env.prod)"
 	@echo "  make prod-down Hentikan stack produksi"
 	@echo "  make backup    Backup database produksi ke folder backups/"
+	@echo "  make load-test Load smoke test ke $(BASE_URL) (LOAD_REQUESTS=$(LOAD_REQUESTS), LOAD_CONCURRENCY=$(LOAD_CONCURRENCY))"
 
 setup:
 	@if [ ! -x "$(PYTHON)" ]; then \
@@ -77,3 +81,6 @@ prod-down:
 
 backup:
 	./scripts/backup_db.sh
+
+load-test:
+	$(PYTHON) scripts/load_test.py --base-url $(BASE_URL) --requests $(LOAD_REQUESTS) --concurrency $(LOAD_CONCURRENCY)

@@ -106,6 +106,8 @@ INSTALLED_APPS = [
     "serials",  # Modul serials/langganan majalah.
     "reserves",  # Modul course reserves.
     "ill",  # Modul interlibrary loan.
+    "sip2",  # Modul sip2.
+    "erm",  # Modul erm.
 ]
 
 # Urutan middleware yang memproses setiap request dari atas ke bawah.
@@ -238,3 +240,16 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env("EMAIL_USE_TLS", "0") == "1"
 # Aktifkan SSL untuk SMTP bila env bernilai "1".
 EMAIL_USE_SSL = env("EMAIL_USE_SSL", "0") == "1"
+# Monitoring error opsional (Sentry): biarkan SENTRY_DSN kosong untuk menonaktifkan.
+SENTRY_DSN = env("SENTRY_DSN", "")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", "development")
+SENTRY_TRACES_SAMPLE_RATE = env("SENTRY_TRACES_SAMPLE_RATE", "0.0")
+# Inisialisasi Sentry di akhir file (modul monitoring tidak mengimpor settings,
+# jadi tidak ada impor melingkar). DSN default kosong -> startup tidak berbuat apa-apa.
+from .monitoring import configure_sentry
+
+configure_sentry(
+    dsn=SENTRY_DSN,
+    environment=SENTRY_ENVIRONMENT,
+    traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
+)

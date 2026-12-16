@@ -25,6 +25,13 @@ from circulation.models import Hold, Loan
 # Import model log notifikasi dan template notifikasi.
 from .models import NotificationLog, NotificationTemplate
 
+# Import gateway WhatsApp opsional (normalisasi nomor, kirim, cek konfigurasi).
+from .whatsapp import (
+    is_whatsapp_configured,
+    normalize_phone,
+    send_whatsapp_message,
+)
+
 # Batas maksimum percobaan pengiriman per dedupe_key.
 MAX_ATTEMPTS = 3
 
@@ -53,6 +60,25 @@ class Candidate:
     body: str
     # Kunci deduplikasi unik.
     dedupe_key: str
+    # Kanal pengiriman (email/whatsapp); default email.
+    channel: str = NotificationLog.Channel.EMAIL
+
+
+# Pilih penerima kandidat sesuai kanal; None bila data kontak tidak tersedia.
+def _recipient_for(patron, channel: str) -> str | None:
+    # Kanal WhatsApp memakai nomor HP yang sudah dinormalisasi.
+    if channel == NotificationLog.Channel.WHATSAPP:
+        phone = normalize_phone(patron.phone)
+        return phone or None
+    # Kanal email memakai alamat email apa adanya.
+    return patron.email or None
+
+
+# Awali dedupe key dengan "wa:" untuk kanal WhatsApp agar terpisah dari email.
+def _dedupe_key(channel: str, base: str) -> str:
+    if channel == NotificationLog.Channel.WHATSAPP:
+        return f"wa:{base}"
+    return base
 
 
 # Render satu teks template dengan placeholder konteks; bila placeholder tidak
@@ -75,7 +101,8 @@ def _apply_template(template, context: dict, *, subject: str, body: str) -> tupl
 
 
 # Kumpulkan semua kandidat notifikasi: pinjaman H-1/terlambat dan hold siap diambil.
-def _candidates(now) -> list[Candidate]:
+# `channel` menentukan kontak yang dipakai (email atau nomor WhatsApp).
+def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candidate]:
     # Tanggal lokal acuan.
     today = timezone.localdate(now)
     # Daftar hasil kandidat.
@@ -91,9 +118,12 @@ def _candidates(now) -> list[Candidate]:
         .order_by("id")
     )
     for loan in open_loans:
-        # Relay patron; lewati bila tidak ada patron atau email kosong.
+        # Relay patron; lewati bila tidak ada patron atau kontak kanal kosong.
         patron = loan.patron
-        if patron is None or not patron.email:
+        if patron is None:
+            continue
+        recipient = _recipient_for(patron, channel)
+        if not recipient:
             continue
         # Judul buku untuk subject/body.
         title = loan.item.bib.title
@@ -122,11 +152,14 @@ def _candidates(now) -> list[Candidate]:
             items.append(
                 Candidate(
                     kind=NotificationLog.Kind.DUE_SOON,
-                    recipient=patron.email,
+                    recipient=recipient,
                     subject=subject,
                     body=body,
                     # Dedupe unik per pinjaman + tanggal jatuh tempo.
-                    dedupe_key=f"due_soon:{loan.id}:{loan.due_at.isoformat()}",
+                    dedupe_key=_dedupe_key(
+                        channel, f"due_soon:{loan.id}:{loan.due_at.isoformat()}"
+                    ),
+                    channel=channel,
                 )
             )
         # Sudah lewat jatuh tempo -> kandidat OVERDUE (dedupe per hari).
@@ -145,10 +178,13 @@ def _candidates(now) -> list[Candidate]:
             items.append(
                 Candidate(
                     kind=NotificationLog.Kind.OVERDUE,
-                    recipient=patron.email,
+                    recipient=recipient,
                     subject=subject,
                     body=body,
-                    dedupe_key=f"overdue:{loan.id}:{today.isoformat()}",
+                    dedupe_key=_dedupe_key(
+                        channel, f"overdue:{loan.id}:{today.isoformat()}"
+                    ),
+                    channel=channel,
                 )
             )
 
@@ -162,9 +198,10 @@ def _candidates(now) -> list[Candidate]:
         # Lewati hold yang sudah kedaluwarsa (expires_at < hari ini).
         if hold.expires_at is not None and hold.expires_at < today:
             continue
-        # Lewati bila patron tidak punya email.
+        # Lewati bila patron tidak punya kontak untuk kanal ini.
         patron = hold.patron
-        if not patron.email:
+        recipient = _recipient_for(patron, channel)
+        if not recipient:
             continue
         # Judul buku yang ditahan.
         title = hold.bib.title
@@ -194,11 +231,12 @@ def _candidates(now) -> list[Candidate]:
         items.append(
             Candidate(
                 kind=NotificationLog.Kind.HOLD_READY,
-                recipient=patron.email,
+                recipient=recipient,
                 subject=subject,
                 body=body,
                 # Dedupe unik per hold (dikirim sekali saja).
-                dedupe_key=f"hold_ready:{hold.id}",
+                dedupe_key=_dedupe_key(channel, f"hold_ready:{hold.id}"),
+                channel=channel,
             )
         )
     return items
@@ -226,6 +264,7 @@ def _claim_log(candidate: Candidate, subject: str) -> tuple[NotificationLog | No
             with transaction.atomic():
                 log = NotificationLog.objects.create(
                     kind=candidate.kind,
+                    channel=candidate.channel,
                     recipient=candidate.recipient,
                     dedupe_key=candidate.dedupe_key,
                     subject=subject,
@@ -269,14 +308,17 @@ def _process_candidate(candidate: Candidate, current) -> str:
         if log is None:
             return outcome
         try:
-            # Kirim email (exceptions tidak ditelan agar bisa dilog).
-            send_mail(
-                log.subject,
-                log.body,
-                settings.DEFAULT_FROM_EMAIL,
-                [log.recipient],
-                fail_silently=False,
-            )
+            # Kirim sesuai kanal log (exceptions tidak ditelan agar bisa dilog).
+            if log.channel == NotificationLog.Channel.WHATSAPP:
+                send_whatsapp_message(phone=log.recipient, body=log.body)
+            else:
+                send_mail(
+                    log.subject,
+                    log.body,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [log.recipient],
+                    fail_silently=False,
+                )
         # Gagal kirim -> tandai FAILED dan simpan pesan error (maks 500 char).
         except Exception as exc:  # noqa: BLE001 - mail backend failure must be logged
             log.status = NotificationLog.Status.FAILED
@@ -292,16 +334,11 @@ def _process_candidate(candidate: Candidate, current) -> str:
             return "sent"
 
 
-# Entry point pengiriman notifikasi untuk semua kandidat; kembalikan statistik.
-def send_notifications(*, now=None) -> NotificationStats:
-    # Parameter waktu harus timezone-aware bila diberikan.
-    if now is not None and timezone.is_naive(now):
-        raise ValueError("now must be timezone-aware")
-    # Waktu acuan (default sekarang).
-    current = now or timezone.now()
+# Kirim semua kandidat untuk satu kanal pada waktu acuan tertentu.
+def _send_for_channel(channel: str, current) -> NotificationStats:
     # Inisialisasi statistik.
     stats = NotificationStats()
-    # Batas harian per penerima + jenis (0 = tanpa batas).
+    # Batas harian per penerima + jenis + kanal (0 = tanpa batas).
     limit = int(getattr(settings, "NOTIFICATION_DAILY_LIMIT", 0) or 0)
     # Awal & akhir hari lokal untuk menghitung log yang dibuat hari ini.
     day_start = day_end = None
@@ -311,12 +348,13 @@ def send_notifications(*, now=None) -> NotificationStats:
             datetime.combine(today, time.min), timezone.get_current_timezone()
         )
         day_end = day_start + timedelta(days=1)
-    # Iterasi semua kandidat notifikasi saat ini.
-    for candidate in _candidates(current):
+    # Iterasi semua kandidat notifikasi saat ini untuk kanal yang dipilih.
+    for candidate in _candidates(current, channel):
         # Cek rate limit harian: jumlah log hari ini untuk penerima + jenis yang sama.
         if limit > 0 and NotificationLog.objects.filter(
             recipient=candidate.recipient,
             kind=candidate.kind,
+            channel=candidate.channel,
             created_at__gte=day_start,
             created_at__lt=day_end,
         ).count() >= limit:
@@ -337,3 +375,28 @@ def send_notifications(*, now=None) -> NotificationStats:
         else:
             stats.skipped += 1
     return stats
+
+
+# Entry point pengiriman notifikasi email untuk semua kandidat; kembalikan statistik.
+def send_notifications(*, now=None) -> NotificationStats:
+    # Parameter waktu harus timezone-aware bila diberikan.
+    if now is not None and timezone.is_naive(now):
+        raise ValueError("now must be timezone-aware")
+    # Waktu acuan (default sekarang).
+    current = now or timezone.now()
+    # Perilaku email lama dipertahankan: hanya kandidat kanal email yang diproses.
+    return _send_for_channel(NotificationLog.Channel.EMAIL, current)
+
+
+# Entry point notifikasi WhatsApp opsional; dilewati total bila gateway belum dikonfigurasi.
+def send_whatsapp_notifications(*, now=None) -> NotificationStats:
+    # Parameter waktu harus timezone-aware bila diberikan.
+    if now is not None and timezone.is_naive(now):
+        raise ValueError("now must be timezone-aware")
+    # Waktu acuan (default sekarang).
+    current = now or timezone.now()
+    # Tanpa URL gateway: tidak ada log/kiriman yang dibuat (skip gracefully).
+    if not is_whatsapp_configured():
+        return NotificationStats()
+    # Proses kandidat kanal WhatsApp (hanya anggota yang punya nomor HP).
+    return _send_for_channel(NotificationLog.Channel.WHATSAPP, current)

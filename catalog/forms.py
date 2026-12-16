@@ -1,7 +1,23 @@
 # Form staf untuk CRUD catatan bibliografi dan eksemplar (Item).
 from django import forms
 
-from .models import BibliographicRecord, Item
+from .models import Authority, BibliographicRecord, Item
+
+
+# Form pencarian judul katalog berdasarkan ISBN untuk impor metadata otomatis.
+class IsbnImportForm(forms.Form):
+    # Input ISBN mentah (boleh bertanda hubung/spasi); validasi format dilakukan layanan isbn.
+    isbn = forms.CharField(
+        label="ISBN",
+        max_length=32,
+        widget=forms.TextInput(
+            attrs={
+                "data-testid": "isbn-import-input",
+                "placeholder": "978-0-306-40615-7",
+                "autocomplete": "off",
+            }
+        ),
+    )
 
 
 # Form tambah/ubah catatan bibliografi (judul buku, jurnal, dsb).
@@ -90,4 +106,26 @@ class ItemForm(forms.ModelForm):
             "replacement_price_cents": forms.NumberInput(
                 attrs={"data-testid": "catalog-item-price-input"}
             ),
+        }
+
+
+# Form tambah/ubah catatan authority (kendali istilah heading).
+class AuthorityForm(forms.ModelForm):
+    class Meta:
+        model = Authority
+        # Field yang boleh diisi staf lewat form authority.
+        fields = ["heading", "heading_type", "see_also", "source"]
+        # Label Bahasa Indonesia untuk setiap field.
+        labels = {
+            "heading": "Heading",
+            "heading_type": "Jenis Heading",
+            "see_also": "Lihat Juga",
+            "source": "Sumber",
+        }
+        # Atribut data-testid untuk kebutuhan test otomatis.
+        widgets = {
+            "heading": forms.TextInput(attrs={"data-testid": "authority-heading-input"}),
+            "heading_type": forms.Select(attrs={"data-testid": "authority-type-select"}),
+            "see_also": forms.Textarea(attrs={"data-testid": "authority-see-also-input"}),
+            "source": forms.TextInput(attrs={"data-testid": "authority-source-input"}),
         }

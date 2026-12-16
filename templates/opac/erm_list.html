@@ -1,0 +1,53 @@
+{% extends "patrons/base.html" %}
+{# Halaman publik daftar sumber daya elektronik aktif (ERM / eHoldings). #}
+{% block title %}Sumber Daya Elektronik — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block patron_content %}
+{# Isi halaman publik sumber daya elektronik. #}
+<h1>Sumber Daya Elektronik</h1>
+{# Judul halaman. #}
+<p>Daftar sumber daya elektronik aktif yang dapat diakses pemustaka.</p>
+{# Keterangan singkat isi halaman. #}
+<form method="get" action="{% url 'public_erm_resources' %}" role="search">
+  {# Form pencarian & filter GET agar parameter bisa dibagikan. #}
+  <label for="public-erm-search-input">Cari judul, penyedia, atau identifier</label>
+  <input id="public-erm-search-input" type="search" name="q" value="{{ query }}" data-testid="public-erm-search-input">
+  {# Input kata kunci pencarian. #}
+  <label for="public-erm-resource-type-select">Jenis sumber daya</label>
+  <select id="public-erm-resource-type-select" name="resource_type" data-testid="public-erm-resource-type-select">
+    {# Filter jenis sumber daya; opsi kosong = semua jenis. #}
+    <option value="">Semua jenis</option>
+    {% for value, label in resource_types %}
+    <option value="{{ value }}" {% if value == selected_resource_type %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" data-testid="public-erm-search-submit-button">Cari</button>
+  {# Tombol submit pencarian. #}
+</form>
+
+<ul>
+  {# Daftar sumber daya elektronik aktif. #}
+  {% for resource in resources %}
+  {# Loop setiap sumber daya aktif sesuai filter. #}
+  <li data-testid="public-erm-resource-card">
+    <h2>{{ resource.title }}</h2>
+    {# Judul sumber daya. #}
+    <p>
+      {% if resource.provider %}Penyedia: {{ resource.provider }}{% endif %}
+      — Jenis: {{ resource.get_resource_type_display }}
+      {% if resource.identifier %} — Identifier: {{ resource.identifier }}{% endif %}
+    </p>
+    {# Ringkasan penyedia, jenis, dan identifier. #}
+    <p>
+      {% if resource.access_url %}
+      <a href="{{ resource.access_url }}" target="_blank" rel="noopener noreferrer" data-testid="public-erm-access-link">Akses sumber daya</a>
+      {% endif %}
+      {# Tautan akses bila URL tersedia. #}
+    </p>
+  </li>
+  {% empty %}
+  <li>Belum ada sumber daya elektronik aktif.</li>
+  {# Fallback saat daftar kosong atau filter tidak cocok. #}
+  {% endfor %}
+</ul>
+{% endblock %}

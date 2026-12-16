@@ -1,0 +1,20 @@
+{% extends "staff/base.html" %}
+{# Form tambah/ubah catatan authority (heading). #}
+{% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} Authority — LibSys{% endblock %}
+{# Judul tab browser menyesuaikan mode tambah/ubah. #}
+{% block staff_content %}
+{# Isi utama form authority. #}
+<h1>{% if is_create %}Tambah Authority{% else %}Ubah Authority{% endif %}</h1>
+{# Judul halaman menyesuaikan mode create/edit. #}
+<form method="post">
+  {# Form POST ke URL edit/tambah authority saat ini. #}
+  {% csrf_token %}
+  {# Token CSRF wajib Django. #}
+  {{ form.as_p }}
+  {# Render semua field authority dengan label Indonesia & pesan error. #}
+  <button type="submit" data-testid="authority-save-button">Simpan</button>
+  {# Tombol simpan authority. #}
+</form>
+<p><a href="{% url 'staff_authority_list' %}">Kembali ke daftar authority</a></p>
+{# Tautan kembali ke daftar authority. #}
+{% endblock %}
