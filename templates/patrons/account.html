@@ -112,7 +112,15 @@
 <ul>
   {# Loop setiap reservasi: judul buku, status (display), dan tanggal kedaluwarsa bila ada #}
   {% for hold in active_holds %}
-    <li>{{ hold.bib.title }} — {{ hold.get_status_display }}{% if hold.expires_at %} (berlaku sampai {{ hold.expires_at }}){% endif %}</li>
+    <li>
+      {{ hold.bib.title }} — {{ hold.get_status_display }}{% if hold.expires_at %} (berlaku sampai {{ hold.expires_at }}){% endif %}
+      {# Form POST untuk membatalkan reservasi ini (URL member_cancel_hold + pk hold) #}
+      <form method="post" action="{% url 'member_cancel_hold' hold.pk %}" style="display:inline">
+        {% csrf_token %}
+        {# Tombol batal reservasi; data-testid untuk pengujian otomatis #}
+        <button type="submit" data-testid="hold-cancel-button">Batalkan</button>
+      </form>
+    </li>
   {# Jika tidak ada reservasi aktif #}
   {% empty %}
     <li>Tidak ada reservasi aktif.</li>

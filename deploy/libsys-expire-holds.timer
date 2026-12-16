@@ -1,0 +1,13 @@
+# Timer systemd: menjalankan job kedaluwarsa hold sekali sehari.
+[Unit]
+Description=Jadwal kedaluwarsa reservasi (hold) LibSys
+
+[Timer]
+# Jalankan sekali sehari; jalankan sedikit setelah tengah malam waktu lokal server.
+OnCalendar=*-*-* 00:30:00
+# Tetap jalankan sekali setelah boot bila ada jadwal yang terlewat.
+Persistent=true
+Unit=libsys-expire-holds.service
+
+[Install]
+WantedBy=timers.target

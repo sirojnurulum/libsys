@@ -48,3 +48,23 @@ class NotificationLog(models.Model):
     # Representasi teks log notifikasi.
     def __str__(self):
         return f"{self.kind} {self.recipient} {self.status}"
+
+
+# Template email per jenis notifikasi; dapat diubah lewat admin tanpa deploy ulang.
+class NotificationTemplate(models.Model):
+    # Jenis notifikasi (unik, sama dengan pilihan NotificationLog.Kind).
+    kind = models.CharField(max_length=20, choices=NotificationLog.Kind.choices, unique=True)
+    # Template subjek email; placeholder memakai format {nama_kunci}.
+    subject_template = models.CharField(max_length=255)
+    # Template isi email; placeholder memakai format {nama_kunci}.
+    body_template = models.TextField()
+    # Apakah template aktif dipakai (false -> pakai teks bawaan Indonesia).
+    is_active = models.BooleanField(default=True)
+    # Waktu pembuatan template (otomatis).
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Waktu pembaruan terakhir (otomatis).
+    updated_at = models.DateTimeField(auto_now=True)
+
+    # Representasi teks template notifikasi.
+    def __str__(self):
+        return f"{self.kind} {'aktif' if self.is_active else 'nonaktif'}"

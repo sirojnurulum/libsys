@@ -22,6 +22,17 @@
     <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkin-barcode-input">
     {# Input barcode (wajib diisi); value dipertahankan agar petugas tidak perlu ketik ulang saat error. #}
   </p>
+  <p>
+    <label for="return_condition">Kondisi saat kembali</label>
+    {# Label pilihan kondisi fisik eksemplar saat dikembalikan. #}
+    <select id="return_condition" name="return_condition" data-testid="checkin-condition-select">
+      {# Pilihan kondisi: baik (default), rusak, atau hilang; menentukan status item & denda pengganti. #}
+      <option value="good"{% if return_condition == "good" %} selected{% endif %}>Baik</option>
+      <option value="damaged"{% if return_condition == "damaged" %} selected{% endif %}>Rusak</option>
+      <option value="lost"{% if return_condition == "lost" %} selected{% endif %}>Hilang</option>
+    </select>
+    {# Setiap opsi mempertahankan pilihan sebelumnya bila form dikirim ulang. #}
+  </p>
   <button type="submit" data-testid="checkin-submit-button">Kembalikan</button>
   {# Tombol submit untuk memproses pengembalian koleksi. #}
 </form>

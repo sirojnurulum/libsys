@@ -1,0 +1,5 @@
+{# Partial navigasi staf tambahan untuk modul inti (core). #}
+{% if perms.core.view_auditlog %}
+{# Menu Audit Log hanya muncul untuk staf yang punya izin lihat audit log. #}
+<a href="{% url 'staff_audit_log' %}" data-testid="staff-nav-audit-log">Audit Log</a>
+{% endif %}

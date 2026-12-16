@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import LoanPolicy
+from .models import Holiday, LoanPolicy
 
 
 class FinePolicyForm(forms.ModelForm):
@@ -102,3 +102,35 @@ class FinePolicyForm(forms.ModelForm):
             instance.save()
             self._save_m2m()  # simpan relasi many-to-many bila ada
         return instance
+
+
+class HolidayForm(forms.ModelForm):
+    # Form tambah hari libur: tanggal (unik) dan nama hari libur dengan pesan validasi Indonesia.
+    date = forms.DateField(
+        label="Tanggal",
+        widget=forms.DateInput(attrs={"type": "date", "data-testid": "holiday-date-input"}),
+        error_messages={
+            "required": "Tanggal libur wajib diisi.",
+            "invalid": "Format tanggal tidak valid.",
+        },
+    )
+    name = forms.CharField(
+        label="Nama hari libur",
+        max_length=120,
+        widget=forms.TextInput(attrs={"data-testid": "holiday-name-input"}),
+        error_messages={"required": "Nama hari libur wajib diisi."},
+    )
+
+    class Meta:
+        model = Holiday
+        fields = ["date", "name"]
+
+    def clean_date(self):
+        # Validasi keunikan tanggal libur dengan pesan Bahasa Indonesia (bukan pesan bawaan model)
+        value = self.cleaned_data["date"]
+        duplicate = Holiday.objects.filter(date=value)
+        if self.instance.pk is not None:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+        if duplicate.exists():
+            raise forms.ValidationError("Tanggal libur ini sudah ada.")
+        return value

@@ -1,0 +1,14 @@
+# Unit systemd one-shot: kirim notifikasi email LibSys (pengingat H-1, terlambat, reservasi siap).
+[Unit]
+Description=LibSys — kirim notifikasi email
+Documentation=https://github.com/libsys
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Direktori proyek di server yang berisi docker-compose.prod.yml dan .env.prod.
+# Sesuaikan path ini dengan lokasi deploy sebenarnya (mis. /opt/libsys).
+WorkingDirectory=/opt/libsys
+# Jalankan management command di dalam container web yang sedang berjalan.
+ExecStart=/usr/bin/docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T web python manage.py send_notifications

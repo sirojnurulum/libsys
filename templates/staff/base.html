@@ -36,6 +36,10 @@
     {# Menu Notifikasi: log notifikasi ke anggota, syarat izin lihat patron. #}
     {% if perms.patrons.view_patron %}<a href="{% url 'report_dashboard' %}" data-testid="staff-nav-reports">Laporan</a>{% endif %}
     {# Menu Laporan: dashboard laporan statistik & ekspor, syarat izin lihat patron. #}
+    {# Include navigasi tambahan per modul agar workstream paralel tidak mengedit file ini. #}
+    {% include "staff/_nav_catalog.html" %}
+    {% include "staff/_nav_circulation.html" %}
+    {% include "staff/_nav_core.html" %}
   </nav>
 </header>
 {% if messages %}

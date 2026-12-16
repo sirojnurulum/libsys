@@ -243,3 +243,134 @@ def test_concurrent_send_notifications_does_not_send_duplicate(monkeypatch):
     assert log.status == "sent" and log.attempts == 1
     assert sum(r.sent for r in results) == 1
     assert sum(r.skipped for r in results) == 1
+
+
+@pytest.mark.django_db
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+def test_custom_notification_template_rendering_for_loan_and_hold():
+    from notifications.models import NotificationTemplate
+
+    patron = make_patron()
+    today = date(2026, 12, 16)
+    now = timezone.make_aware(datetime(2026, 12, 16, 8, 0))
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-TPL")
+    hold_bib = BibliographicRecord.objects.create(title="Buku Template")
+    Hold.objects.create(
+        bib=hold_bib,
+        patron=patron,
+        status="ready",
+        position=1,
+        expires_at=today + timedelta(days=2),
+    )
+    NotificationTemplate.objects.create(
+        kind="due_soon",
+        subject_template="Halo {member_name}: {title}",
+        body_template="Buku {title} ({barcode}) jatuh tempo {due_date}.",
+    )
+    NotificationTemplate.objects.create(
+        kind="hold_ready",
+        subject_template="Reservasi {title} siap",
+        body_template="Halo {member_name}, ambil {title} sampai {expiry}.",
+    )
+    stats = send_notifications(now=now)
+    assert stats.sent == 2
+    due_log = NotificationLog.objects.get(kind="due_soon")
+    assert due_log.subject == "Halo Anggota M001: Buku BC-TPL"
+    assert due_log.body == "Buku Buku BC-TPL (BC-TPL) jatuh tempo 2026-12-17."
+    hold_log = NotificationLog.objects.get(kind="hold_ready")
+    assert hold_log.subject == "Reservasi Buku Template siap"
+    assert hold_log.body == "Halo Anggota M001, ambil Buku Template sampai 2026-12-18."
+
+
+@pytest.mark.django_db
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+def test_notification_template_fallback_on_bad_placeholder_or_inactive():
+    from notifications.models import NotificationTemplate
+
+    patron = make_patron()
+    today = date(2026, 12, 16)
+    now = timezone.make_aware(datetime(2026, 12, 16, 8, 0))
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-FALLBACK")
+    # Placeholder tidak dikenal -> fallback ke teks bawaan Indonesia
+    NotificationTemplate.objects.create(
+        kind="due_soon",
+        subject_template="Halo {tidak_ada}",
+        body_template="Halo {member_name} {judul_salah}",
+    )
+    send_notifications(now=now)
+    log = NotificationLog.objects.get(kind="due_soon")
+    assert log.subject == "Pengingat jatuh tempo: Buku BC-FALLBACK"
+    assert log.body.startswith('Halo Anggota M001, buku "Buku BC-FALLBACK"')
+
+    # Format spec tidak valid -> fallback
+    NotificationTemplate.objects.filter(kind="due_soon").update(
+        subject_template="{title!z}", body_template="{0}"
+    )
+    NotificationLog.objects.all().delete()
+    mail.outbox.clear()
+    send_notifications(now=now)
+    log = NotificationLog.objects.get(kind="due_soon")
+    assert log.subject == "Pengingat jatuh tempo: Buku BC-FALLBACK"
+    assert log.body.startswith("Halo Anggota M001")
+
+    # Template nonaktif diabaikan -> teks bawaan
+    NotificationTemplate.objects.filter(kind="due_soon").update(
+        is_active=False, subject_template="Kustom", body_template="Kustom"
+    )
+    NotificationLog.objects.all().delete()
+    mail.outbox.clear()
+    send_notifications(now=now)
+    log = NotificationLog.objects.get(kind="due_soon")
+    assert log.subject == "Pengingat jatuh tempo: Buku BC-FALLBACK"
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    NOTIFICATION_DAILY_LIMIT=1,
+)
+def test_notification_daily_rate_limit_per_recipient_and_kind():
+    patron = make_patron()
+    now = timezone.now()
+    today = timezone.localdate(now)
+    make_loan(patron, due_date=today - timedelta(days=2), barcode="BC-OVERDUE-1")
+    make_loan(patron, due_date=today - timedelta(days=3), barcode="BC-OVERDUE-2")
+
+    stats = send_notifications(now=now)
+    assert stats.sent == 1
+    assert stats.skipped == 1
+    assert NotificationLog.objects.filter(kind="overdue", status="sent").count() == 1
+    assert len(mail.outbox) == 1
+
+    # Jenis lain (due_soon) tetap boleh dikirim pada hari yang sama
+    make_loan(patron, due_date=today + timedelta(days=1), barcode="BC-DUE-LIMIT")
+    stats2 = send_notifications(now=now)
+    assert stats2.sent == 1
+    assert NotificationLog.objects.filter(kind="due_soon", status="sent").exists()
+    assert NotificationLog.objects.filter(kind="overdue", status="sent").count() == 1
+
+    # Log hari sebelumnya tidak dihitung ke kuota hari ini -> overdue boleh dikirim lagi
+    NotificationLog.objects.update(created_at=now - timedelta(days=1))
+    stats3 = send_notifications(now=now)
+    assert stats3.sent == 1
+    assert NotificationLog.objects.filter(kind="overdue", status="sent").count() == 2
+
+
+def test_systemd_notification_and_hold_expiry_units_exist():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    service = (root / "deploy/libsys-notifications.service").read_text()
+    timer = (root / "deploy/libsys-notifications.timer").read_text()
+    assert "send_notifications" in service
+    assert "docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T web" in service
+    assert "python manage.py send_notifications" in service
+    assert "WorkingDirectory=" in service
+    assert "OnCalendar=" in timer
+
+    hold_service = (root / "deploy/libsys-expire-holds.service").read_text()
+    hold_timer = (root / "deploy/libsys-expire-holds.timer").read_text()
+    assert "python manage.py expire_holds" in hold_service
+    assert "docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T web" in hold_service
+    assert "WorkingDirectory=" in hold_service
+    assert "OnCalendar=" in hold_timer

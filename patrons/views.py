@@ -41,6 +41,7 @@ def staff_register_patron(request):
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from circulation.hold_jobs import cancel_hold
 from circulation.models import Fine, Hold, Loan
 from circulation.services import (
     CirculationError,
@@ -223,6 +224,8 @@ def _member_error_message(code: str) -> str:
         "renew_blocked_hold": "Buku sedang menunggu anggota lain.",
         "bib_not_found": "Judul tidak ditemukan.",
         "duplicate_hold": "Anda sudah memiliki reservasi aktif untuk judul ini.",
+        "hold_not_found": "Reservasi tidak ditemukan.",
+        "hold_not_cancellable": "Reservasi tidak dapat dibatalkan.",
     }
     return messages_map.get(code, f"Terjadi kesalahan: {code}")
 
@@ -253,7 +256,7 @@ def account_reserve(request, bib_id: int):
     if patron is None:
         raise PermissionDenied
     try:
-        place_hold(bib_id=bib_id, patron=patron)
+        place_hold(bib_id=bib_id, patron=patron, actor=request.user)
     except CirculationError as exc:
         # Gagal -> tampilkan pesan dan kembali ke halaman akun
         messages.error(request, _member_error_message(exc.code))
@@ -261,6 +264,25 @@ def account_reserve(request, bib_id: int):
     messages.success(request, "Reservasi berhasil dibuat.")
     # Sukses -> kembali ke halaman detail judul (OPAC)
     return redirect("opac_detail", pk=bib_id)
+
+
+@login_required
+@require_POST
+def member_cancel_hold(request, pk: int):
+    # Aksi POST anggota: membatalkan reservasi (hold) miliknya sendiri.
+    patron = getattr(request.user, "patron", None)
+    if patron is None:
+        # User yang login tapi bukan anggota -> tolak akses.
+        raise PermissionDenied
+    # Filter patron=patron memastikan anggota hanya bisa membatalkan hold miliknya (lain -> 404).
+    hold = get_object_or_404(Hold, pk=pk, patron=patron)
+    try:
+        cancel_hold(hold_id=hold.pk, patron=patron, actor=request.user, now=timezone.now())
+    except CirculationError as exc:
+        messages.error(request, _member_error_message(exc.code))
+    else:
+        messages.success(request, "Reservasi berhasil dibatalkan.")
+    return redirect("member_account")
 
 
 from zipfile import BadZipFile

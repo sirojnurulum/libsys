@@ -1,0 +1,13 @@
+# Timer systemd: menjalankan pengiriman notifikasi LibSys secara berkala.
+[Unit]
+Description=Jadwal pengiriman notifikasi email LibSys
+
+[Timer]
+# Jalankan setiap jam pada menit ke-0 (sesuaikan bila cukup harian).
+OnCalendar=hourly
+# Tetap jalankan sekali setelah boot bila ada jadwal yang terlewat.
+Persistent=true
+Unit=libsys-notifications.service
+
+[Install]
+WantedBy=timers.target

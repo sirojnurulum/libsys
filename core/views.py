@@ -1,11 +1,14 @@
 # View inti: health check, login staf, dan beranda staf.
+from pathlib import Path as FilePath
+
+from django.conf import settings
 from django.contrib.auth.views import LoginView
 from django.db import DatabaseError, connection
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 
-from .decorators import staff_required
+from .decorators import staff_permission_required, staff_required
 
 
 def healthz(request):
@@ -35,3 +38,53 @@ def staff_home(request):
     """Beranda area staf; hanya bisa diakses setelah lolos cek staff_required."""
     # Render template beranda staf.
     return render(request, "staff/home.html")
+
+
+# Sajikan manifest PWA dari berkas statis dengan content-type standar.
+def pwa_manifest(request):
+    path = FilePath(settings.BASE_DIR) / "static" / "manifest.webmanifest"
+    # Manifest tidak boleh di-cache terlalu lama agar update instalasi terbaca.
+    response = HttpResponse(path.read_bytes(), content_type="application/manifest+json")
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+# Sajikan service worker dari root scope dengan header khusus SW dan tanpa cache.
+def service_worker(request):
+    path = FilePath(settings.BASE_DIR) / "static" / "js" / "sw.js"
+    response = HttpResponse(path.read_bytes(), content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
+
+
+# Halaman fallback offline untuk navigasi yang tidak tersedia di cache.
+def offline_page(request):
+    return render(request, "offline.html")
+
+
+# Halaman staf untuk melihat jejak audit (100 entri terbaru) dengan filter aksi.
+@staff_permission_required("core.view_auditlog")
+def staff_audit_log(request):
+    # Import lokal agar penambahan view di akhir file tidak mengubah impor bagian atas.
+    import json
+
+    from .models import AuditLog
+
+    # Ambil filter aksi (icontains) dari query string dan rapikan.
+    action = request.GET.get("action", "").strip()
+    # Query entri terbaru; select_related actor mencegah N+1 saat menampilkan nama pelaku.
+    entries_qs = AuditLog.objects.select_related("actor").order_by("-created_at", "-id")
+    if action:
+        entries_qs = entries_qs.filter(action__icontains=action)
+    # Batasi ke 100 entri terbaru agar halaman tetap ringan.
+    entries = list(entries_qs[:100])
+    # Sertakan representasi JSON metadata (di-escape otomatis oleh template).
+    for entry in entries:
+        entry.metadata_json = json.dumps(entry.metadata, ensure_ascii=False)
+    # Render template; sediakan alias logs agar konsisten dengan halaman log lain.
+    return render(
+        request,
+        "staff/audit_log.html",
+        {"entries": entries, "logs": entries, "action": action},
+    )

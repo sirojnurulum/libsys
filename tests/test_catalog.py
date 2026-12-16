@@ -22,6 +22,18 @@ def test_search_records_matches_author_and_subjects():
 
 
 @pytest.mark.django_db
+def test_search_records_falls_back_to_trigram_for_typo():
+    # FTS tidak menemukan "Pythn" (salah ketik); fallback trigram harus menemukan judul yang mirip.
+    rec = BibliographicRecord.objects.create(title="Pemrograman Python Modern", author="Budi")
+    other = BibliographicRecord.objects.create(title="Sejarah Nusantara", author="Rina")
+    results = list(search_records("Pythn"))
+    assert rec in results
+    assert other not in results
+    # Query yang sama sekali tidak mirip tetap tidak mengembalikan hasil.
+    assert list(search_records("zzqqxx")) == []
+
+
+@pytest.mark.django_db
 def test_item_barcode_unique():
     rec = BibliographicRecord.objects.create(title="Buku")
     Item.objects.create(bib=rec, barcode="BC-001", item_type="book", status="available")

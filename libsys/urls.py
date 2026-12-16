@@ -34,7 +34,14 @@ from circulation.views import (
 )
 
 # Import view inti: login staf, health check, dan halaman beranda staf.
-from core.views import StaffLoginView, healthz, staff_home
+from core.views import (
+    StaffLoginView,
+    healthz,
+    offline_page,
+    pwa_manifest,
+    service_worker,
+    staff_home,
+)
 
 # Import view digital: daftar/baca/stream ebook dan manajemen staf.
 from digital.views import (
@@ -102,6 +109,9 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Health check untuk load balancer/monitoring.
     path("healthz/", healthz, name="healthz"),
+    path("manifest.webmanifest", pwa_manifest, name="pwa_manifest"),
+    path("sw.js", service_worker, name="service_worker"),
+    path("offline/", offline_page, name="offline_page"),
     path("oai/", oai_view, name="oai_pmh"),
     # Endpoint API perangkat kiosk: heartbeat dan ack perintah.
     path("api/kiosk/heartbeat/", heartbeat, name="kiosk_heartbeat"),
@@ -193,4 +203,18 @@ urlpatterns = [
     path("staf/kiosk/booking/<int:pk>/batal/", staff_kiosk_cancel_booking, name="staff_kiosk_cancel_booking"),
     # Hapus jaringan.
     path("staf/jaringan/<int:pk>/hapus/", staff_network_delete, name="staff_network_delete"),
+]
+
+
+# Route tambahan dari modul workstream paralel (diintegrasikan tanpa mengubah file ini lagi).
+from catalog.urls_extra import urlpatterns as catalog_extra_urlpatterns
+from circulation.urls_extra import urlpatterns as circulation_extra_urlpatterns
+from core.urls_extra import urlpatterns as core_extra_urlpatterns
+from patrons.urls_extra import urlpatterns as patrons_extra_urlpatterns
+
+urlpatterns += [
+    *catalog_extra_urlpatterns,
+    *circulation_extra_urlpatterns,
+    *core_extra_urlpatterns,
+    *patrons_extra_urlpatterns,
 ]

@@ -1,0 +1,10 @@
+{# Partial form tambah hari libur; dipakai dalam halaman daftar hari libur. #}
+<form method="post" action="{% url 'staff_holiday_list' %}">
+  {# Form POST ke halaman daftar hari libur untuk menyimpan hari libur baru. #}
+  {% csrf_token %}
+  {# Token CSRF wajib Django. #}
+  {{ form.as_p }}
+  {# Render otomatis field form hari libur (tanggal & nama) lengkap dengan pesan error. #}
+  <button type="submit" data-testid="holiday-submit-button">Simpan</button>
+  {# Tombol submit untuk menyimpan hari libur baru. #}
+</form>

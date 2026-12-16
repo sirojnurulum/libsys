@@ -5,17 +5,22 @@
   {# Encoding & viewport agar halaman tampil benar di desktop maupun perangkat mobile #}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f2937">
+  <link rel="manifest" href="/manifest.webmanifest">
   {# Judul tab browser; dapat ditimpa oleh template anak melalui block title #}
   <title>{% block title %}LibSys{% endblock %}</title>
   {# Memuat stylesheet utama aplikasi dari folder static/css/app.css #}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
+  {# Banner status offline yang dikendalikan static/js/app.js. #}
+  <div id="offline-banner" data-testid="offline-banner" role="status" aria-live="polite" hidden>Anda sedang offline.</div>
   {# Tautan aksesibilitas: langsung melompat ke konten utama, disembunyikan sampai difokus keyboard #}
   <a class="skip-link" href="#main">Lewati ke konten</a>
   {# Area konten utama; semua halaman anak mengisi block content di sini #}
   <main id="main">
     {% block content %}{% endblock %}
   </main>
+  <script src="/static/js/app.js" defer></script>
 </body>
 </html>

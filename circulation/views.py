@@ -32,6 +32,8 @@ ERROR_MESSAGES = {
     "bib_not_found": "Judul tidak ditemukan.",
     "idempotency_key_required": "Kunci idempotensi wajib diisi.",
     "idempotency_conflict": "Kunci idempotensi sudah dipakai untuk transaksi lain.",
+    "invalid_condition": "Kondisi pengembalian tidak valid.",
+    "invalid_fine_amount": "Nominal denda tidak valid.",
 }
 
 
@@ -93,13 +95,22 @@ def staff_checkin(request):
     context = {
         "idempotency_key": str(uuid4()),
         "barcode": "",
+        "return_condition": "good",
         "result": None,
         "error": None,
     }
     if request.method == "POST":
         barcode = request.POST.get("barcode", "").strip()
+        # Kondisi fisik saat kembali: default "good" bila field tidak dikirim
+        return_condition = request.POST.get("return_condition") or "good"
         idempotency_key = request.POST.get("idempotency_key") or str(uuid4())
-        context.update({"idempotency_key": idempotency_key, "barcode": barcode})
+        context.update(
+            {
+                "idempotency_key": idempotency_key,
+                "barcode": barcode,
+                "return_condition": return_condition,
+            }
+        )
         item = Item.objects.filter(barcode=barcode).first()
         if item is None:
             context["error"] = "Eksemplar tidak ditemukan."
@@ -110,6 +121,7 @@ def staff_checkin(request):
                     item_id=item.id,
                     actor=request.user,
                     idempotency_key=idempotency_key,
+                    condition=return_condition,
                 )
             except CirculationError as exc:
                 context["error"] = _error_message(exc.code)
@@ -118,9 +130,11 @@ def staff_checkin(request):
                 # Rotasi kunci idempotensi untuk transaksi berikutnya
                 context["idempotency_key"] = str(uuid4())
                 if result.fine is not None:
-                    # Denda ada -> format nominal sen menjadi rupiah di pesan
+                    # Denda ada -> format nominal sen menjadi rupiah di pesan;
+                    # bedakan label denda keterlambatan vs denda pengganti (hilang/rusak)
+                    label = "keterlambatan" if result.fine.reason == "late" else "pengganti"
                     message = (
-                        "Kembali dicatat. Denda keterlambatan: "
+                        f"Kembali dicatat. Denda {label}: "
                         f"{rupiah(result.fine.amount_cents)}."
                     )
                 else:
@@ -130,11 +144,14 @@ def staff_checkin(request):
 
 
 from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
 
 from core.audit import log_action
+from patrons.models import Patron
 
-from .forms import FinePolicyForm
-from .models import LoanPolicy
+from .forms import FinePolicyForm, HolidayForm
+from .models import Holiday, LoanPolicy
+from .services import assess_manual_fine
 from .templatetags.rupiah import rupiah
 
 
@@ -184,3 +201,70 @@ def fine_policy_create(request):
 def fine_policy_edit(request, pk: int):
     # Tampilan form untuk mengubah kebijakan denda yang sudah ada
     return _fine_policy_form_view(request, pk=pk)
+
+
+@staff_permission_required("circulation.change_fine")
+@require_POST
+def staff_add_manual_fine(request, member_no: str):
+    # Aksi POST petugas: menambahkan denda manual pada anggota tertentu
+    patron = get_object_or_404(Patron, member_no=member_no)
+    raw_amount = (request.POST.get("amount_rupiah") or "").strip()
+    try:
+        # Nominal diinput dalam rupiah bulat; konversi ke sen dilakukan setelah validasi
+        amount_rupiah = int(raw_amount)
+    except ValueError:
+        amount_rupiah = 0
+    if amount_rupiah <= 0:
+        messages.error(request, "Nominal denda tidak valid.")
+        return redirect("staff_patron_detail", member_no=patron.member_no)
+    try:
+        # Delegasi ke service assess_manual_fine (validasi, lock anggota, audit fine.create)
+        fine = assess_manual_fine(
+            patron_id=patron.id, amount_cents=amount_rupiah * 100, actor=request.user
+        )
+    except CirculationError as exc:
+        messages.error(request, _error_message(exc.code))
+    else:
+        messages.success(
+            request, f"Denda manual {rupiah(fine.amount_cents)} berhasil ditambahkan."
+        )
+    return redirect("staff_patron_detail", member_no=patron.member_no)
+
+
+@staff_permission_required("circulation.can_adjust_fines")
+def staff_holiday_list(request):
+    # Halaman petugas untuk melihat daftar hari libur dan menambah hari libur baru
+    if request.method == "POST":
+        form = HolidayForm(request.POST)
+        if form.is_valid():
+            holiday = form.save()
+            # Audit log penambahan hari libur beserta tanggal & namanya
+            log_action(
+                actor=request.user,
+                action="holiday.create",
+                entity=holiday,
+                metadata={"date": holiday.date.isoformat(), "name": holiday.name},
+            )
+            messages.success(request, "Hari libur berhasil ditambahkan.")
+            return redirect("staff_holiday_list")
+    else:
+        form = HolidayForm()
+    return render(
+        request,
+        "staff/holiday_list.html",
+        {"holidays": Holiday.objects.order_by("date"), "form": form},
+    )
+
+
+@staff_permission_required("circulation.can_adjust_fines")
+@require_POST
+def staff_holiday_delete(request, pk: int):
+    # Aksi POST petugas: menghapus satu hari libur berdasarkan pk
+    holiday = get_object_or_404(Holiday, pk=pk)
+    # Simpan metadata sebelum record dihapus untuk dicatat di audit
+    metadata = {"date": holiday.date.isoformat(), "name": holiday.name}
+    # Audit log penghapusan hari libur (entity_id tetap tersimpan sebagai string)
+    log_action(actor=request.user, action="holiday.delete", entity=holiday, metadata=metadata)
+    holiday.delete()
+    messages.success(request, "Hari libur berhasil dihapus.")
+    return redirect("staff_holiday_list")

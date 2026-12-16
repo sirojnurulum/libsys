@@ -1,0 +1,43 @@
+{% extends "staff/base.html" %}
+{# Halaman pengelolaan kalender hari libur: daftar hari libur + form tambah. #}
+{% block staff_title %}Hari Libur — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman hari libur. #}
+<h1>Hari Libur</h1>
+{# Judul halaman. #}
+<table>
+  {# Tabel daftar seluruh hari libur, urut tanggal. #}
+  <thead>
+    <tr><th>Tanggal</th><th>Nama</th><th>Aksi</th></tr>
+    {# Header kolom: tanggal, nama hari libur, dan aksi hapus. #}
+  </thead>
+  <tbody>
+    {% for holiday in holidays %}
+    {# Loop setiap hari libur dari view. #}
+    <tr data-testid="holiday-row">
+      <td>{{ holiday.date }}</td>
+      {# Tanggal hari libur. #}
+      <td>{{ holiday.name }}</td>
+      {# Nama hari libur. #}
+      <td>
+        <form method="post" action="{% url 'staff_holiday_delete' holiday.pk %}">
+          {# Form POST untuk menghapus hari libur ini. #}
+          {% csrf_token %}
+          {# Token CSRF. #}
+          <button type="submit" data-testid="holiday-delete-button" aria-label="Hapus hari libur {{ holiday.name }}">Hapus</button>
+          {# Tombol submit hapus; aria-label unik per hari libur. #}
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">Belum ada hari libur.</td></tr>
+    {# Baris fallback saat belum ada hari libur. #}
+    {% endfor %}
+  </tbody>
+</table>
+<h2>Tambah Hari Libur</h2>
+{# Judul bagian form tambah hari libur. #}
+{% include "staff/holiday_form.html" %}
+{# Sertakan form tambah hari libur (partial) yang mengarah ke halaman ini. #}
+{% endblock %}

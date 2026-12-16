@@ -178,6 +178,18 @@ def checkout_item(
                 ready_hold.status = Hold.Status.FULFILLED
                 ready_hold.fulfilled_loan = loan
                 ready_hold.save(update_fields=["status", "fulfilled_loan", "updated_at"])
+                # Audit log reservasi yang terpenuhi oleh transaksi pinjam ini
+                log_action(
+                    actor=actor,
+                    action="hold.fulfill",
+                    entity=ready_hold,
+                    metadata={
+                        "hold_id": ready_hold.pk,
+                        "bib_id": ready_hold.bib_id,
+                        "member_no": patron.member_no,
+                        "loan_id": loan.pk,
+                    },
+                )
             # Audit log aksi pinjam
             log_action(actor=actor, action="loan.checkout", entity=loan)
             return loan
@@ -198,7 +210,7 @@ def _validate_now(now: datetime | None) -> datetime:
     return now or timezone.now()
 
 
-def place_hold(*, bib_id: int, patron, now: datetime | None = None) -> Hold:
+def place_hold(*, bib_id: int, patron, actor=None, now: datetime | None = None) -> Hold:
     # Alur MEMBUAT RESERVASI (hold) atas sebuah judul untuk seorang anggota.
     current = _validate_now(now)
     today = timezone.localdate(current)
@@ -235,12 +247,25 @@ def place_hold(*, bib_id: int, patron, now: datetime | None = None) -> Hold:
             or 0
         )
         # Buat reservasi baru di posisi paling belakang dengan status PENDING
-        return Hold.objects.create(
+        hold = Hold.objects.create(
             bib_id=bib_id,
             patron=locked_patron,
             status=Hold.Status.PENDING,
             position=last_position + 1,
         )
+        # Audit log pembuatan reservasi beserta posisi antreannya
+        log_action(
+            actor=actor,
+            action="hold.place",
+            entity=hold,
+            metadata={
+                "hold_id": hold.pk,
+                "bib_id": hold.bib_id,
+                "member_no": locked_patron.member_no,
+                "position": hold.position,
+            },
+        )
+        return hold
 
 
 def renew_loan(*, loan_id: int, actor, now: datetime | None = None) -> Loan:
@@ -305,10 +330,14 @@ def checkin_item(
     item_id: int,
     actor,
     idempotency_key: str,
+    condition: str = "good",
     now: datetime | None = None,
 ) -> CheckinResult:
     # Alur utama PENGEMBALIAN: validasi kunci idempotensi, cek replay, lalu proses dalam transaksi terkunci.
     _require_idempotency_key(idempotency_key)
+    # Kondisi pengembalian yang diterima: baik (default), rusak, atau hilang
+    if condition not in ("good", "damaged", "lost"):
+        raise CirculationError("invalid_condition")
     # Cek replay sebelum lock (retry langsung mengembalikan hasil lama)
     existing = _find_checkin_replay(key=idempotency_key, item_id=item_id)
     if existing is not None:
@@ -318,8 +347,8 @@ def checkin_item(
     try:
         with transaction.atomic():
             return _checkin_locked(
-                item_id=item_id, actor=actor, idempotency_key=idempotency_key, current=current,
-                today=today,
+                item_id=item_id, actor=actor, idempotency_key=idempotency_key,
+                condition=condition, current=current, today=today,
             )
     except IntegrityError:
         # Pelanggaran constraint (mis. race unique key) -> cek apakah sebenarnya replay
@@ -329,7 +358,7 @@ def checkin_item(
         raise
 
 
-def _checkin_locked(*, item_id: int, actor, idempotency_key: str, current, today):
+def _checkin_locked(*, item_id: int, actor, idempotency_key: str, condition: str, current, today):
     # Inti proses pengembalian yang dijalankan di dalam transaction.atomic (semua lock diambil di sini).
     # Lock baris item agar pengembalian item yang sama tidak diproses ganda
     item = Item.objects.select_for_update().filter(pk=item_id).first()
@@ -352,15 +381,32 @@ def _checkin_locked(*, item_id: int, actor, idempotency_key: str, current, today
         # Lock & ambil anggota (bisa None bila pinjaman sudah dianonimkan)
         patron = Patron.objects.select_for_update().filter(pk=loan.patron_id).first()
     fine_amount = 0
+    # Alasan denda: default keterlambatan untuk kondisi baik; diganti lost/damaged sesuai kondisi
+    fine_reason = Fine.Reason.LATE
     if patron is not None:
-        # Ambil kebijakan pinjam untuk menghitung denda keterlambatan
+        # Ambil kebijakan pinjam untuk menghitung denda keterlambatan / biaya pengganti default
         policy = LoanPolicy.objects.filter(
             patron_category=patron.category, item_type=item.item_type
         ).first()
         if policy is None:
             raise CirculationError("policy_missing")
-        # Hitung denda berdasarkan due date, tanggal kembali hari ini, dan kebijakan
-        fine_amount = compute_late_fine(loan.due_at, today, policy)
+        if condition == "good":
+            # Hitung denda berdasarkan due date, tanggal kembali hari ini, dan kebijakan
+            fine_amount = compute_late_fine(loan.due_at, today, policy)
+        elif condition == "lost":
+            # Koleksi hilang: denda pengganti memakai harga item, fallback ke default kebijakan
+            fine_reason = Fine.Reason.LOST
+            if item.replacement_price_cents is not None:
+                fine_amount = item.replacement_price_cents
+            else:
+                fine_amount = policy.replacement_price_cents
+        else:
+            # Koleksi rusak: denda pengganti memakai harga item, fallback ke default kebijakan
+            fine_reason = Fine.Reason.DAMAGED
+            if item.replacement_price_cents is not None:
+                fine_amount = item.replacement_price_cents
+            else:
+                fine_amount = policy.replacement_price_cents
     # Tandai waktu kembali & simpan kunci idempotensi pada pinjaman
     loan.returned_at = current
     loan.return_idempotency_key = idempotency_key
@@ -379,34 +425,65 @@ def _checkin_locked(*, item_id: int, actor, idempotency_key: str, current, today
         update_fields.append("patron")
     loan.save(update_fields=update_fields)
     fine = None
-    # Efek samping: buat record denda keterlambatan bila nominal > 0 dan anggota diketahui
+    # Efek samping: buat record denda (keterlambatan atau pengganti) bila nominal > 0 dan anggota diketahui
     if fine_amount > 0 and patron is not None:
         fine = Fine.objects.create(
             patron=patron,
             loan=loan,
-            reason=Fine.Reason.LATE,
+            reason=fine_reason,
             amount_cents=fine_amount,
             assessed_at=current,
         )
-    # Cari reservasi PENDING berikutnya (urutan antrean position lalu id) untuk judul item ini
-    next_hold = (
-        Hold.objects.select_for_update()
-        .filter(bib_id=item.bib_id, status=Hold.Status.PENDING)
-        .order_by("position", "id")
-        .first()
-    )
-    if next_hold is not None:
-        # Efek samping: reservasi terdepan menjadi READY, dititipkan pada item ini,
-        # dan kedaluwarsa HOLD_SHELF_DAYS hari sejak hari ini
-        next_hold.status = Hold.Status.READY
-        next_hold.pickup_item = item
-        next_hold.expires_at = today + timedelta(days=settings.HOLD_SHELF_DAYS)
-        next_hold.save(
-            update_fields=["status", "pickup_item", "expires_at", "updated_at"]
+        # Audit log pembuatan denda beserta alasan, nominal, pinjaman, dan nomor anggota
+        log_action(
+            actor=actor,
+            action="fine.create",
+            entity=fine,
+            metadata={
+                "reason": fine.reason,
+                "amount_cents": fine_amount,
+                "loan_id": loan.pk,
+                "member_no": patron.member_no,
+            },
         )
-        item.status = Item.Status.ON_HOLD_SHELF  # item dipindah ke rak hold
+    if condition == "good":
+        # Kondisi baik: cari reservasi PENDING berikutnya (urutan antrean position lalu id) untuk judul item ini
+        next_hold = (
+            Hold.objects.select_for_update()
+            .select_related("patron")
+            .filter(bib_id=item.bib_id, status=Hold.Status.PENDING)
+            .order_by("position", "id")
+            .first()
+        )
+        if next_hold is not None:
+            # Efek samping: reservasi terdepan menjadi READY, dititipkan pada item ini,
+            # dan kedaluwarsa HOLD_SHELF_DAYS hari sejak hari ini
+            next_hold.status = Hold.Status.READY
+            next_hold.pickup_item = item
+            next_hold.expires_at = today + timedelta(days=settings.HOLD_SHELF_DAYS)
+            next_hold.save(
+                update_fields=["status", "pickup_item", "expires_at", "updated_at"]
+            )
+            # Audit log reservasi yang menjadi siap diambil di rak titipan
+            log_action(
+                actor=actor,
+                action="hold.ready",
+                entity=next_hold,
+                metadata={
+                    "hold_id": next_hold.pk,
+                    "bib_id": next_hold.bib_id,
+                    "member_no": next_hold.patron.member_no,
+                },
+            )
+            item.status = Item.Status.ON_HOLD_SHELF  # item dipindah ke rak hold
+        else:
+            item.status = Item.Status.AVAILABLE  # tidak ada antrean -> item kembali tersedia
+    elif condition == "lost":
+        # Koleksi hilang: status item menjadi hilang permanen; reservasi berikutnya tidak ditempatkan
+        item.status = Item.Status.LOST
     else:
-        item.status = Item.Status.AVAILABLE  # tidak ada antrean -> item kembali tersedia
+        # Koleksi rusak: status item menjadi rusak; reservasi berikutnya tidak ditempatkan
+        item.status = Item.Status.DAMAGED
     item.save(update_fields=["status", "updated_at"])
     # Audit log aksi pengembalian beserta nominal denda
     log_action(
@@ -526,3 +603,44 @@ def settle_fine(*, fine_id: int, actor, now: datetime | None = None) -> Payment:
             metadata={"amount_cents": fine.amount_cents},
         )
         return payment
+
+
+def assess_manual_fine(
+    *,
+    patron_id: int,
+    amount_cents: int,
+    actor,
+    reason: str = Fine.Reason.MANUAL,
+    now: datetime | None = None,
+) -> Fine:
+    # Alur DENDA MANUAL: validasi nominal & anggota, buat Fine, lalu catat audit fine.create.
+    # Nominal wajib bilangan bulat positif (satuan sen); selain itu ditolak.
+    if isinstance(amount_cents, bool) or not isinstance(amount_cents, int) or amount_cents <= 0:
+        raise CirculationError("invalid_fine_amount")
+    current = _validate_now(now)
+    with transaction.atomic():
+        # Lock baris anggota agar pencatatan denda konsisten dengan transaksi lain
+        patron = Patron.objects.select_for_update().filter(pk=patron_id).first()
+        if patron is None:
+            raise CirculationError("patron_not_found")
+        # Buat record denda tanpa pinjaman terkait, waktu penetapan sekarang, belum lunas
+        fine = Fine.objects.create(
+            patron=patron,
+            loan=None,
+            reason=reason,
+            amount_cents=amount_cents,
+            assessed_at=current,
+        )
+        # Audit log pembuatan denda manual beserta alasan, nominal, dan nomor anggota
+        log_action(
+            actor=actor,
+            action="fine.create",
+            entity=fine,
+            metadata={
+                "reason": fine.reason,
+                "amount_cents": amount_cents,
+                "loan_id": None,
+                "member_no": patron.member_no,
+            },
+        )
+        return fine

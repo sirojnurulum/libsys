@@ -4,8 +4,8 @@ import re
 # Import dataclass untuk struktur statistik & kandidat notifikasi.
 from dataclasses import dataclass
 
-# Import timedelta untuk hitungan H-1 dan batas usia pinjaman.
-from datetime import timedelta
+# Import datetime, time, timedelta untuk hitungan H-1, batas usia pinjaman, dan batas hari lokal.
+from datetime import datetime, time, timedelta
 
 # Import settings untuk DEFAULT_FROM_EMAIL.
 from django.conf import settings
@@ -22,8 +22,8 @@ from django.utils import timezone
 # Import model sirkulasi untuk mencari pinjaman dan hold.
 from circulation.models import Hold, Loan
 
-# Import model log notifikasi.
-from .models import NotificationLog
+# Import model log notifikasi dan template notifikasi.
+from .models import NotificationLog, NotificationTemplate
 
 # Batas maksimum percobaan pengiriman per dedupe_key.
 MAX_ATTEMPTS = 3
@@ -55,12 +55,33 @@ class Candidate:
     dedupe_key: str
 
 
+# Render satu teks template dengan placeholder konteks; bila placeholder tidak
+# dikenal atau format salah -> pakai teks bawaan agar notifikasi tetap terkirim.
+def _render_text(text: str, context: dict, fallback: str) -> str:
+    try:
+        return text.format_map(context)
+    except (KeyError, ValueError, IndexError):
+        return fallback
+
+
+# Terapkan template aktif (bila ada) ke subject & body bawaan.
+def _apply_template(template, context: dict, *, subject: str, body: str) -> tuple[str, str]:
+    if template is None:
+        return subject, body
+    return (
+        _render_text(template.subject_template, context, subject),
+        _render_text(template.body_template, context, body),
+    )
+
+
 # Kumpulkan semua kandidat notifikasi: pinjaman H-1/terlambat dan hold siap diambil.
 def _candidates(now) -> list[Candidate]:
     # Tanggal lokal acuan.
     today = timezone.localdate(now)
     # Daftar hasil kandidat.
     items: list[Candidate] = []
+    # Peta template aktif per jenis; template aktif menggantikan teks bawaan.
+    templates = {t.kind: t for t in NotificationTemplate.objects.filter(is_active=True)}
 
     # Pinjaman belum kembali dengan due_at <= besok (dan tidak terlalu lama).
     open_loans = (
@@ -76,33 +97,57 @@ def _candidates(now) -> list[Candidate]:
             continue
         # Judul buku untuk subject/body.
         title = loan.item.bib.title
+        # Konteks placeholder yang tersedia untuk template.
+        context = {
+            "title": title,
+            "member_name": patron.full_name,
+            "barcode": loan.item.barcode,
+            "due_date": loan.due_at.isoformat(),
+            "expiry": loan.due_at.isoformat(),
+        }
         # Jatuh tempo besok -> kandidat DUE_SOON.
         if loan.due_at == today + timedelta(days=1):
+            subject = f"Pengingat jatuh tempo: {title}"
+            body = (
+                f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
+                f"jatuh tempo pada {loan.due_at.isoformat()}. "
+                "Silakan kembalikan atau perpanjang di perpustakaan."
+            )
+            subject, body = _apply_template(
+                templates.get(NotificationLog.Kind.DUE_SOON),
+                context,
+                subject=subject,
+                body=body,
+            )
             items.append(
                 Candidate(
                     kind=NotificationLog.Kind.DUE_SOON,
                     recipient=patron.email,
-                    subject=f"Pengingat jatuh tempo: {title}",
-                    body=(
-                        f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
-                        f"jatuh tempo pada {loan.due_at.isoformat()}. "
-                        "Silakan kembalikan atau perpanjang di perpustakaan."
-                    ),
+                    subject=subject,
+                    body=body,
                     # Dedupe unik per pinjaman + tanggal jatuh tempo.
                     dedupe_key=f"due_soon:{loan.id}:{loan.due_at.isoformat()}",
                 )
             )
         # Sudah lewat jatuh tempo -> kandidat OVERDUE (dedupe per hari).
         elif loan.due_at < today:
+            subject = f"Keterlambatan: {title}"
+            body = (
+                f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
+                f"terlambat sejak {loan.due_at.isoformat()}. Mohon segera dikembalikan."
+            )
+            subject, body = _apply_template(
+                templates.get(NotificationLog.Kind.OVERDUE),
+                context,
+                subject=subject,
+                body=body,
+            )
             items.append(
                 Candidate(
                     kind=NotificationLog.Kind.OVERDUE,
                     recipient=patron.email,
-                    subject=f"Keterlambatan: {title}",
-                    body=(
-                        f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
-                        f"terlambat sejak {loan.due_at.isoformat()}. Mohon segera dikembalikan."
-                    ),
+                    subject=subject,
+                    body=body,
                     dedupe_key=f"overdue:{loan.id}:{today.isoformat()}",
                 )
             )
@@ -110,7 +155,7 @@ def _candidates(now) -> list[Candidate]:
     # Hold yang sudah berstatus READY untuk diambil.
     ready_holds = (
         Hold.objects.filter(status=Hold.Status.READY)
-        .select_related("patron", "bib")
+        .select_related("patron", "bib", "pickup_item")
         .order_by("id")
     )
     for hold in ready_holds:
@@ -127,15 +172,31 @@ def _candidates(now) -> list[Candidate]:
         expiry = (
             hold.expires_at.isoformat() if hold.expires_at else "segera"
         )
+        # Konteks placeholder yang tersedia untuk template hold.
+        context = {
+            "title": title,
+            "member_name": patron.full_name,
+            "barcode": hold.pickup_item.barcode if hold.pickup_item else "",
+            "due_date": "",
+            "expiry": expiry,
+        }
+        subject = f"Reservasi siap diambil: {title}"
+        body = (
+            f"Halo {patron.full_name}, reservasi buku \"{title}\" sudah siap diambil "
+            f"di rak titipan sampai {expiry}."
+        )
+        subject, body = _apply_template(
+            templates.get(NotificationLog.Kind.HOLD_READY),
+            context,
+            subject=subject,
+            body=body,
+        )
         items.append(
             Candidate(
                 kind=NotificationLog.Kind.HOLD_READY,
                 recipient=patron.email,
-                subject=f"Reservasi siap diambil: {title}",
-                body=(
-                    f"Halo {patron.full_name}, reservasi buku \"{title}\" sudah siap diambil "
-                    f"di rak titipan sampai {expiry}."
-                ),
+                subject=subject,
+                body=body,
                 # Dedupe unik per hold (dikirim sekali saja).
                 dedupe_key=f"hold_ready:{hold.id}",
             )
@@ -240,8 +301,27 @@ def send_notifications(*, now=None) -> NotificationStats:
     current = now or timezone.now()
     # Inisialisasi statistik.
     stats = NotificationStats()
+    # Batas harian per penerima + jenis (0 = tanpa batas).
+    limit = int(getattr(settings, "NOTIFICATION_DAILY_LIMIT", 0) or 0)
+    # Awal & akhir hari lokal untuk menghitung log yang dibuat hari ini.
+    day_start = day_end = None
+    if limit > 0:
+        today = timezone.localdate(current)
+        day_start = timezone.make_aware(
+            datetime.combine(today, time.min), timezone.get_current_timezone()
+        )
+        day_end = day_start + timedelta(days=1)
     # Iterasi semua kandidat notifikasi saat ini.
     for candidate in _candidates(current):
+        # Cek rate limit harian: jumlah log hari ini untuk penerima + jenis yang sama.
+        if limit > 0 and NotificationLog.objects.filter(
+            recipient=candidate.recipient,
+            kind=candidate.kind,
+            created_at__gte=day_start,
+            created_at__lt=day_end,
+        ).count() >= limit:
+            stats.skipped += 1
+            continue
         try:
             # Proses satu kandidat.
             outcome = _process_candidate(candidate, current)

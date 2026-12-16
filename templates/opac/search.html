@@ -26,6 +26,46 @@
     <input type="checkbox" name="available" value="1" {% if available == "1" %}checked{% endif %} data-testid="opac-available-checkbox">
     Hanya tersedia
   </label>
+  {# Label & dropdown filter pengarang; opsi diisi dari daftar authors yang dikirim view #}
+  <label for="opac-author-select">Pengarang</label>
+  <select id="opac-author-select" name="author" data-testid="opac-author-select">
+    {# Opsi kosong = tanpa filter pengarang #}
+    <option value="">Semua pengarang</option>
+    {# Loop daftar pengarang; opsi yang sama dengan selected_author ditandai selected #}
+    {% for option in authors %}
+      <option value="{{ option }}" {% if option == selected_author %}selected{% endif %}>{{ option }}</option>
+    {% endfor %}
+  </select>
+  {# Label & dropdown filter subjek; opsi diisi dari daftar subjects yang dikirim view #}
+  <label for="opac-subject-select">Subjek</label>
+  <select id="opac-subject-select" name="subject" data-testid="opac-subject-select">
+    {# Opsi kosong = tanpa filter subjek #}
+    <option value="">Semua subjek</option>
+    {# Loop daftar subjek; opsi yang sama dengan selected_subject ditandai selected #}
+    {% for option in subjects %}
+      <option value="{{ option }}" {% if option == selected_subject %}selected{% endif %}>{{ option }}</option>
+    {% endfor %}
+  </select>
+  {# Label & dropdown filter tahun terbit; opsi diisi dari daftar years (menurun) #}
+  <label for="opac-year-select">Tahun terbit</label>
+  <select id="opac-year-select" name="year" data-testid="opac-year-select">
+    {# Opsi kosong = tanpa filter tahun #}
+    <option value="">Semua tahun</option>
+    {# Loop daftar tahun; bandingkan sebagai string agar nilai terpilih tetap bertahan #}
+    {% for option in years %}
+      <option value="{{ option }}" {% if option|stringformat:"s" == selected_year %}selected{% endif %}>{{ option }}</option>
+    {% endfor %}
+  </select>
+  {# Label & dropdown filter jenis item; opsi diisi dari Item.Type.choices #}
+  <label for="opac-item-type-select">Jenis koleksi</label>
+  <select id="opac-item-type-select" name="item_type" data-testid="opac-item-type-select">
+    {# Opsi kosong = semua jenis koleksi #}
+    <option value="">Semua jenis</option>
+    {# Loop pilihan jenis item; opsi yang sama dengan selected_item_type ditandai selected #}
+    {% for value, label in item_types %}
+      <option value="{{ value }}" {% if value == selected_item_type %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
   {# Tombol submit pencarian; data-testid untuk pengujian otomatis #}
   <button type="submit" data-testid="opac-search-submit-button">Cari</button>
 </form>
@@ -55,12 +95,12 @@
 {# Navigasi paginasi hanya muncul bila hasil lebih dari satu halaman #}
 {% if page_obj.has_other_pages %}
 <nav aria-label="Halaman hasil">
-  {# Tautan halaman sebelumnya; parameter filter q/language/available dipertahankan (urlencode) #}
-  {% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
+  {# Tautan halaman sebelumnya; seluruh parameter filter aktif dipertahankan lewat filter_querystring #}
+  {% if page_obj.has_previous %}<a href="?{% if filter_querystring %}{{ filter_querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
   {# Info posisi halaman saat ini dari total halaman #}
   <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
-  {# Tautan halaman berikutnya; parameter filter tetap dipertahankan #}
-  {% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
+  {# Tautan halaman berikutnya; seluruh parameter filter aktif tetap dipertahankan #}
+  {% if page_obj.has_next %}<a href="?{% if filter_querystring %}{{ filter_querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
 </nav>
 {% endif %}
 {# Akhir blok konten #}

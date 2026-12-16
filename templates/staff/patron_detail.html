@@ -56,6 +56,19 @@
   </ul>
   {% else %}<p>Tidak ada denda belum lunas.</p>{% endif %}
   {# Kondisi saat tidak ada denda belum lunas. #}
+  <form method="post" action="{% url 'staff_add_manual_fine' patron.member_no %}">
+    {# Form POST untuk menambahkan denda manual pada anggota ini. #}
+    {% csrf_token %}
+    {# Token CSRF. #}
+    <p>
+      <label for="manual-fine-amount">Nominal denda manual (Rp)</label>
+      {# Label nominal denda manual dalam rupiah bulat. #}
+      <input id="manual-fine-amount" name="amount_rupiah" type="number" min="1" step="1" required data-testid="manual-fine-amount-input">
+      {# Input nominal rupiah bulat (wajib, minimal 1). #}
+    </p>
+    <button type="submit" data-testid="manual-fine-submit-button">Tambah denda manual</button>
+    {# Tombol submit untuk menyimpan denda manual. #}
+  </form>
 </section>
 
 <section aria-labelledby="restrictions-heading">

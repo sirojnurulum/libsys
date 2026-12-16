@@ -1,0 +1,45 @@
+{% extends "staff/base.html" %}
+{# Halaman staf untuk melihat jejak audit sistem (100 entri terbaru). #}
+{% block staff_title %}Audit Log — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman audit log. #}
+<h1>Audit Log</h1>
+{# Judul halaman. #}
+<form method="get">
+  {# Form GET filter aksi agar nilai filter tersimpan di URL. #}
+  <label for="audit-action-input">Filter aksi</label>
+  {# Label input filter nama aksi. #}
+  <input id="audit-action-input" type="search" name="action" value="{{ action }}" data-testid="audit-action-input">
+  {# Input nama aksi; value dipertahankan dari query sebelumnya. #}
+  <button type="submit" data-testid="audit-filter-submit-button">Terapkan</button>
+  {# Tombol submit filter aksi. #}
+</form>
+<table data-testid="audit-log-table">
+  {# Tabel daftar entri audit log. #}
+  <thead>
+    <tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Entitas</th><th>Metadata</th></tr>
+    {# Header kolom: waktu, pelaku, aksi, entitas (tipe#id), metadata JSON. #}
+  </thead>
+  <tbody>
+    {% for entry in entries %}
+      {# Loop tiap entri audit log terbaru. #}
+      <tr data-testid="audit-log-row">
+        <td>{{ entry.created_at }}</td>
+        {# Waktu kejadian audit. #}
+        <td>{% if entry.actor %}{{ entry.actor }}{% else %}-{% endif %}</td>
+        {# Nama pelaku; tanda "-" bila user sudah dihapus. #}
+        <td>{{ entry.action }}</td>
+        {# Nama aksi yang dicatat. #}
+        <td>{{ entry.entity_type }}#{{ entry.entity_id }}</td>
+        {# Jenis entitas dan ID target. #}
+        <td>{{ entry.metadata_json }}</td>
+        {# Metadata JSON; di-escape otomatis oleh Django agar aman dari XSS. #}
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Belum ada entri audit.</td></tr>
+      {# Baris fallback saat audit log masih kosong. #}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

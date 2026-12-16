@@ -58,6 +58,122 @@ def test_opac_search_public_and_filters(client):
 
 
 @pytest.mark.django_db
+def test_opac_search_facets_provide_options_and_filter(client):
+    py = BibliographicRecord.objects.create(
+        title="Pemrograman Python Modern",
+        author="Budi",
+        subjects="Python, Pemrograman; Komputer",
+        publication_year=2024,
+        language="Indonesia",
+    )
+    # Dua item bertipe sama untuk memastikan filter item_type tidak menggandakan record.
+    Item.objects.create(bib=py, barcode="BC-F1", item_type="book", status="available")
+    Item.objects.create(bib=py, barcode="BC-F2", item_type="book", status="available")
+    net = BibliographicRecord.objects.create(
+        title="Jaringan Komputer",
+        author="Siti",
+        subjects="Jaringan; Komputer, Jaringan",
+        publication_year=2022,
+        language="Indonesia",
+    )
+    Item.objects.create(bib=net, barcode="BC-F3", item_type="journal", status="available")
+    hist = BibliographicRecord.objects.create(
+        title="Sejarah Nusantara",
+        author="Budi",
+        publication_year=2020,
+        language="Indonesia",
+    )
+    Item.objects.create(bib=hist, barcode="BC-F4", item_type="multimedia", status="on_loan")
+
+    # Halaman katalog menampilkan semua elemen filter facet beserta testid-nya.
+    response = client.get("/katalog/")
+    assert response.status_code == 200
+    for testid in (
+        "opac-author-select",
+        "opac-subject-select",
+        "opac-year-select",
+        "opac-item-type-select",
+    ):
+        assert f'data-testid="{testid}"'.encode() in response.content
+    # Daftar opsi facet: pengarang unik terurut, subjek dipecah koma/titik koma & dedup, tahun menurun.
+    assert sorted(response.context["authors"]) == ["Budi", "Siti"]
+    assert response.context["subjects"] == ["Jaringan", "Komputer", "Pemrograman", "Python"]
+    assert response.context["years"] == [2024, 2022, 2020]
+    assert list(response.context["item_types"]) == list(Item.Type.choices)
+
+    # Filter author memakai exact match.
+    by_author = client.get("/katalog/", {"author": "Budi"})
+    assert b"Pemrograman Python Modern" in by_author.content
+    assert b"Sejarah Nusantara" in by_author.content
+    assert b"Jaringan Komputer" not in by_author.content
+    assert b'value="Budi" selected' in by_author.content
+
+    # Filter subject memakai icontains (tidak peka huruf besar/kecil).
+    by_subject = client.get("/katalog/", {"subject": "komputer"})
+    assert b"Pemrograman Python Modern" in by_subject.content
+    assert b"Jaringan Komputer" in by_subject.content
+    assert b"Sejarah Nusantara" not in by_subject.content
+
+    # Filter year memakai exact match.
+    by_year = client.get("/katalog/", {"year": "2024"})
+    assert b"Pemrograman Python Modern" in by_year.content
+    assert b"Jaringan Komputer" not in by_year.content
+    assert b"Sejarah Nusantara" not in by_year.content
+
+    # Filter item_type hanya mengembalikan bib yang punya item bertipe tsb, tanpa duplikat.
+    by_type = client.get("/katalog/", {"item_type": "book"})
+    assert [r.pk for r in by_type.context["records"]] == [py.pk]
+    assert b"Jaringan Komputer" not in by_type.content
+    assert b"Sejarah Nusantara" not in by_type.content
+    journal = client.get("/katalog/", {"item_type": "journal"})
+    assert [r.pk for r in journal.context["records"]] == [net.pk]
+
+    # Kombinasi beberapa filter sekaligus.
+    combined = client.get(
+        "/katalog/",
+        {
+            "q": "Python",
+            "author": "Budi",
+            "subject": "Pemrograman",
+            "year": "2024",
+            "item_type": "book",
+            "language": "Indonesia",
+            "available": "1",
+        },
+    )
+    assert [r.pk for r in combined.context["records"]] == [py.pk]
+    assert b"Jaringan Komputer" not in combined.content
+    assert b"Sejarah Nusantara" not in combined.content
+
+
+@pytest.mark.django_db
+def test_opac_search_pagination_preserves_facet_filters(client):
+    # Buat 25 record yang cocok filter agar hasil terbagi ke lebih dari satu halaman.
+    for i in range(25):
+        rec = BibliographicRecord.objects.create(
+            title=f"Buku Seri {i:02d}",
+            author="Penulis Banyak",
+            publication_year=2024,
+        )
+        Item.objects.create(bib=rec, barcode=f"BC-PG-{i:02d}", item_type="book")
+
+    page_one = client.get("/katalog/", {"author": "Penulis Banyak", "year": "2024"})
+    assert page_one.status_code == 200
+    assert page_one.context["page_obj"].has_next()
+    # Tautan halaman berikutnya wajib membawa parameter facet yang aktif.
+    content = page_one.content.decode()
+    assert "page=2" in content
+    assert "author=Penulis+Banyak" in content or "author=Penulis%20Banyak" in content
+    assert "year=2024" in content
+
+    page_two = client.get(
+        "/katalog/", {"author": "Penulis Banyak", "year": "2024", "page": "2"}
+    )
+    assert page_two.status_code == 200
+    assert len(page_two.context["records"]) == 5
+
+
+@pytest.mark.django_db
 def test_opac_detail_shows_metadata_and_status_and_missing_is_404(client):
     rec = BibliographicRecord.objects.create(
         title="Sejarah Nusantara", author="Rina", publisher="Pustaka", publication_year=2024
