@@ -5,7 +5,7 @@ COMPOSE ?= docker compose
 HOST ?= 0.0.0.0
 PORT ?= 8000
 
-.PHONY: help setup db-up db-down migrate roles superuser run test lint check
+.PHONY: help setup db-up db-down migrate roles superuser seed run test lint check
 
 help:
 	@echo "LibSys — perintah yang tersedia:"
@@ -16,6 +16,7 @@ help:
 	@echo "  make migrate   Jalankan migrasi database"
 	@echo "  make roles     Buat/update role dan permission staf"
 	@echo "  make superuser Buat akun superuser Django"
+	@echo "  make seed      Isi data demo idempotent"
 	@echo "  make test      Jalankan seluruh test"
 	@echo "  make lint      Jalankan ruff"
 	@echo "  make check     Jalankan Django system check"
@@ -43,6 +44,9 @@ roles:
 
 superuser:
 	$(PYTHON) manage.py createsuperuser
+
+seed: migrate roles
+	$(PYTHON) manage.py seed_demo
 
 run: setup db-up migrate roles
 	$(PYTHON) manage.py runserver $(HOST):$(PORT)

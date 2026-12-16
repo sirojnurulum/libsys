@@ -4,10 +4,15 @@
 <header>
   <nav aria-label="Navigasi staf">
     <a href="{% url 'staff_home' %}" data-testid="staff-nav-home">Beranda Staf</a>
+    {% if perms.catalog.view_bibliographicrecord %}<a href="{% url 'staff_catalog_index' %}" data-testid="staff-nav-catalog">Katalog</a>{% endif %}
     {% if perms.patrons.add_patron %}<a href="{% url 'staff_register_patron' %}" data-testid="staff-nav-register-patron">Daftar Anggota</a>{% endif %}
+    {% if perms.patrons.add_patron %}<a href="{% url 'patron_import' %}" data-testid="staff-nav-patron-import">Impor Anggota</a>{% endif %}
+    {% if perms.patrons.can_export_patrons %}<a href="{% url 'patron_export' %}" data-testid="staff-nav-patron-export">Ekspor Anggota</a>{% endif %}
     {% if perms.circulation.add_loan %}<a href="{% url 'staff_checkout' %}" data-testid="staff-nav-checkout">Pinjam</a>{% endif %}
     {% if perms.circulation.change_loan %}<a href="{% url 'staff_checkin' %}" data-testid="staff-nav-checkin">Kembali</a>{% endif %}
     {% if perms.circulation.can_adjust_fines %}<a href="{% url 'fine_policy_list' %}" data-testid="staff-nav-fine-policies">Pengaturan Denda</a>{% endif %}
+    {% if perms.patrons.view_patron %}<a href="{% url 'notification_log' %}" data-testid="staff-nav-notifications">Notifikasi</a>{% endif %}
+    {% if perms.patrons.view_patron %}<a href="{% url 'report_dashboard' %}" data-testid="staff-nav-reports">Laporan</a>{% endif %}
   </nav>
 </header>
 {% if messages %}

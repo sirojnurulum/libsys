@@ -23,6 +23,11 @@ class Patron(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        permissions = [
+            ("can_export_patrons", "Can export patron data"),
+        ]
+
     def __str__(self):
         return f"{self.member_no} — {self.full_name}"
 

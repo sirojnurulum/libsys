@@ -209,3 +209,70 @@ def account_reserve(request, bib_id: int):
         return redirect("member_account")
     messages.success(request, "Reservasi berhasil dibuat.")
     return redirect("opac_detail", pk=bib_id)
+
+
+from zipfile import BadZipFile
+
+from django.http import HttpResponse
+from openpyxl.utils.exceptions import InvalidFileException
+
+from .excel import export_patrons_workbook, import_patrons_workbook
+
+
+@staff_permission_required("patrons.can_export_patrons")
+def patron_export(request):
+    data = export_patrons_workbook().getvalue()
+    response = HttpResponse(
+        data,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="anggota-libsys.xlsx"'
+    return response
+
+
+@staff_permission_required("patrons.add_patron")
+def patron_import(request):
+    context = {
+        "heading": "Impor Anggota Excel",
+        "form_action": request.path,
+        "result": None,
+        "error": None,
+        "back_url": "/staf/",
+        "show_items": False,
+        "created_label": "Anggota baru",
+    }
+    if request.method == "POST":
+        upload = request.FILES.get("file")
+        if upload is None:
+            context["error"] = "Pilih berkas Excel terlebih dahulu."
+        else:
+            try:
+                result = import_patrons_workbook(upload, actor=request.user)
+            except (InvalidFileException, BadZipFile, KeyError, ValueError) as exc:
+                context["error"] = f"Gagal membaca berkas Excel: {exc}"
+            else:
+                context["result"] = {
+                    "created": result.created,
+                    "items": 0,
+                    "skipped": result.skipped,
+                    "errors": result.errors,
+                }
+                messages.success(request, "Impor anggota selesai.")
+    return render(request, "staff/import_excel.html", context)
+
+
+from django.http import HttpResponse as QrHttpResponse
+
+from core.qr import svg_for
+
+
+@staff_permission_required("patrons.view_patron")
+def staff_patron_card(request, member_no: str):
+    patron = get_object_or_404(Patron, member_no=member_no)
+    return render(request, "staff/patron_card.html", {"patron": patron})
+
+
+@staff_permission_required("patrons.view_patron")
+def staff_patron_qr(request, member_no: str):
+    patron = get_object_or_404(Patron, member_no=member_no)
+    return QrHttpResponse(svg_for(patron.member_no), content_type="image/svg+xml")

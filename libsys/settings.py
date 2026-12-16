@@ -26,6 +26,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "catalog",
+    "reports",
+    "notifications",
     "patrons",
     "circulation",
 ]
@@ -87,3 +89,5 @@ LOGIN_REDIRECT_URL = "/akun/"
 LOGOUT_REDIRECT_URL = "/katalog/"
 STAFF_LOGIN_URL = "/staf/login/"
 HOLD_SHELF_DAYS = int(env("HOLD_SHELF_DAYS", "3"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "libsys@localhost")
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

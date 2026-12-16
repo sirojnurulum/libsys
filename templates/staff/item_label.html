@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Label Eksemplar {{ item.barcode }} — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Label Eksemplar</h1>
+<article data-testid="item-label">
+  <p><strong>{{ item.bib.title }}</strong></p>
+  <p>Barcode: {{ item.barcode }}</p>
+  {% if item.location_code %}<p>Lokasi: {{ item.location_code }}</p>{% endif %}
+  <img src="{% url 'staff_item_qr' item.pk %}" alt="QR eksemplar {{ item.barcode }}" data-testid="item-qr-image" width="180" height="180">
+</article>
+<p><a href="{% url 'staff_catalog_index' %}">Kembali ke katalog staf</a></p>
+{% endblock %}

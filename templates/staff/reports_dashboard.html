@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Laporan — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Laporan</h1>
+<ul>
+  {% for report in reports %}
+    <li>
+      <a href="{% url 'report_detail' report.slug %}" data-testid="report-card-{{ report.slug }}">{{ report.title }}</a>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -3,6 +3,7 @@
 {% block staff_title %}Anggota {{ patron.member_no }} — LibSys{% endblock %}
 {% block staff_content %}
 <h1>{{ patron.full_name }} <small>({{ patron.member_no }})</small></h1>
+  <p><a href="{% url 'staff_patron_card' patron.member_no %}" data-testid="patron-card-link">Cetak Kartu QR</a></p>
 <p>Kategori: {{ patron.get_category_display }} · Masa berlaku: {{ patron.membership_expires_at }} · Status: {% if patron.is_active %}Aktif{% else %}Nonaktif{% endif %}</p>
 <p>Riwayat pribadi: {% if patron.history_retention_opt_in %}Disimpan (opt-in){% else %}Tidak disimpan{% endif %}</p>
 

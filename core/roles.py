@@ -13,7 +13,12 @@ def _permissions_for(role: str) -> list[Permission]:
                 models.Q(content_type__app_label="catalog")
                 | models.Q(
                     content_type__app_label="patrons",
-                    codename__in=["add_patron", "change_patron", "view_patron"],
+                    codename__in=[
+                        "add_patron",
+                        "change_patron",
+                        "view_patron",
+                        "can_export_patrons",
+                    ],
                 )
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
             )

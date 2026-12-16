@@ -1,0 +1,25 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Katalog Staf — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Katalog Staf</h1>
+<p>
+  <a href="{% url 'catalog_import' %}" data-testid="catalog-import-link">Impor Excel</a>
+  <a href="{% url 'catalog_export' %}" data-testid="catalog-export-link">Ekspor Excel</a>
+</p>
+{% for record in records %}
+<section>
+  <h2>{{ record.title }}</h2>
+  <p>{{ record.author }}{% if record.publication_year %} ({{ record.publication_year }}){% endif %}</p>
+  <ul>
+    {% for item in record.items.all %}
+      <li>{{ item.barcode }} — {{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}
+      </li>
+    {% empty %}
+      <li>Belum ada eksemplar.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p>Belum ada judul katalog.</p>
+{% endfor %}
+{% endblock %}

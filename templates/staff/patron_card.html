@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Kartu Anggota {{ patron.member_no }} — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Kartu Anggota</h1>
+<article data-testid="patron-card">
+  <h2>{{ patron.full_name }}</h2>
+  <p>Nomor anggota: <strong>{{ patron.member_no }}</strong></p>
+  <p>Kategori: {{ patron.get_category_display }}</p>
+  <img src="{% url 'staff_patron_qr' patron.member_no %}" alt="QR kartu anggota {{ patron.member_no }}" data-testid="patron-qr-image" width="220" height="220">
+</article>
+<p><a href="{% url 'staff_patron_detail' patron.member_no %}">Kembali ke detail anggota</a></p>
+{% endblock %}

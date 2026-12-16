@@ -1,0 +1,24 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Log Notifikasi — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Log Notifikasi</h1>
+<table data-testid="notification-log-table">
+  <thead>
+    <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Subjek</th><th>Status</th><th>Percobaan</th></tr>
+  </thead>
+  <tbody>
+    {% for log in logs %}
+      <tr>
+        <td>{{ log.created_at }}</td>
+        <td>{{ log.get_kind_display }}</td>
+        <td>{{ log.recipient }}</td>
+        <td>{{ log.subject }}</td>
+        <td>{{ log.get_status_display }}</td>
+        <td>{{ log.attempts }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Belum ada notifikasi.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
