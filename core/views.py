@@ -1,7 +1,9 @@
 # View inti: health check, login staf, dan beranda staf.
 from pathlib import Path as FilePath
 
+from django import forms
 from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.db import DatabaseError, connection
 from django.http import HttpResponse, JsonResponse
@@ -24,9 +26,23 @@ def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
+# Form login staf: widget diberi data-testid agar stabil untuk pengujian E2E.
+class StaffLoginForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Nama pengguna",
+        widget=forms.TextInput(attrs={"data-testid": "staff-login-username-input"}),
+    )
+    password = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"data-testid": "staff-login-password-input"}),
+    )
+
+
 class StaffLoginView(LoginView):
     """Halaman login khusus staf, memakai template login yang sama."""
     template_name = "registration/login.html"
+    form_class = StaffLoginForm
 
     def get_default_redirect_url(self):
         # Setelah login berhasil, staf diarahkan ke halaman beranda staf.

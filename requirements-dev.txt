@@ -5,3 +5,4 @@ factory_boy
 hypothesis
 ruff
 pyright
+playwright>=1.50

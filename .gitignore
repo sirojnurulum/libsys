@@ -10,3 +10,5 @@ db.sqlite3
 private_media/
 .env.prod
 backups/
+playwright/screenshots/
+playwright/test-results/

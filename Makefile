@@ -6,7 +6,7 @@ HOST ?= 127.0.0.1
 PORT ?= 8000
 DEV_ENV = DEBUG=1 SECRET_KEY=$${SECRET_KEY:-dev-insecure-dev-only}
 
-.PHONY: help setup db-up db-down migrate roles superuser seed run test lint check prod-up prod-down backup
+.PHONY: help setup db-up db-down migrate roles superuser seed run test lint check e2e prod-up prod-down backup
 
 help:
 	@echo "LibSys — perintah yang tersedia:"
@@ -19,6 +19,7 @@ help:
 	@echo "  make superuser Buat akun superuser Django"
 	@echo "  make seed      Isi data demo idempotent (development)"
 	@echo "  make test      Jalankan seluruh test"
+	@echo "  make e2e       Jalankan smoke test E2E Playwright (butuh Chrome)"
 	@echo "  make lint      Jalankan ruff"
 	@echo "  make check     Jalankan Django system check"
 	@echo "  make prod-up   Jalankan stack produksi Docker Compose (butuh .env.prod)"
@@ -57,6 +58,9 @@ run: setup db-up migrate roles
 
 test:
 	$(PYTHON) -m pytest -q
+
+e2e:
+	$(PYTHON) -m pytest tests/e2e -m e2e -q
 
 lint:
 	$(PYTHON) -m ruff check .

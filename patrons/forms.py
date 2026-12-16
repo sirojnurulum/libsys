@@ -66,8 +66,15 @@ class PatronRegistrationForm(forms.Form):
 
 class MemberLoginForm(AuthenticationForm):
     # Form login anggota: boleh memasukkan nomor anggota ATAU email sebagai username.
-    username = forms.CharField(label="Nomor anggota atau email")
-    password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput)  # strip=False agar spasi di password tidak dipotong
+    username = forms.CharField(
+        label="Nomor anggota atau email",
+        widget=forms.TextInput(attrs={"data-testid": "member-login-username-input"}),
+    )
+    password = forms.CharField(
+        label="Password",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"data-testid": "member-login-password-input"}),
+    )  # strip=False agar spasi di password tidak dipotong
 
     def clean(self):
         # Validasi login kustom: cari User non-staff aktif berdasarkan username atau email (case-insensitive)
