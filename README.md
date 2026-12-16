@@ -35,20 +35,21 @@ LibSys is designed to run **on-premises** on a local server inside the library b
 
 ## Project Status
 
-**Current phase: design approved; implementation not started.**
+**Current phase: Phase 1 core operations implemented in development (pre-production hardening).**
 
 What exists today:
 
 - [x] Product research and feature benchmarking against established ILS platforms.
 - [x] Approved system design: [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md).
 - [x] MIT License.
-- [ ] Implementation plan.
-- [ ] Application source code.
-- [ ] Automated tests.
-- [ ] Docker deployment.
-- [ ] Production security review.
+- [x] Core ILS: catalog, patrons, circulation, fines, holds, OPAC, reports, Excel import/export, QR labels, notifications, seed data.
+- [x] Digital e-books with in-library network access controls and private streaming.
+- [x] Kiosk management (workstations, sessions, policies, agent, command audit) — kiosk agent needs OS-level operational setup per deployment.
+- [x] Automated tests (`pytest`, 143 tests) and production Docker Compose configuration with CI.
+- [ ] Production hardening/security review and TLS termination configured for your institution.
+- [ ] Phase 2+ roadmap items (see Roadmap).
 
-The README will be updated as implementation milestones are completed. Until then, any quick-start commands would be misleading, so none are listed. This is intentional.
+Implementation specifications and plans live under `docs/superpowers/`. The software is usable for development and internal evaluation; review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
 ---
 
@@ -230,16 +231,66 @@ See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-desi
 
 ## Installation and Deployment
 
-There is **no installable release yet**. The repository contains design documentation only.
+### Local development
 
-Planned deployment model:
+Requirements: Python 3.12+, Docker (for PostgreSQL), and `make` (or run the underlying commands manually).
 
-- Docker Compose on a local server: **Nginx → Gunicorn → Django**, with **PostgreSQL** and private persistent storage for digital files.
-- Daily PostgreSQL backups with a documented and tested restore procedure.
-- Environment-based configuration; no secrets committed to the repository.
-- LAN reachability for staff screens and kiosk agents; public OPAC exposure carefully reviewed before internet-facing deployment.
+```bash
+cp .env.example .env
+make setup        # create .venv (Python 3.13) and install dependencies
+make db-up        # start PostgreSQL 16 via Docker Compose
+make migrate      # run migrations
+make roles        # create/update staff role groups
+make seed         # optional demo data (idempotent)
+make run          # http://localhost:8000
+```
 
-Development setup instructions, environment variables, migration commands, test commands, and seed/demo data instructions will be added as soon as the project scaffold lands in the first implementation task.
+Useful commands: `make test`, `make lint`, `make check`, `make superuser`. Development defaults use `DEBUG=1` and a local PostgreSQL container; do not use development defaults in production.
+
+### Production (Docker Compose)
+
+The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** and private persistent volumes for static files and e-books. Nginx serves static files, proxies application requests to `web:8000`, forwards `X-Real-IP`/`X-Forwarded-For`/`X-Forwarded-Proto`, and explicitly blocks `/private-media/` (e-book files are only streamed through authenticated Django views).
+
+1. Copy the production environment template and set **strong, unique secrets**:
+
+   ```bash
+   cp .env.prod.example .env.prod
+   # edit .env.prod: SECRET_KEY, POSTGRES_PASSWORD, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS
+   chmod 600 .env.prod
+   ```
+
+   `.env.prod` is git-ignored and must never be committed. Set `DEBUG=0`, a unique `SECRET_KEY` of at least 50 characters (the application refuses to start in production with a missing, short, or placeholder secret), real `ALLOWED_HOSTS`, and matching `CSRF_TRUSTED_ORIGINS`.
+
+   **TLS requirement:** the bundled Nginx listens on HTTP port 80 only, so the production stack **must** run behind a TLS-terminating reverse proxy (HTTPS) for any public exposure. The template sets `TRUST_PROXY_SSL=1`, `SESSION_COOKIE_SECURE=1`, and `CSRF_COOKIE_SECURE=1`; an external TLS proxy must forward `X-Forwarded-Proto` and `X-Forwarded-For`/`X-Real-IP`, and its address must be included in `TRUSTED_PROXY_CIDRS`. The bundled Docker network uses subnet `172.28.0.0/16` (`TRUSTED_PROXY_CIDRS=172.28.0.0/16` trusts the bundled Nginx). Configure in-library e-book CIDRs under **Staf → Jaringan** with real client LAN ranges, and never overlap them with the Docker or TLS-proxy subnet — otherwise client IP detection can be bypassed or deny legitimate readers.
+
+2. Start the stack:
+
+   ```bash
+   make prod-up      # docker compose -f docker-compose.prod.yml up -d --build
+   ```
+
+   The `web` service runs migrations, `collectstatic`, then Gunicorn (`exec`, configurable with `GUNICORN_WORKERS`/`GUNICORN_THREADS`/`GUNICORN_TIMEOUT`). Check `/healthz/` once the stack is ready — it also verifies database connectivity. Nginx resolves `web` dynamically via Docker DNS; after rebuilding `web`, Nginx reconnects automatically, though restarting Nginx is safe if needed.
+
+3. Backups: run `make backup` (or `scripts/backup_db.sh` from cron/systemd timer). It runs `pg_dump` inside the `db` container, writes a permissions-restricted (`600`) gzip file to `backups/` (directory `700`), verifies the archive with `gzip -t`, and keeps `RETENTION_DAYS` (default 14) days. The script never sources `.env.prod` as shell code, so strong passwords with special characters are safe.
+
+   Restore (destructive — overwrites the target database; always take a backup first):
+
+   ```bash
+   scripts/restore_db.sh backups/libsys-YYYYMMDD-HHMMSS.sql.gz
+   ```
+
+   The restore script verifies the gzip archive, asks for explicit confirmation, then streams the dump into `psql` with `ON_ERROR_STOP=1`. Run a backup/restore drill before go-live and periodically after that.
+
+4. Stop the stack with `make prod-down`. Logs and container health can be inspected with `docker compose -f docker-compose.prod.yml logs`. For kiosk PCs, see `kiosk_agent/README.md`; configure the agent service, token, and `--state-file` on each public workstation.
+
+5. Before go-live: configure the in-library network CIDRs under **Staf → Jaringan** (otherwise e-book access is denied by default), configure SMTP/email environment variables, run a backup/restore drill, review the e-book licensing terms, and complete an institutional security/privacy review. The bundled Compose file is an on-prem baseline, not a substitute for your organization's operational controls.
+
+### Tests and CI
+
+- `make test` runs the Django test suite with PostgreSQL.
+- `make lint` runs `ruff check .`; `make check` runs Django system checks.
+- `manage.py makemigrations --check --dry-run` verifies no migrations are missing.
+- GitHub Actions workflow `.github/workflows/ci.yml` runs lint, Django checks, migration check, and tests against PostgreSQL 16 on pushes and pull requests.
 
 ---
 

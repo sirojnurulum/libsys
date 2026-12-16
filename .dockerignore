@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.superpowers
+.env
+.env.*
+!.env.prod.example
+private_media
+staticfiles
+backups
+playwright
+docs
+tests

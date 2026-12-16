@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "libsys.settings"
+DJANGO_SETTINGS_MODULE = "libsys.test_settings"
 python_files = ["test_*.py"]
 addopts = "-q"
 

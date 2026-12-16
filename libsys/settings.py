@@ -13,9 +13,28 @@ def env(name: str, default: str | None = None) -> str:
     raise RuntimeError(f"Missing required environment variable: {name}")
 
 
-SECRET_KEY = env("SECRET_KEY", "dev-insecure-secret-key")
-DEBUG = env("DEBUG", "1") == "1"
+DEBUG = env("DEBUG", "0") == "1"
+SECRET_KEY = env("SECRET_KEY", "dev-insecure-secret-key" if DEBUG else "")
+if not DEBUG:
+    insecure_markers = ("dev-insecure", "ganti-dengan", "change-me", "placeholder", "insecure")
+    if (
+        len(SECRET_KEY.strip()) < 50
+        or any(marker in SECRET_KEY.lower() for marker in insecure_markers)
+    ):
+        raise RuntimeError(
+            "SECRET_KEY wajib diisi dengan nilai acak kuat minimal 50 karakter saat DEBUG=0."
+        )
 ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in env("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if env("TRUST_PROXY_SSL", "0") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = env("SESSION_COOKIE_SECURE", "0") == "1"
+CSRF_COOKIE_SECURE = env("CSRF_COOKIE_SECURE", "0") == "1"
+SECURE_SSL_REDIRECT = env("SECURE_SSL_REDIRECT", "0") == "1"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -29,6 +48,7 @@ INSTALLED_APPS = [
     "reports",
     "notifications",
     "digital",
+    "kiosk",
     "patrons",
     "circulation",
 ]
@@ -96,3 +116,9 @@ HOLD_SHELF_DAYS = int(env("HOLD_SHELF_DAYS", "3"))
 EBOOK_MAX_UPLOAD_BYTES = int(env("EBOOK_MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "libsys@localhost")
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "25"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "0") == "1"
+EMAIL_USE_SSL = env("EMAIL_USE_SSL", "0") == "1"

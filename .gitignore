@@ -8,3 +8,5 @@ staticfiles/
 db.sqlite3
 .superpowers/
 private_media/
+.env.prod
+backups/
