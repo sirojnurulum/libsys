@@ -1,21 +1,35 @@
 {% extends "staff/base.html" %}
+{# Halaman sirkulasi pengembalian koleksi (check-in) oleh petugas. #}
 {% load rupiah %}
+{# Memuat filter template "rupiah" untuk memformat nominal sen menjadi Rupiah. #}
 {% block staff_title %}Sirkulasi Kembali — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman pengembalian. #}
 <h1>Pengembalian Koleksi</h1>
+{# Judul halaman. #}
 {% if error %}<p role="alert" data-testid="checkin-error">{{ error }}</p>{% endif %}
+{# Pesan error validasi (mis. barcode tidak dikenal / tidak sedang dipinjam); role=alert agar dibacakan screen reader. #}
 <form method="post">
+  {# Form POST ke URL halaman ini untuk memproses pengembalian. #}
   {% csrf_token %}
+  {# Token CSRF wajib Django untuk semua form POST. #}
   <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+  {# Kunci idempotensi tersembunyi agar submit ganda tidak memproses pengembalian dua kali. #}
   <p>
     <label for="barcode">Barcode eksemplar</label>
+    {# Label input barcode eksemplar yang dikembalikan. #}
     <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkin-barcode-input">
+    {# Input barcode (wajib diisi); value dipertahankan agar petugas tidak perlu ketik ulang saat error. #}
   </p>
   <button type="submit" data-testid="checkin-submit-button">Kembalikan</button>
+  {# Tombol submit untuk memproses pengembalian koleksi. #}
 </form>
 {% if result %}
+{# Blok hasil muncul setelah pengembalian berhasil diproses. #}
 <p data-testid="checkin-result">
   Selesai. {% if result.fine %}Denda: {{ result.fine.amount_cents|rupiah }}{% else %}Tidak ada denda.{% endif %}
+  {# Ringkasan hasil: jika ada denda tampilkan nominal Rupiah, jika tidak tampilkan "Tidak ada denda". #}
 </p>
 {% endif %}
 {% endblock %}

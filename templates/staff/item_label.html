@@ -1,12 +1,22 @@
 {% extends "staff/base.html" %}
+{# Halaman label eksemplar: menampilkan judul, barcode, lokasi, dan kode QR untuk dicetak/ditempel. #}
 {% block staff_title %}Label Eksemplar {{ item.barcode }} — LibSys{% endblock %}
+{# Judul tab browser menyertakan barcode eksemplar. #}
 {% block staff_content %}
+{# Isi utama halaman label eksemplar. #}
 <h1>Label Eksemplar</h1>
+{# Judul halaman. #}
 <article data-testid="item-label">
+  {# Kartu label yang siap dicetak. #}
   <p><strong>{{ item.bib.title }}</strong></p>
+  {# Judul buku (relasi bibliographic record) yang dicetak tebal. #}
   <p>Barcode: {{ item.barcode }}</p>
+  {# Barcode eksemplar. #}
   {% if item.location_code %}<p>Lokasi: {{ item.location_code }}</p>{% endif %}
+  {# Kode lokasi rak/penyimpanan, hanya tampil jika terisi. #}
   <img src="{% url 'staff_item_qr' item.pk %}" alt="QR eksemplar {{ item.barcode }}" data-testid="item-qr-image" width="180" height="180">
+  {# Gambar QR yang dihasilkan endpoint staff_item_qr berdasarkan pk eksemplar. #}
 </article>
 <p><a href="{% url 'staff_catalog_index' %}">Kembali ke katalog staf</a></p>
+{# Tautan kembali ke indeks katalog staf. #}
 {% endblock %}

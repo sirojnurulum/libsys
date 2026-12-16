@@ -4,6 +4,7 @@ from .models import LoanPolicy
 
 
 class FinePolicyForm(forms.ModelForm):
+    # Form pengaturan kebijakan denda. Input nominal dalam RUPIAH, lalu dikonversi ke SEN saat simpan.
     fine_per_day_rupiah = forms.IntegerField(label="Denda per hari (Rp)", min_value=0)
     fine_cap_rupiah = forms.IntegerField(label="Batas maksimal denda (Rp)", min_value=0)
     block_fine_threshold_rupiah = forms.IntegerField(
@@ -15,6 +16,7 @@ class FinePolicyForm(forms.ModelForm):
 
     class Meta:
         model = LoanPolicy
+        # Field model yang diedit langsung lewat form (field rupiah di atas ditangani manual)
         fields = [
             "patron_category",
             "item_type",
@@ -32,6 +34,7 @@ class FinePolicyForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         instance = self.instance
         if instance is not None and instance.pk is not None:
+            # Saat edit data yang sudah ada: ubah nilai sen di model menjadi rupiah untuk ditampilkan di input
             self.fields["fine_per_day_rupiah"].initial = instance.fine_per_day_cents // 100
             self.fields["fine_cap_rupiah"].initial = instance.fine_cap_cents // 100
             self.fields["block_fine_threshold_rupiah"].initial = (
@@ -40,6 +43,7 @@ class FinePolicyForm(forms.ModelForm):
             self.fields["replacement_price_rupiah"].initial = (
                 instance.replacement_price_cents // 100
             )
+        # Pasang data-testid pada tiap widget agar mudah diuji otomatis (E2E)
         testids = {
             "fine_per_day_rupiah": "fine-daily-rate-input",
             "fine_multiplier": "fine-multiplier-input",
@@ -60,18 +64,24 @@ class FinePolicyForm(forms.ModelForm):
             self.fields[name].widget.attrs["data-testid"] = testid
 
     def clean(self):
+        # Validasi lintas-field tambahan sebelum form dianggap valid
         cleaned = super().clean()
+        # Pengali denda minimal 1 agar denda tidak nol/negatif
         if cleaned.get("fine_multiplier") is not None and cleaned["fine_multiplier"] < 1:
             self.add_error("fine_multiplier", "Pengali minimal 1.")
+        # Lama pinjam minimal 1 hari
         if cleaned.get("loan_days") is not None and cleaned["loan_days"] < 1:
             self.add_error("loan_days", "Lama pinjam minimal 1 hari.")
+        # Batas jumlah pinjaman minimal 1
         if cleaned.get("max_items") is not None and cleaned["max_items"] < 1:
             self.add_error("max_items", "Batas jumlah pinjaman minimal 1.")
         category = cleaned.get("patron_category")
         item_type = cleaned.get("item_type")
         if category and item_type:
+            # Cek duplikasi kombinasi kategori + jenis koleksi (sesuai UniqueConstraint model)
             duplicate = LoanPolicy.objects.filter(patron_category=category, item_type=item_type)
             if self.instance.pk is not None:
+                # Saat edit, abaikan record dirinya sendiri
                 duplicate = duplicate.exclude(pk=self.instance.pk)
             if duplicate.exists():
                 raise forms.ValidationError(
@@ -81,6 +91,7 @@ class FinePolicyForm(forms.ModelForm):
 
     def save(self, commit=True):
         instance = super().save(commit=False)
+        # Konversi input rupiah menjadi sen (x100) sebelum disimpan ke model
         instance.fine_per_day_cents = self.cleaned_data["fine_per_day_rupiah"] * 100
         instance.fine_cap_cents = self.cleaned_data["fine_cap_rupiah"] * 100
         instance.block_fine_threshold_cents = (
@@ -89,5 +100,5 @@ class FinePolicyForm(forms.ModelForm):
         instance.replacement_price_cents = self.cleaned_data["replacement_price_rupiah"] * 100
         if commit:
             instance.save()
-            self._save_m2m()
+            self._save_m2m()  # simpan relasi many-to-many bila ada
         return instance

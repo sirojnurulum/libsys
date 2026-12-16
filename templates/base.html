@@ -1,13 +1,19 @@
 {% load static %}<!DOCTYPE html>
+{# Template dasar (layout induk) seluruh halaman LibSys. Template lain mewarisi file ini lewat {% extends "base.html" %} dan mengisi block title & content. #}
 <html lang="id">
 <head>
+  {# Encoding & viewport agar halaman tampil benar di desktop maupun perangkat mobile #}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Judul tab browser; dapat ditimpa oleh template anak melalui block title #}
   <title>{% block title %}LibSys{% endblock %}</title>
+  {# Memuat stylesheet utama aplikasi dari folder static/css/app.css #}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
+  {# Tautan aksesibilitas: langsung melompat ke konten utama, disembunyikan sampai difokus keyboard #}
   <a class="skip-link" href="#main">Lewati ke konten</a>
+  {# Area konten utama; semua halaman anak mengisi block content di sini #}
   <main id="main">
     {% block content %}{% endblock %}
   </main>

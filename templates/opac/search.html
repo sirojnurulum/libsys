@@ -1,43 +1,67 @@
 {% extends "patrons/base.html" %}
+{# Halaman pencarian katalog OPAC publik: form filter + daftar hasil + paginasi. #}
+{# Judul tab browser #}
 {% block title %}Katalog — LibSys{% endblock %}
+{# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
+{# Judul utama halaman katalog #}
 <h1>Katalog Perpustakaan</h1>
+{# Form pencarian memakai GET agar parameter tercantum di URL dan bisa dibagikan/di-bookmark #}
 <form method="get" action="{% url 'opac_search' %}" role="search">
+  {# Label & input kata kunci pencarian (judul/pengarang/subjek/ISBN); value diisi ulang dari query sebelumnya #}
   <label for="opac-search-input">Cari judul, pengarang, subjek, atau ISBN</label>
   <input id="opac-search-input" type="search" name="q" value="{{ query }}" data-testid="opac-search-input">
+  {# Label & dropdown filter bahasa; opsi diisi dari daftar languages yang dikirim view #}
   <label for="opac-language-select">Bahasa</label>
   <select id="opac-language-select" name="language" data-testid="opac-language-select">
+    {# Opsi kosong = tanpa filter bahasa (semua bahasa) #}
     <option value="">Semua bahasa</option>
+    {# Loop daftar bahasa; opsi yang sama dengan selected_language ditandai selected agar filter tetap bertahan #}
     {% for lang in languages %}
       <option value="{{ lang }}" {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option>
     {% endfor %}
   </select>
+  {# Checkbox filter "Hanya tersedia"; dicentang ulang bila parameter available bernilai "1" #}
   <label>
     <input type="checkbox" name="available" value="1" {% if available == "1" %}checked{% endif %} data-testid="opac-available-checkbox">
     Hanya tersedia
   </label>
+  {# Tombol submit pencarian; data-testid untuk pengujian otomatis #}
   <button type="submit" data-testid="opac-search-submit-button">Cari</button>
 </form>
 
+{# Menampilkan ringkasan kata kunci bila pengguna sedang mencari #}
 {% if query %}<p>Hasil untuk: <strong>{{ query }}</strong></p>{% endif %}
+{# Daftar hasil pencarian bibliografi #}
 <ul>
+  {# Loop setiap record hasil; tautan menuju halaman detail record (opac_detail + pk) #}
   {% for record in records %}
     <li>
+      {# Judul buku sebagai tautan detail; data-testid untuk pengujian otomatis #}
       <a href="{% url 'opac_detail' record.pk %}" data-testid="opac-result-link">{{ record.title }}</a>
+      {# Pengarang ditampilkan bila ada #}
       {% if record.author %} — {{ record.author }}{% endif %}
+      {# Tahun terbit dalam tanda kurung bila ada #}
       {% if record.publication_year %} ({{ record.publication_year }}){% endif %}
+      {# Jumlah eksemplar yang tersedia untuk dipinjam #}
       <span>Ketersediaan: {{ record.available_count }} eksemplar</span>
     </li>
+  {# Jika tidak ada hasil yang cocok #}
   {% empty %}
     <li>Tidak ada koleksi yang ditemukan.</li>
   {% endfor %}
 </ul>
 
+{# Navigasi paginasi hanya muncul bila hasil lebih dari satu halaman #}
 {% if page_obj.has_other_pages %}
 <nav aria-label="Halaman hasil">
+  {# Tautan halaman sebelumnya; parameter filter q/language/available dipertahankan (urlencode) #}
   {% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
+  {# Info posisi halaman saat ini dari total halaman #}
   <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+  {# Tautan halaman berikutnya; parameter filter tetap dipertahankan #}
   {% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
 </nav>
 {% endif %}
+{# Akhir blok konten #}
 {% endblock %}

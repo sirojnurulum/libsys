@@ -1,11 +1,20 @@
 {% extends "staff/base.html" %}
+{# Form tambah jaringan/IP yang diizinkan mengakses e-book. #}
 {% block staff_title %}Tambah Jaringan — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman form jaringan. #}
 <h1>Tambah Jaringan</h1>
+{# Judul halaman. #}
 <form method="post">
+  {# Form POST untuk menyimpan jaringan baru. #}
   {% csrf_token %}
+  {# Token CSRF wajib Django. #}
   {{ form.as_p }}
+  {# Render otomatis field jaringan (label, CIDR, status aktif) sebagai paragraf. #}
   <button type="submit" data-testid="network-submit-button">Simpan</button>
+  {# Tombol submit untuk menyimpan jaringan. #}
 </form>
 <p><a href="{% url 'staff_network_list' %}">Kembali ke daftar jaringan</a></p>
+{# Tautan kembali ke halaman daftar jaringan. #}
 {% endblock %}

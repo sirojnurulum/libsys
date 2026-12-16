@@ -1,32 +1,51 @@
 {% extends "staff/base.html" %}
+{# Halaman daftar kebijakan denda keterlambatan per kategori anggota & jenis koleksi. #}
 {% load rupiah %}
+{# Memuat filter template "rupiah" untuk memformat nominal sen menjadi Rupiah. #}
 {% block staff_title %}Pengaturan Denda — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman pengaturan denda. #}
 <h1>Pengaturan Denda</h1>
+{# Judul halaman. #}
 <p><a href="{% url 'fine_policy_create' %}" data-testid="fine-policy-create-link">Tambah kebijakan</a></p>
+{# Tautan ke form tambah kebijakan denda baru. #}
 <table>
+  {# Tabel seluruh kebijakan denda. #}
   <thead>
     <tr>
       <th>Kategori</th><th>Jenis koleksi</th><th>Lama pinjam</th>
       <th>Denda/hari</th><th>Pengali</th><th>Tenggang</th><th>Maksimal</th>
       <th>Ambang blokir</th><th>Aksi</th>
     </tr>
+    {# Header kolom: kategori anggota, jenis koleksi, lama pinjam, denda per hari, pengali, hari tenggang, batas maksimal denda, ambang blokir, aksi. #}
   </thead>
   <tbody>
     {% for policy in policies %}
+    {# Loop setiap kebijakan denda dari view. #}
     <tr data-testid="fine-policy-row">
       <td>{{ policy.get_patron_category_display }}</td>
+      {# Kategori anggota (mis. umum/mahasiswa) dalam label terbaca. #}
       <td>{{ policy.get_item_type_display }}</td>
+      {# Jenis koleksi (mis. buku/AV) dalam label terbaca. #}
       <td>{{ policy.loan_days }} hari</td>
+      {# Lama masa pinjam dalam hari. #}
       <td>{{ policy.fine_per_day_cents|rupiah }}</td>
+      {# Denda per hari keterlambatan dalam Rupiah. #}
       <td>{{ policy.fine_multiplier }}×</td>
+      {# Faktor pengali denda (mis. 2× untuk koleksi khusus). #}
       <td>{{ policy.fine_grace_days }} hari</td>
+      {# Jumlah hari tenggang sebelum denda mulai dihitung. #}
       <td>{{ policy.fine_cap_cents|rupiah }}</td>
+      {# Batas maksimal total denda per pinjaman dalam Rupiah. #}
       <td>{{ policy.block_fine_threshold_cents|rupiah }}</td>
+      {# Ambang nominal denda yang menyebabkan anggota diblokir, dalam Rupiah. #}
       <td><a href="{% url 'fine_policy_edit' policy.pk %}" data-testid="fine-policy-edit-link">Ubah</a></td>
+      {# Tautan untuk mengubah kebijakan ini. #}
     </tr>
     {% empty %}
     <tr><td colspan="9">Belum ada kebijakan denda.</td></tr>
+    {# Baris fallback saat belum ada kebijakan. #}
     {% endfor %}
   </tbody>
 </table>

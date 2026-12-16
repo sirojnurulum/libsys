@@ -1,22 +1,38 @@
 {% extends "patrons/base.html" %}
+{# Halaman reader e-book: menampilkan PDF via iframe atau teks per bab, plus watermark identitas anggota. #}
+{# Judul tab browser memakai judul e-book #}
 {% block title %}Baca {{ asset.title }} — LibSys{% endblock %}
+{# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
+{# Tautan kembali ke halaman detail e-book #}
 <p><a href="{% url 'ebook_detail' asset.pk %}">Kembali ke detail e-book</a></p>
+{# Judul utama = judul e-book #}
 <h1>{{ asset.title }}</h1>
+{# Jika view mengirim pesan error (mis. akses ditolak/tidak diizinkan), tampilkan alert #}
 {% if error %}
+  {# Pesan error dengan role=alert agar dibacakan screen reader; data-testid untuk pengujian otomatis #}
   <p role="alert" data-testid="ebook-error">{{ error }}</p>
+{# Jika tidak ada error, tampilkan isi e-book #}
 {% else %}
+  {# Watermark berisi nomor anggota dan nama peminjam sebagai pencegahan penyalahgunaan/penyalinan #}
   <div data-testid="ebook-watermark" class="ebook-watermark">{{ patron.member_no }} — {{ patron.full_name }}</div>
+  {# Jika format PDF, tampilkan lewat iframe viewer dengan toolbar & panel navigasi dimatikan #}
   {% if asset.format == "pdf" %}
+    {# Iframe penampil PDF; stream_url dari view, fragment #toolbar=0 menonaktifkan toolbar unduh/cetak; data-testid untuk pengujian otomatis #}
     <iframe data-testid="ebook-viewer" src="{{ stream_url }}#toolbar=0&navpanes=0" title="{{ asset.title }}" width="100%" height="800"></iframe>
+  {# Format selain PDF (mis. teks): tampilkan konten per bab #}
   {% else %}
+    {# Kontainer konten teks; data-testid untuk pengujian otomatis #}
     <div data-testid="ebook-content">
+      {# Loop setiap bab; baris baru dipertahankan dengan filter linebreaksbr #}
       {% for chapter in chapters %}
         <p>{{ chapter|linebreaksbr }}</p>
+      {# Jika tidak ada bab/teks yang bisa ditampilkan #}
       {% empty %}
         <p>Tidak ada teks yang dapat ditampilkan.</p>
       {% endfor %}
     </div>
   {% endif %}
 {% endif %}
+{# Akhir blok konten #}
 {% endblock %}

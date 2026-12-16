@@ -1,11 +1,17 @@
 {% extends "staff/base.html" %}
+{# Dashboard daftar laporan: daftar tautan ke setiap laporan yang tersedia. #}
 {% block staff_title %}Laporan — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman dashboard laporan. #}
 <h1>Laporan</h1>
+{# Judul halaman. #}
 <ul>
   {% for report in reports %}
+    {# Loop setiap laporan yang tersedia. #}
     <li>
       <a href="{% url 'report_detail' report.slug %}" data-testid="report-card-{{ report.slug }}">{{ report.title }}</a>
+      {# Tautan ke halaman detail laporan berdasarkan slug; testid unik per laporan. #}
     </li>
   {% endfor %}
 </ul>

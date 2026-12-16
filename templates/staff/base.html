@@ -1,27 +1,50 @@
 {% extends "base.html" %}
+{# Halaman dasar (layout) untuk seluruh halaman panel staf. #}
+{# File ini mewarisi layout global "base.html" lalu menambahkan navigasi staf + blok konten khusus staf. #}
 {% block title %}{% block staff_title %}Staf — LibSys{% endblock %}{% endblock %}
+{# staff_title = judul tab browser tiap halaman staf; diisi default "Staf — LibSys" bila halaman tidak override. #}
 {% block content %}
+{# Mulai blok konten utama yang disediakan base.html global. #}
 <header>
   <nav aria-label="Navigasi staf">
+    {# Menu navigasi atas panel staf; tiap tautan tampil hanya jika pengguna punya permission yang sesuai. #}
     <a href="{% url 'staff_home' %}" data-testid="staff-nav-home">Beranda Staf</a>
+    {# Beranda staf, selalu tampil untuk user yang sudah login. #}
     {% if perms.catalog.view_bibliographicrecord %}<a href="{% url 'staff_catalog_index' %}" data-testid="staff-nav-catalog">Katalog</a>{% endif %}
+    {# Menu Katalog: hanya untuk staf yang boleh melihat data bibliografi (judul koleksi). #}
+    {% if perms.catalog.can_stocktake %}<a href="{% url 'staff_stocktake_list' %}" data-testid="staff-nav-stocktake">Stock Opname</a>{% endif %}
+    {# Menu Stock Opname: hanya untuk staf dengan izin khusus can_stocktake. #}
     {% if perms.patrons.add_patron %}<a href="{% url 'staff_register_patron' %}" data-testid="staff-nav-register-patron">Daftar Anggota</a>{% endif %}
+    {# Menu Daftar Anggota: membuka form pendaftaran anggota baru, perlu izin tambah patron. #}
     {% if perms.patrons.add_patron %}<a href="{% url 'patron_import' %}" data-testid="staff-nav-patron-import">Impor Anggota</a>{% endif %}
+    {# Menu Impor Anggota: unggah data anggota massal dari Excel, syarat izin sama dengan daftar anggota. #}
     {% if perms.patrons.can_export_patrons %}<a href="{% url 'patron_export' %}" data-testid="staff-nav-patron-export">Ekspor Anggota</a>{% endif %}
+    {# Menu Ekspor Anggota: unduh daftar anggota, perlu izin khusus can_export_patrons. #}
     {% if perms.circulation.add_loan %}<a href="{% url 'staff_checkout' %}" data-testid="staff-nav-checkout">Pinjam</a>{% endif %}
+    {# Menu Pinjam: halaman sirkulasi peminjaman koleksi, perlu izin tambah loan. #}
     {% if perms.circulation.change_loan %}<a href="{% url 'staff_checkin' %}" data-testid="staff-nav-checkin">Kembali</a>{% endif %}
+    {# Menu Kembali: halaman sirkulasi pengembalian koleksi, perlu izin ubah loan. #}
     {% if perms.circulation.can_adjust_fines %}<a href="{% url 'fine_policy_list' %}" data-testid="staff-nav-fine-policies">Pengaturan Denda</a>{% endif %}
+    {# Menu Pengaturan Denda: kelola kebijakan denda keterlambatan, perlu izin can_adjust_fines. #}
     {% if perms.digital.view_ebookasset %}<a href="{% url 'staff_ebook_list' %}" data-testid="staff-nav-ebooks">E-Book</a>{% endif %}
+    {# Menu E-Book: kelola aset e-book, perlu izin lihat ebook. #}
     {% if perms.digital.view_allowednetwork %}<a href="{% url 'staff_network_list' %}" data-testid="staff-nav-networks">Jaringan</a>{% endif %}
+    {# Menu Jaringan: atur daftar jaringan/IP yang diizinkan membaca e-book, perlu izin lihat allowed network. #}
     {% if perms.kiosk.view_workstation %}<a href="{% url 'staff_kiosk_dashboard' %}" data-testid="staff-nav-kiosk">Kiosk</a>{% endif %}
+    {# Menu Kiosk: dashboard manajemen workstation & sesi kiosk, perlu izin lihat workstation. #}
     {% if perms.patrons.view_patron %}<a href="{% url 'notification_log' %}" data-testid="staff-nav-notifications">Notifikasi</a>{% endif %}
+    {# Menu Notifikasi: log notifikasi ke anggota, syarat izin lihat patron. #}
     {% if perms.patrons.view_patron %}<a href="{% url 'report_dashboard' %}" data-testid="staff-nav-reports">Laporan</a>{% endif %}
+    {# Menu Laporan: dashboard laporan statistik & ekspor, syarat izin lihat patron. #}
   </nav>
 </header>
 {% if messages %}
+{# Blok pesan flash/sistem: muncul bila view mengirim pesan sukses/gagal/informasi ke pengguna. #}
 <ul>
   {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+  {# Tampilkan setiap pesan sebagai satu item daftar. #}
 </ul>
 {% endif %}
 {% block staff_content %}{% endblock %}
+{# staff_content = tempat halaman turunan (home, katalog, sirkulasi, dsb.) menaruh isi utamanya. #}
 {% endblock %}

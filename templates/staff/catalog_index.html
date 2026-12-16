@@ -1,25 +1,40 @@
 {% extends "staff/base.html" %}
+{# Halaman indeks katalog staf: daftar judul (bibliographic record) beserta eksemplar fisiknya. #}
 {% block staff_title %}Katalog Staf — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman katalog. #}
 <h1>Katalog Staf</h1>
+{# Judul halaman. #}
 <p>
   <a href="{% url 'catalog_import' %}" data-testid="catalog-import-link">Impor Excel</a>
+  {# Tautan ke halaman impor katalog dari file Excel. #}
   <a href="{% url 'catalog_export' %}" data-testid="catalog-export-link">Ekspor Excel</a>
+  {# Tautan ke halaman ekspor katalog ke file Excel. #}
 </p>
 {% for record in records %}
+{# Loop semua judul katalog yang dikirim view sebagai "records". #}
 <section>
+  {# Kartu satu judul buku/record. #}
   <h2>{{ record.title }}</h2>
+  {# Judul koleksi. #}
   <p>{{ record.author }}{% if record.publication_year %} ({{ record.publication_year }}){% endif %}</p>
+  {# Pengarang; tahun terbit ditampilkan dalam tanda kurung jika datanya ada. #}
   <ul>
+    {# Daftar eksemplar fisik milik judul ini. #}
     {% for item in record.items.all %}
+      {# Loop relasi reverse "items" milik record. #}
       <li>{{ item.barcode }} — {{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}
+        {# Tampilkan barcode, status eksemplar (label Indonesia), dan kode lokasi bila ada. #}
       </li>
     {% empty %}
       <li>Belum ada eksemplar.</li>
+      {# Kondisi saat judul belum punya eksemplar fisik terdaftar. #}
     {% endfor %}
   </ul>
 </section>
 {% empty %}
 <p>Belum ada judul katalog.</p>
+{# Kondisi saat tabel katalog masih kosong. #}
 {% endfor %}
 {% endblock %}

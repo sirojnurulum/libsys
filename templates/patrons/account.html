@@ -1,54 +1,122 @@
 {% extends "patrons/base.html" %}
+{# Memuat filter template custom `rupiah` untuk memformat nominal sen menjadi Rupiah #}
 {% load rupiah %}
 {% block title %}Akun Saya — LibSys{% endblock %}
 {% block patron_content %}
+{# Judul utama halaman akun #}
 <h1>Akun Saya</h1>
+{# Identitas anggota: nama lengkap, nomor anggota, dan kategori (label display) #}
 <p>{{ patron.full_name }} ({{ patron.member_no }}) — {{ patron.get_category_display }}</p>
+{# Tanggal masa berlaku keanggotaan #}
 <p>Masa berlaku: {{ patron.membership_expires_at }}</p>
 
+{# Bagian booking komputer: form membuat booking workstation + daftar booking aktif #}
+<h2>Booking Komputer</h2>
+{# Form POST membuat booking baru (URL member_booking_create); data-testid untuk pengujian otomatis #}
+<form method="post" action="{% url 'member_booking_create' %}" data-testid="booking-form">
+  {# Token CSRF wajib #}
+  {% csrf_token %}
+  {# Menampilkan seluruh field booking_form (workstation, waktu mulai/selesai) sebagai paragraf #}
+  {{ booking_form.as_p }}
+  {# Tombol submit membuat booking; data-testid untuk pengujian otomatis #}
+  <button type="submit" data-testid="booking-submit-button">Buat Booking</button>
+</form>
+{# Daftar booking mendatang milik anggota #}
+<ul>
+  {# Loop setiap booking aktif: nama & kode workstation, waktu mulai s.d. selesai #}
+  {% for booking in upcoming_bookings %}
+    <li>
+      {{ booking.workstation.name }} ({{ booking.workstation.code }}) — {{ booking.start_at }} s.d. {{ booking.end_at }}
+      {# Form POST untuk membatalkan booking ini (URL member_booking_cancel + pk booking) #}
+      <form method="post" action="{% url 'member_booking_cancel' booking.pk %}" style="display:inline">
+        {# Token CSRF wajib #}
+        {% csrf_token %}
+        {# Tombol batal; data-testid untuk pengujian otomatis #}
+        <button type="submit" data-testid="booking-cancel-button">Batalkan</button>
+      </form>
+    </li>
+  {# Jika tidak ada booking aktif #}
+  {% empty %}
+    <li>Tidak ada booking aktif.</li>
+  {% endfor %}
+</ul>
+
+{# Bagian e-book yang sedang dipinjam beserta tombol kembalikan #}
+<h2>E-Book Dipinjam</h2>
+<ul>
+  {% for loan in ebook_loans %}
+    <li>
+      {{ loan.ebook.title }} — jatuh tempo {{ loan.due_at }}
+      <form method="post" action="{% url 'ebook_return' loan.pk %}" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" data-testid="ebook-return-button">Kembalikan</button>
+      </form>
+    </li>
+  {% empty %}
+    <li>Tidak ada e-book yang dipinjam.</li>
+  {% endfor %}
+</ul>
+
+{# Bagian pinjaman aktif beserta tombol perpanjang #}
 <h2>Pinjaman Aktif</h2>
 <ul>
+  {# Loop setiap pinjaman aktif: judul buku, tanggal jatuh tempo, form perpanjang #}
   {% for loan in active_loans %}
     <li>
       {{ loan.item.bib.title }} — jatuh tempo {{ loan.due_at }}
+      {# Form POST untuk memperpanjang pinjaman ini (URL account_renew + pk loan) #}
       <form method="post" action="{% url 'account_renew' loan.pk %}" style="display:inline">
+        {# Token CSRF wajib #}
         {% csrf_token %}
+        {# Tombol perpanjang; data-testid untuk pengujian otomatis #}
         <button type="submit" data-testid="renew-loan-button">Perpanjang</button>
       </form>
     </li>
+  {# Jika tidak ada pinjaman aktif #}
   {% empty %}
     <li>Tidak ada pinjaman aktif.</li>
   {% endfor %}
 </ul>
 
+{# Bagian riwayat pinjam: hanya ditampilkan bila anggota mengaktifkan penyimpanan riwayat #}
 <h2>Riwayat Pinjam</h2>
 {% if patron.history_retention_opt_in %}
 <ul>
+  {# Loop setiap pinjaman yang sudah dikembalikan: judul buku & tanggal kembali #}
   {% for loan in history %}
     <li>{{ loan.item.bib.title }} — dikembalikan {{ loan.returned_at }}</li>
+  {# Jika riwayat kosong #}
   {% empty %}
     <li>Belum ada riwayat.</li>
   {% endfor %}
 </ul>
 {% else %}
+{# Pemberitahuan bila anggota tidak memilih ikut penyimpanan riwayat #}
 <p>Riwayat tidak disimpan karena Anda tidak mengaktifkan penyimpanan riwayat.</p>
 {% endif %}
 
+{# Bagian denda yang belum dibayar #}
 <h2>Denda Belum Lunas</h2>
 <ul>
+  {# Loop setiap denda: nominal diformat filter rupiah dan alasan (label display) #}
   {% for fine in outstanding_fines %}
     <li>Denda {{ fine.amount_cents|rupiah }} — {{ fine.get_reason_display }}</li>
+  {# Jika tidak ada denda #}
   {% empty %}
     <li>Tidak ada denda.</li>
   {% endfor %}
 </ul>
 
+{# Bagian reservasi (hold) aktif milik anggota #}
 <h2>Reservasi</h2>
 <ul>
+  {# Loop setiap reservasi: judul buku, status (display), dan tanggal kedaluwarsa bila ada #}
   {% for hold in active_holds %}
     <li>{{ hold.bib.title }} — {{ hold.get_status_display }}{% if hold.expires_at %} (berlaku sampai {{ hold.expires_at }}){% endif %}</li>
+  {# Jika tidak ada reservasi aktif #}
   {% empty %}
     <li>Tidak ada reservasi aktif.</li>
   {% endfor %}
 </ul>
+{# Akhir blok konten #}
 {% endblock %}

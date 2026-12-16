@@ -1,23 +1,37 @@
 {% extends "staff/base.html" %}
+{# Halaman log notifikasi: riwayat notifikasi yang dikirim ke anggota. #}
 {% block staff_title %}Log Notifikasi — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman log notifikasi. #}
 <h1>Log Notifikasi</h1>
+{# Judul halaman. #}
 <table data-testid="notification-log-table">
+  {# Tabel riwayat notifikasi. #}
   <thead>
     <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Subjek</th><th>Status</th><th>Percobaan</th></tr>
+    {# Header kolom: waktu kirim, jenis notifikasi, penerima, subjek, status pengiriman, jumlah percobaan. #}
   </thead>
   <tbody>
     {% for log in logs %}
+      {# Loop setiap entri log notifikasi dari view. #}
       <tr>
         <td>{{ log.created_at }}</td>
+        {# Waktu notifikasi dibuat. #}
         <td>{{ log.get_kind_display }}</td>
+        {# Jenis notifikasi (mis. jatuh tempo, reservasi) dalam label terbaca. #}
         <td>{{ log.recipient }}</td>
+        {# Alamat/nomor tujuan notifikasi. #}
         <td>{{ log.subject }}</td>
+        {# Subjek notifikasi. #}
         <td>{{ log.get_status_display }}</td>
+        {# Status pengiriman (mis. terkirim/gagal). #}
         <td>{{ log.attempts }}</td>
+        {# Berapa kali pengiriman dicoba. #}
       </tr>
     {% empty %}
       <tr><td colspan="6">Belum ada notifikasi.</td></tr>
+      {# Baris fallback saat log kosong. #}
     {% endfor %}
   </tbody>
 </table>

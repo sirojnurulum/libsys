@@ -1,10 +1,18 @@
 {% extends "staff/base.html" %}
+{# Form tambah/ubah kebijakan denda; dipakai untuk mode create maupun edit. #}
 {% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} Kebijakan Denda — LibSys{% endblock %}
+{# Judul tab browser menyesuaikan mode (Tambah/Ubah). #}
 {% block staff_content %}
+{# Isi utama halaman form kebijakan denda. #}
 <h1>{% if is_create %}Tambah{% else %}Ubah{% endif %} Kebijakan Denda</h1>
+{# Judul halaman menyesuaikan mode create/edit. #}
 <form method="post">
+  {# Form POST ke URL halaman ini untuk menyimpan kebijakan denda. #}
   {% csrf_token %}
+  {# Token CSRF wajib Django. #}
   {{ form.as_p }}
+  {# Render otomatis semua field kebijakan denda sebagai paragraf. #}
   <button type="submit" data-testid="fine-policy-submit-button">Simpan</button>
+  {# Tombol submit untuk menyimpan kebijakan. #}
 </form>
 {% endblock %}

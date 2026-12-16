@@ -1,0 +1,110 @@
+{% extends "staff/base.html" %}
+{# Halaman detail sesi stock opname: scan barcode, ringkasan selisih, dan penyelesaian sesi. #}
+{% block staff_title %}{{ session.name }} — Stock Opname{% endblock %}
+{# Judul tab browser mengikuti nama sesi. #}
+{% block staff_content %}
+{# Isi utama halaman detail stock opname. #}
+<p><a href="{% url 'staff_stocktake_list' %}">Kembali ke daftar stock opname</a></p>
+{# Tautan kembali ke daftar sesi stock opname. #}
+<h1>{{ session.name }}</h1>
+{# Nama sesi stock opname. #}
+<p>Lokasi: {{ session.location_code|default:"Semua lokasi" }} · Status: {{ session.get_status_display }}</p>
+{# Lokasi cakupan sesi (default "Semua lokasi") dan status sesi. #}
+{% if session.status == "completed" %}
+  {# Jika sesi sudah selesai, tampilkan info waktu selesai dan sembunyikan form scan. #}
+  <p data-testid="stocktake-completed">Stock opname selesai pada {{ session.completed_at }}.</p>
+  {# Waktu sesi diselesaikan. #}
+{% else %}
+  <form method="post" action="{% url 'staff_stocktake_scan' session.pk %}">
+    {# Form POST untuk mencatat satu hasil scan barcode dalam sesi ini. #}
+    {% csrf_token %}
+    {# Token CSRF. #}
+    <label for="barcode">Scan barcode eksemplar</label>
+    {# Label input barcode eksemplar yang dipindai. #}
+    <input id="barcode" name="barcode" required maxlength="64" data-testid="stocktake-scan-input">
+    {# Input barcode wajib diisi, maksimal 64 karakter. #}
+    <button type="submit" data-testid="stocktake-scan-submit-button">Catat Scan</button>
+    {# Tombol submit untuk mencatat hasil scan. #}
+  </form>
+{% endif %}
+<section data-testid="stocktake-summary">
+  {# Panel ringkasan hasil stock opname. #}
+  <h2>Ringkasan</h2>
+  {# Judul panel ringkasan. #}
+  <ul>
+    <li>Ekspektasi: {{ summary.expected }}</li>
+    {# Jumlah eksemplar yang seharusnya ada dalam cakupan lokasi. #}
+    <li>Ekspektasi terpindai: {{ summary.scanned_expected }}</li>
+    {# Jumlah ekspektasi yang berhasil ditemukan lewat scan. #}
+    <li>Tidak ditemukan: {{ summary.missing }}</li>
+    {# Jumlah ekspektasi yang belum terpindai (hilang). #}
+    <li>Tidak terduga: {{ summary.unexpected }}</li>
+    {# Jumlah eksemplar terpindai yang bukan bagian dari ekspektasi. #}
+    <li>Total terpindai: {{ summary.scanned_total }}</li>
+    {# Total keseluruhan scan yang tercatat. #}
+  </ul>
+</section>
+
+<h2>Daftar Ekspektasi</h2>
+{# Judul bagian daftar ekspektasi eksemplar. #}
+<ul>
+  {% for entry in expected_entries %}
+    {# Loop setiap eksemplar yang diharapkan ada di lokasi. #}
+    <li>{{ entry.barcode }}{% if entry.scanned_at %} — terpindai{% endif %}</li>
+    {# Barcode eksemplar; tambahkan penanda "terpindai" bila sudah ditemukan. #}
+  {% empty %}
+    <li>Tidak ada eksemplar dalam snapshot.</li>
+    {# Kondisi saat snapshot ekspektasi kosong. #}
+  {% endfor %}
+</ul>
+
+<h2>Tidak Ditemukan</h2>
+{# Judul bagian eksemplar yang tidak ditemukan saat stock opname. #}
+<ul data-testid="stocktake-missing-list">
+  {% for entry in missing_entries %}
+    {# Loop setiap eksemplar yang belum ditemukan. #}
+    <li>{{ entry.barcode }}</li>
+    {# Barcode eksemplar yang belum terpindai. #}
+  {% empty %}
+    <li>Tidak ada yang hilang.</li>
+    {# Kondisi saat semua ekspektasi ditemukan. #}
+  {% endfor %}
+</ul>
+
+<h2>Tidak Terduga</h2>
+{# Judul bagian eksemplar yang terpindai di luar ekspektasi. #}
+<ul data-testid="stocktake-unexpected-list">
+  {% for entry in unexpected_entries %}
+    {# Loop setiap temuan yang tidak terduga. #}
+    <li>{{ entry.barcode }}{% if entry.item %} — {{ entry.item.bib.title }}{% endif %}</li>
+    {# Barcode temuan; judul koleksi ditampilkan bila data item tersedia. #}
+  {% empty %}
+    <li>Tidak ada temuan tidak terduga.</li>
+    {# Kondisi saat tidak ada temuan di luar ekspektasi. #}
+  {% endfor %}
+</ul>
+
+{% if out_of_scope_items %}
+{# Blok ini hanya tampil jika ada eksemplar di luar cakupan lokasi. #}
+<h2>Eksemplar di Luar Cakupan Lokasi</h2>
+{# Judul bagian eksemplar di luar cakupan lokasi. #}
+<ul data-testid="stocktake-out-of-scope-list">
+  {% for item in out_of_scope_items %}
+    {# Loop setiap eksemplar di luar cakupan lokasi. #}
+    <li>{{ item.barcode }}{% if item.location_code %} — {{ item.location_code }}{% endif %}</li>
+    {# Barcode eksemplar dan kode lokasinya bila ada. #}
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if session.status != "completed" %}
+{# Tombol selesai hanya tampil selama sesi belum berstatus completed. #}
+<form method="post" action="{% url 'staff_stocktake_complete' session.pk %}">
+  {# Form POST untuk menandai sesi stock opname selesai. #}
+  {% csrf_token %}
+  {# Token CSRF. #}
+  <button type="submit" data-testid="stocktake-complete-button">Selesaikan Stock Opname</button>
+  {# Tombol submit finalisasi sesi stock opname. #}
+</form>
+{% endif %}
+{% endblock %}

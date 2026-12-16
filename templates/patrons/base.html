@@ -1,19 +1,40 @@
 {% extends "base.html" %}
+{# Layout perantara khusus halaman anggota/OPAC: menambahkan header navigasi publik dan pesan flash di atas konten halaman. #}
+{# Mengisi block content milik base.html #}
 {% block content %}
+{# Header situs berisi navigasi utama untuk pengunjung & anggota #}
 <header>
+  {# Navigasi katalog publik; aria-label membantu screen reader #}
   <nav aria-label="Navigasi katalog">
+    {# Tautan ke halaman katalog/OPAC; data-testid untuk pengujian otomatis #}
     <a href="{% url 'opac_search' %}" data-testid="public-nav-catalog">Katalog</a>
+    {# Tautan ke halaman daftar e-book #}
     <a href="{% url 'ebook_list' %}" data-testid="public-nav-ebooks">E-Book</a>
+    {# Menu khusus pengguna yang sudah login; jika belum login tampilkan tautan Masuk #}
     {% if user.is_authenticated %}
+      {# Tautan ke halaman akun anggota #}
       <a href="{% url 'member_account' %}" data-testid="public-nav-account">Akun Saya</a>
+      {# Form logout via POST (bukan GET) agar aman; dikirim ke URL member_logout #}
       <form method="post" action="{% url 'member_logout' %}" style="display:inline">
+        {# Token CSRF wajib #}
         {% csrf_token %}
+        {# Tombol keluar; data-testid untuk pengujian otomatis #}
         <button type="submit" data-testid="logout-button">Keluar</button>
       </form>
     {% else %}
+      {# Tautan ke halaman login anggota #}
       <a href="{% url 'member_login' %}" data-testid="public-nav-login">Masuk</a>
     {% endif %}
   </nav>
 </header>
+{# Menampilkan pesan flash Django (mis. sukses/gagal aksi) sebagai daftar dengan role=status #}
+{% if messages %}
+<ul role="status">
+  {# Loop setiap pesan dan tampilkan teksnya #}
+  {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
+{# Block patron_content adalah tempat template anak (opac/*, ebook/*, patrons/account) mengisi kontennya #}
 {% block patron_content %}{% endblock %}
+{# Akhir block content #}
 {% endblock %}

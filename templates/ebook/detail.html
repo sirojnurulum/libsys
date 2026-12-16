@@ -1,19 +1,58 @@
 {% extends "patrons/base.html" %}
+{# Halaman detail satu e-book beserta tombol untuk membuka reader. #}
+{# Judul tab browser memakai judul e-book #}
 {% block title %}{{ asset.title }} — LibSys{% endblock %}
+{# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
+{# Tautan kembali ke daftar e-book #}
 <p><a href="{% url 'ebook_list' %}">Kembali ke daftar e-book</a></p>
+{# Kartu detail e-book; data-testid untuk pengujian otomatis #}
 <article data-testid="ebook-detail">
+  {# Judul utama = judul e-book #}
   <h1>{{ asset.title }}</h1>
+  {# Metadata e-book; baris opsional hanya tampil bila nilainya ada #}
   <dl>
+    {# Pengarang #}
     {% if asset.author %}<dt>Pengarang</dt><dd>{{ asset.author }}</dd>{% endif %}
+    {# Penerbit #}
     {% if asset.publisher %}<dt>Penerbit</dt><dd>{{ asset.publisher }}</dd>{% endif %}
+    {# Tahun terbit #}
     {% if asset.publication_year %}<dt>Tahun</dt><dd>{{ asset.publication_year }}</dd>{% endif %}
+    {# ISBN #}
     {% if asset.isbn %}<dt>ISBN</dt><dd>{{ asset.isbn }}</dd>{% endif %}
+    {# Kategori (label display dari pilihan model) #}
     <dt>Kategori</dt><dd>{{ asset.get_category_display }}</dd>
+    {# Format file (PDF/TXT/dll) ditampilkan dalam huruf besar #}
     <dt>Format</dt><dd>{{ asset.format|upper }}</dd>
   </dl>
+  {# Deskripsi e-book ditampilkan bila ada #}
   {% if asset.description %}<p>{{ asset.description }}</p>{% endif %}
+  {# Pemberitahuan aturan akses: e-book hanya bisa dibaca di dalam perpustakaan dan tidak bisa diunduh #}
   <p>E-book hanya dapat dibaca dari komputer di dalam perpustakaan dan tidak dapat diunduh.</p>
+  {# Info lisensi e-book: kuota salinan paralel & lama pinjam, plus tombol pinjam/kembali #}
+  {% if license %}
+    <div data-testid="ebook-license-info">
+      {% if license.is_active %}
+        <p>Lisensi: {{ license.concurrent_loans }} salinan paralel · masa pinjam {{ license.loan_days }} hari</p>
+        {% if not active_loan %}
+          <form method="post" action="{% url 'ebook_borrow' asset.pk %}">
+            {% csrf_token %}
+            <button type="submit" data-testid="ebook-borrow-button">Pinjam E-book</button>
+          </form>
+        {% else %}
+          <p>Anda meminjam e-book ini sampai {{ active_loan.due_at }}.</p>
+          <form method="post" action="{% url 'ebook_return' active_loan.pk %}">
+            {% csrf_token %}
+            <button type="submit" data-testid="ebook-return-button">Kembalikan E-book</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p>Lisensi e-book sedang tidak aktif.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+  {# Tautan/tombol menuju halaman reader (ebook_read + pk); data-testid untuk pengujian otomatis #}
   <a href="{% url 'ebook_read' asset.pk %}" data-testid="ebook-read-button">Baca E-book</a>
 </article>
+{# Akhir blok konten #}
 {% endblock %}

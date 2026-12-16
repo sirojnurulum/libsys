@@ -1,19 +1,31 @@
 {% extends "patrons/base.html" %}
+{# Halaman daftar koleksi e-book yang diterbitkan untuk anggota. #}
+{# Judul tab browser #}
 {% block title %}E-Book — LibSys{% endblock %}
+{# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
+{# Judul utama halaman daftar e-book #}
 <h1>Koleksi E-Book</h1>
+{# Kontainer daftar e-book; data-testid untuk pengujian otomatis #}
 <div data-testid="ebook-list">
   <ul>
+    {# Loop setiap e-book; tautan menuju halaman detail (ebook_detail + pk) #}
     {% for ebook in ebooks %}
       <li>
+        {# Judul e-book sebagai tautan detail; data-testid untuk pengujian otomatis #}
         <a href="{% url 'ebook_detail' ebook.pk %}" data-testid="ebook-detail-link">{{ ebook.title }}</a>
+        {# Pengarang ditampilkan bila ada #}
         {% if ebook.author %} — {{ ebook.author }}{% endif %}
+        {# Tahun terbit dalam tanda kurung bila ada #}
         {% if ebook.publication_year %} ({{ ebook.publication_year }}){% endif %}
+        {# Kategori (display) dan format dalam huruf besar, dipisahkan titik tengah #}
         <span>{{ ebook.get_category_display }} · {{ ebook.format|upper }}</span>
       </li>
+    {# Jika belum ada e-book yang diterbitkan #}
     {% empty %}
       <li>Belum ada e-book yang diterbitkan.</li>
     {% endfor %}
   </ul>
 </div>
+{# Akhir blok konten #}
 {% endblock %}

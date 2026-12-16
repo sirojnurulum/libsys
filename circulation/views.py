@@ -8,6 +8,7 @@ from core.decorators import staff_permission_required
 
 from .services import CirculationError, checkin_item, checkout_item
 
+# Pemetaan kode error domain (CirculationError.code) -> pesan Bahasa Indonesia untuk pengguna
 ERROR_MESSAGES = {
     "item_not_found": "Eksemplar tidak ditemukan.",
     "patron_not_found": "Anggota tidak ditemukan.",
@@ -35,11 +36,14 @@ ERROR_MESSAGES = {
 
 
 def _error_message(code: str) -> str:
+    # Ambil pesan dari peta; jika kode tidak dikenal, tampilkan pesan generik + kode
     return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
 
 
 @staff_permission_required("circulation.add_loan")
 def staff_checkout(request):
+    # Halaman petugas untuk mencatat peminjaman berdasarkan nomor anggota & barcode eksemplar.
+    # idempotency_key baru (UUID) disiapkan per form untuk mencegah double-submit
     context = {
         "idempotency_key": str(uuid4()),
         "member": "",
@@ -48,15 +52,19 @@ def staff_checkout(request):
         "error": None,
     }
     if request.method == "POST":
+        # Ambil input form dan bersihkan spasi
         member = request.POST.get("member", "").strip()
         barcode = request.POST.get("barcode", "").strip()
+        # Pakai kunci idempotensi dari form (hidden field) atau buat baru bila tidak ada
         idempotency_key = request.POST.get("idempotency_key") or str(uuid4())
         context.update({"idempotency_key": idempotency_key, "member": member, "barcode": barcode})
+        # Cari eksemplar berdasarkan barcode
         item = Item.objects.filter(barcode=barcode).first()
         if item is None:
             context["error"] = "Eksemplar tidak ditemukan."
         else:
             try:
+                # Delegasikan seluruh logika bisnis ke service checkout_item
                 loan = checkout_item(
                     item_id=item.id,
                     member_no=member,
@@ -64,9 +72,12 @@ def staff_checkout(request):
                     idempotency_key=idempotency_key,
                 )
             except CirculationError as exc:
+                # Error domain -> tampilkan pesan yang dipetakan, form tetap diisi ulang
                 context["error"] = _error_message(exc.code)
             else:
+                # Sukses: simpan hasil pinjaman untuk ditampilkan
                 context["loan"] = loan
+                # Rotasi kunci idempotensi agar submit berikutnya adalah transaksi baru
                 context["idempotency_key"] = str(uuid4())
                 messages.success(
                     request,
@@ -77,6 +88,8 @@ def staff_checkout(request):
 
 @staff_permission_required("circulation.change_loan")
 def staff_checkin(request):
+    # Halaman petugas untuk mencatat pengembalian eksemplar berdasarkan barcode.
+    # idempotency_key baru (UUID) disiapkan per form untuk mencegah double-submit
     context = {
         "idempotency_key": str(uuid4()),
         "barcode": "",
@@ -92,6 +105,7 @@ def staff_checkin(request):
             context["error"] = "Eksemplar tidak ditemukan."
         else:
             try:
+                # Delegasikan logika pengembalian (termasuk hitung denda & reservasi berikutnya) ke service
                 result = checkin_item(
                     item_id=item.id,
                     actor=request.user,
@@ -101,8 +115,10 @@ def staff_checkin(request):
                 context["error"] = _error_message(exc.code)
             else:
                 context["result"] = result
+                # Rotasi kunci idempotensi untuk transaksi berikutnya
                 context["idempotency_key"] = str(uuid4())
                 if result.fine is not None:
+                    # Denda ada -> format nominal sen menjadi rupiah di pesan
                     message = (
                         "Kembali dicatat. Denda keterlambatan: "
                         f"{rupiah(result.fine.amount_cents)}."
@@ -124,6 +140,7 @@ from .templatetags.rupiah import rupiah
 
 @staff_permission_required("circulation.can_adjust_fines")
 def fine_policy_list(request):
+    # Daftar seluruh kebijakan pinjam/denda, diurutkan per kategori & jenis koleksi
     return render(
         request,
         "staff/fine_policy_list.html",
@@ -132,12 +149,14 @@ def fine_policy_list(request):
 
 
 def _fine_policy_form_view(request, *, pk: int | None):
+    # Helper bersama untuk form create (pk None) dan edit (pk terisi) kebijakan denda.
     is_create = pk is None
     instance = None if is_create else get_object_or_404(LoanPolicy, pk=pk)
     if request.method == "POST":
         form = FinePolicyForm(request.POST, instance=instance)
         if form.is_valid():
             policy = form.save()
+            # Audit log: catat aksi create/update beserta field yang berubah (changed_data)
             log_action(
                 actor=request.user,
                 action="loanpolicy.create" if is_create else "loanpolicy.update",
@@ -157,9 +176,11 @@ def _fine_policy_form_view(request, *, pk: int | None):
 
 @staff_permission_required("circulation.can_adjust_fines")
 def fine_policy_create(request):
+    # Tampilan form untuk membuat kebijakan denda baru
     return _fine_policy_form_view(request, pk=None)
 
 
 @staff_permission_required("circulation.can_adjust_fines")
 def fine_policy_edit(request, pk: int):
+    # Tampilan form untuk mengubah kebijakan denda yang sudah ada
     return _fine_policy_form_view(request, pk=pk)

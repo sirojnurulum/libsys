@@ -1,22 +1,37 @@
 {% extends "staff/base.html" %}
+{# Halaman sirkulasi peminjaman koleksi (check-out) oleh petugas. #}
 {% block staff_title %}Sirkulasi Pinjam — LibSys{% endblock %}
+{# Judul tab browser. #}
 {% block staff_content %}
+{# Isi utama halaman peminjaman. #}
 <h1>Pinjam Koleksi</h1>
+{# Judul halaman. #}
 {% if error %}<p role="alert" data-testid="checkout-error">{{ error }}</p>{% endif %}
+{# Pesan error validasi (mis. anggota diblokir, eksemplar tidak tersedia); role=alert untuk aksesibilitas. #}
 <form method="post">
+  {# Form POST ke URL halaman ini untuk memproses peminjaman. #}
   {% csrf_token %}
+  {# Token CSRF wajib Django untuk semua form POST. #}
   <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+  {# Kunci idempotensi tersembunyi agar submit ganda tidak membuat dua pinjaman. #}
   <p>
     <label for="member">Nomor anggota</label>
+    {# Label input nomor anggota (member_no). #}
     <input id="member" name="member" value="{{ member }}" required data-testid="checkout-member-input">
+    {# Input nomor anggota (wajib); nilai lama dipertahankan saat form gagal. #}
   </p>
   <p>
     <label for="barcode">Barcode eksemplar</label>
+    {# Label input barcode eksemplar yang akan dipinjam. #}
     <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkout-barcode-input">
+    {# Input barcode eksemplar (wajib); nilai lama dipertahankan saat form gagal. #}
   </p>
   <button type="submit" data-testid="checkout-submit-button">Pinjam</button>
+  {# Tombol submit untuk memproses peminjaman. #}
 </form>
 {% if loan %}
+{# Blok hasil muncul setelah peminjaman berhasil dibuat. #}
 <p data-testid="checkout-result">Jatuh tempo: {{ loan.due_at }}</p>
+{# Menampilkan tanggal/jam jatuh tempo pinjaman yang baru dibuat. #}
 {% endif %}
 {% endblock %}

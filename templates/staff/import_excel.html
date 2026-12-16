@@ -1,30 +1,49 @@
 {% extends "staff/base.html" %}
+{# Halaman impor Excel generik (dipakai untuk impor katalog maupun anggota). #}
 {% block staff_title %}{{ heading }} — LibSys{% endblock %}
+{# Judul tab browser mengikuti "heading" dari view. #}
 {% block staff_content %}
+{# Isi utama halaman impor. #}
 <h1>{{ heading }}</h1>
+{# Judul halaman dinamis dari view (mis. "Impor Katalog" / "Impor Anggota"). #}
 {% if error %}<p role="alert" data-testid="import-error">{{ error }}</p>{% endif %}
+{# Pesan error impor (mis. format file salah); role=alert untuk aksesibilitas. #}
 <form method="post" action="{{ form_action }}" enctype="multipart/form-data">
+  {# Form POST ke URL tujuan dari view, multipart untuk unggahan file Excel. #}
   {% csrf_token %}
+  {# Token CSRF wajib Django. #}
   <p>
     <label for="import-file">Berkas Excel (.xlsx)</label>
+    {# Label input unggah berkas Excel. #}
     <input id="import-file" type="file" name="file" accept=".xlsx" required data-testid="import-file-input">
+    {# Input file yang hanya menerima .xlsx dan wajib diisi. #}
   </p>
   <button type="submit" data-testid="import-submit-button">Impor</button>
+  {# Tombol submit untuk memulai proses impor. #}
 </form>
 {% if result %}
+{# Blok hasil impor, hanya tampil setelah proses impor berjalan. #}
 <section data-testid="import-result">
+  {# Panel ringkasan hasil impor. #}
   <h2>Hasil Impor</h2>
+  {# Judul panel hasil. #}
   <p>
     {{ created_label }}: {{ result.created }}
+    {# Jumlah data baru yang berhasil dibuat, label mengikuti jenis impor. #}
     {% if show_items %}, Eksemplar baru: {{ result.items }}{% endif %}
+    {# Untuk impor katalog (show_items true), tampilkan juga jumlah eksemplar baru. #}
     , Dilewati: {{ result.skipped }}
+    {# Jumlah baris yang dilewati (mis. duplikat atau tidak valid). #}
   </p>
   {% if result.errors %}
+  {# Jika ada daftar error per baris, tampilkan sebagai daftar. #}
   <ul>
     {% for err in result.errors %}<li>{{ err }}</li>{% endfor %}
+    {# Loop semua pesan error hasil impor. #}
   </ul>
   {% endif %}
 </section>
 {% endif %}
 <p><a href="{{ back_url }}">Kembali</a></p>
+{# Tautan kembali ke halaman asal (katalog atau daftar anggota) sesuai back_url. #}
 {% endblock %}
