@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group, Permission
 from django.db import models
 
 # Nama-nama grup peran yang dikelola sistem.
-ROLE_NAMES = ["Admin", "Pustakawan", "Petugas Sirkulasi", "Petugas Kiosk", "Anggota"]
+ROLE_NAMES = ["Admin", "Pustakawan", "Petugas Sirkulasi", "Anggota"]
 
 
 def _permissions_for(role: str) -> list[Permission]:
@@ -11,7 +11,7 @@ def _permissions_for(role: str) -> list[Permission]:
     # Admin mendapat seluruh permission yang ada di sistem.
     if role == "Admin":
         return list(Permission.objects.all())
-    # Pustakawan: akses penuh catalog & digital, sebagian patrons, view auditlog, view kiosk.
+    # Pustakawan: akses penuh catalog & digital, sebagian patrons, view auditlog.
     if role == "Pustakawan":
         return list(
             Permission.objects.filter(
@@ -31,8 +31,6 @@ def _permissions_for(role: str) -> list[Permission]:
                 )
                 # Boleh melihat audit log.
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
-                # Semua permission kiosk yang berawalan "view_" (hanya baca).
-                | models.Q(content_type__app_label="kiosk", codename__startswith="view_")
                 # Semua permission di app acquisitions (vendor & pesanan pembelian).
                 | models.Q(content_type__app_label__in=["acquisitions", "serials", "reserves", "ill"])
             )
@@ -53,16 +51,6 @@ def _permissions_for(role: str) -> list[Permission]:
                     content_type__app_label="catalog",
                     codename__in=["view_bibliographicrecord", "view_item", "can_stocktake"],
                 )
-                # Boleh melihat audit log.
-                | models.Q(content_type__app_label="core", codename="view_auditlog")
-            )
-        )
-    # Petugas Kiosk: akses penuh app kiosk dan view auditlog.
-    if role == "Petugas Kiosk":
-        return list(
-            Permission.objects.filter(
-                # Semua permission di app kiosk.
-                models.Q(content_type__app_label="kiosk")
                 # Boleh melihat audit log.
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
             )

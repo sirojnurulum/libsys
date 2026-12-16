@@ -359,8 +359,8 @@ def test_role_matrix_and_closed_session_view_errors(client):
     client.force_login(pustakawan)
     assert client.get("/staf/stock-opname/").status_code == 200
 
-    kiosk = make_staff("kioskuser", role="Petugas Kiosk")
-    client.force_login(kiosk)
+    unprivileged = make_staff("staf_tanpa_izin")
+    client.force_login(unprivileged)
     assert client.get("/staf/stock-opname/").status_code == 403
     assert client.post("/staf/stock-opname/baru/", {"name": "X"}).status_code == 403
 

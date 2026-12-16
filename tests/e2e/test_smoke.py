@@ -158,40 +158,6 @@ def test_ebook_borrow_and_read_smoke(page, live_server, settings, tmp_path):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_kiosk_heartbeat_and_member_booking_smoke(page, live_server):
-    make_staff()
-    patron = make_patron("E2E-BOOK")
-    staff_login(page, live_server)
-    page.goto(f"{live_server.url}/staf/kiosk/workstation/baru/")
-    page.get_by_test_id("kiosk-workstation-name-input").fill("PC E2E")
-    page.get_by_test_id("kiosk-workstation-code-input").fill("E2E-PC-1")
-    page.get_by_test_id("kiosk-workstation-location-input").fill("Lobi")
-    page.get_by_test_id("kiosk-workstation-submit-button").click()
-    token = page.get_by_test_id("kiosk-new-token").inner_text().strip()
-    assert token
-
-    heartbeat = page.request.post(
-        f"{live_server.url}/api/kiosk/heartbeat/",
-        headers={"X-Agent-Token": token},
-        data={"agent_version": "e2e", "status": "online"},
-    )
-    assert heartbeat.status == 200
-    assert heartbeat.json()["workstation"]["code"] == "E2E-PC-1"
-
-    page.goto(f"{live_server.url}/staf/kiosk/")
-    assert "PC E2E" in page.content()
-
-    page.context.clear_cookies()
-    member_login(page, live_server, patron.member_no)
-    start = timezone.localtime(timezone.now() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
-    page.get_by_test_id("booking-workstation-select").select_option(label="E2E-PC-1 — PC E2E")
-    page.get_by_test_id("booking-start-input").fill(start)
-    page.get_by_test_id("booking-duration-input").fill("60")
-    page.get_by_test_id("booking-submit-button").click()
-    page.get_by_test_id("booking-cancel-button").wait_for()
-
-
-@pytest.mark.django_db(transaction=True)
 def test_opac_and_pwa_endpoints_smoke(page, live_server):
     BibliographicRecord.objects.create(title="Buku E2E OPAC")
     page.goto(f"{live_server.url}/katalog/")

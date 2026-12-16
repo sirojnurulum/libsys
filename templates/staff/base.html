@@ -30,8 +30,6 @@
     {# Menu E-Book: kelola aset e-book, perlu izin lihat ebook. #}
     {% if perms.digital.view_allowednetwork %}<a href="{% url 'staff_network_list' %}" data-testid="staff-nav-networks">Jaringan</a>{% endif %}
     {# Menu Jaringan: atur daftar jaringan/IP yang diizinkan membaca e-book, perlu izin lihat allowed network. #}
-    {% if perms.kiosk.view_workstation %}<a href="{% url 'staff_kiosk_dashboard' %}" data-testid="staff-nav-kiosk">Kiosk</a>{% endif %}
-    {# Menu Kiosk: dashboard manajemen workstation & sesi kiosk, perlu izin lihat workstation. #}
     {% if perms.patrons.view_patron %}<a href="{% url 'notification_log' %}" data-testid="staff-nav-notifications">Notifikasi</a>{% endif %}
     {# Menu Notifikasi: log notifikasi ke anggota, syarat izin lihat patron. #}
     {% if perms.patrons.view_patron %}<a href="{% url 'report_dashboard' %}" data-testid="staff-nav-reports">Laporan</a>{% endif %}

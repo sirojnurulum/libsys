@@ -4,6 +4,9 @@
 - **Repo**: `git@github.com:sirojnurulum/libsys.git` (lisensi MIT)
 - **Status**: Disetujui user 2026-12-16; rencana implementasi bertahap dimulai dari `docs/superpowers/plans/2026-12-16-libsys-core-ils.md`
 
+> **Amandemen 2026-12-17:** Fitur kontrol komputer pengunjung/kiosk (workstation, sesi, agen kiosk, booking PC, waitlist, heartbeat/perintah) dihapus dari lingkup produk. Komputer ruang perpustakaan dibiarkan bebas dipakai pengunjung. Semua referensi kiosk di bawah ini bersifat historis dan bukan lagi bagian dari aplikasi.
+
+
 ## 1. Intent & Kenapa
 
 Membangun sistem manajemen perpustakaan (ILS) berbasis web untuk **satu perpustakaan pusat skala nasional** dengan pengguna umum dan petugas perpustakaan. Tujuannya:

@@ -186,11 +186,10 @@ def test_report_exports_sanitize_formula_injection():
 
 
 @pytest.mark.django_db
-def test_reports_and_notifications_denied_for_kiosk_role_and_allowed_for_roles(client):
+def test_reports_and_notifications_denied_for_unprivileged_staff_and_allowed_for_roles(client):
     ensure_roles()
-    kiosk = User.objects.create_user("kiosk", password="x", is_staff=True)
-    kiosk.groups.add(Group.objects.get(name="Petugas Kiosk"))
-    client.force_login(kiosk)
+    unprivileged = User.objects.create_user("staf-tanpa-izin", password="x", is_staff=True)
+    client.force_login(unprivileged)
     for url in [
         "/staf/laporan/",
         "/staf/laporan/anggota/",

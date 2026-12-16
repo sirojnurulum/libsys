@@ -29,7 +29,6 @@ def test_ensure_roles_is_idempotent_and_maps_admin():
     assert admin.permissions.count() > 0
     assert Group.objects.filter(name="Pustakawan").exists()
     assert Group.objects.filter(name="Petugas Sirkulasi").exists()
-    assert Group.objects.filter(name="Petugas Kiosk").exists()
     assert Group.objects.filter(name="Anggota").exists()
 
 

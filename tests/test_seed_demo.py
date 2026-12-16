@@ -25,7 +25,7 @@ def test_seed_demo_is_idempotent_and_creates_demo_data(monkeypatch):
         "policies": LoanPolicy.objects.count(),
     }
     assert first["users"] >= 3  # admin + 2 patrons
-    assert first["groups"] >= 5
+    assert first["groups"] >= 4
     assert first["patrons"] == 2
     assert first["bibs"] == 3
     assert first["items"] >= 3

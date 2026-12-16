@@ -2,16 +2,15 @@
 
 **LibSys** is a free and open-source Integrated Library System (ILS) for a central, national-scale public library operating from a single location.
 
-It brings three systems together in one modular platform:
+It brings two systems together in one modular platform:
 
-- **Library management (ILS)** — catalog, copies, membership, circulation, fines, holds, reports, and public OPAC.
+- **Library management (ILS)** — catalog, copies, membership, circulation, fines, holds, reports, acquisitions, serials, reserves, interlibrary loan, and public OPAC.
 - **Digital library** — in-library e-book reading with access controls, no public download endpoints, and patron watermarking.
-- **Public computer management** — a staff dashboard and lightweight kiosk agent to manage visitor sessions on library workstations.
 
 LibSys is designed to run **on-premises** on a local server inside the library building, using a Docker Compose deployment, with no mandatory cloud dependency.
 
 > **Project status: working implementation in active hardening (pre-production).**
-> Core ILS, digital library, kiosk management, OAI-PMH, PWA offline OPAC, circulation completeness, hold/notification lifecycle, and search/audit trail are implemented and covered by automated tests (`pytest`, 251+ tests). Security hardening, CI, and production deployment configuration are in place. Review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
+> Core ILS, digital library, OAI-PMH, PWA offline OPAC, circulation completeness, hold/notification lifecycle, search/audit trail, acquisitions, serials, course reserves, and interlibrary loan are implemented and covered by automated tests (`pytest`, 300+ tests). Security hardening, CI, and production deployment configuration are in place. Review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
 ---
 
@@ -47,9 +46,8 @@ What exists today:
 - [x] Hold and notification lifecycle (W2): hold cancellation/expiry, customizable notification templates, daily notification rate limit, and systemd timer units.
 - [x] Search, facets, and audit log viewer (W4): PostgreSQL full-text/faceted OPAC and staff audit trail page.
 - [x] Digital e-books with in-library network access controls, private streaming, and e-book lending quotas.
-- [x] Kiosk management (workstations, sessions, policies, booking, agent, command audit) — kiosk agent needs OS-level operational setup per deployment.
 - [x] OAI-PMH/Dublin Core endpoint for metadata harvesting.
-- [x] PWA/offline read-only OPAC, stock taking, and PC booking.
+- [x] PWA/offline read-only OPAC, stock taking, acquisitions, serials, course reserves, and ILL.
 - [x] Automated tests (`pytest`, 251+ tests), production Docker Compose configuration, security hardening, and CI.
 - [ ] Production security review and TLS termination configured for your institution.
 - [ ] Remaining Phase 3 roadmap items (see Roadmap).
@@ -73,7 +71,6 @@ Primary users:
 - **Library visitors and patrons** — search the catalog, manage their loans, and read in-library e-books.
 - **Librarians and catalogers** — manage bibliographic records, copies, and collections.
 - **Circulation desk staff** — check items in and out, manage holds, fines, and patron accounts.
-- **Kiosk/IT staff** — monitor and control public computers from one dashboard.
 - **Administrators** — configure policies, roles, fine rules, and system settings.
 
 ---
@@ -108,12 +105,6 @@ The full product is delivered in phases, starting from a correct core rather tha
   - Private file storage — never served from a public URL.
   - Browser-based streaming viewer with download/print controls disabled and patron watermarking.
   - Access restricted to authenticated patrons on computers inside the library network (trusted CIDR ranges).
-- **Kiosk workstation management**
-  - Register public PCs and monitor online/offline status.
-  - Visitor sessions with time limits using QR/member login or staff-created guest sessions.
-  - Lock/unlock, restart, log off, and shut down commands from the staff dashboard.
-  - Visual floor/location map of workstations.
-  - Python kiosk agent for Windows and Linux that enforces local session timeout when the server is temporarily unreachable.
 - **Operations**
   - Basic reports: circulation, collection, membership, overdue, fines, popular titles, with Excel/PDF export.
   - Email notifications (scheduled reminders, overdue, hold-ready); optional WhatsApp gateway.
@@ -121,7 +112,6 @@ The full product is delivered in phases, starting from a correct core rather tha
 
 ### Phase 2 — Depth
 
-- PC booking and queues, session extensions with daily quotas, browsing modes (restricted/whitelist vs. general), and print quotas.
 - E-book lending with parallel-copy quotas, loan duration, and watermarking.
 - OAI-PMH/Dublin Core endpoint for a simple repository.
 - Stock taking with barcode scanners, ISBN lookup from Google Books/Open Library, printed barcode/QR labels.
@@ -133,7 +123,7 @@ The full product is delivered in phases, starting from a correct core rather tha
 - Acquisitions (vendors, budgets, purchase orders, receiving, invoices) and serials (subscriptions, check-in, claims).
 - Authority control, MARC21 import/export, Z39.50/SRU copy cataloging.
 - Interlibrary loan/resource sharing and course reserves where relevant.
-- SSO via OIDC/SAML/LDAP, SIP2/self-check kiosks, ERM/eHoldings/eUsage (COUNTER).
+- SSO via OIDC/SAML/LDAP, SIP2/self-check, ERM/eHoldings/eUsage (COUNTER).
 - Multi-location branches and transit (future schema readiness).
 
 ### Phase 4 — National Program Features (separate decision required)
@@ -154,12 +144,11 @@ LibSys deliberately favors mature, boring, well-supported tools that are easy to
 | Backend framework | **Django LTS** | Built-in auth, permissions, admin, migrations, ORM |
 | Database | **PostgreSQL** | Transactions, constraints, partial indexes, full-text search, `pg_trgm` |
 | UI | **Django Templates + HTMX + Alpine.js + Tailwind CSS** | Server-rendered, lightweight, no SPA build required for core workflows |
-| Staff backoffice | **Customized Django Admin + dedicated staff screens** | Fast coverage for CRUD; custom circulation, fine settings, and kiosk dashboards |
+| Staff backoffice | **Customized Django Admin + dedicated staff screens** | Fast coverage for CRUD; custom circulation and fine settings screens |
 | Search | **PostgreSQL FTS + trigram** | Meilisearch/Typesense deferred until measurements justify them |
 | Background work | **Management commands + cron/systemd timers** | Celery/Redis deferred until actually needed |
 | E-book viewer | **pdf.js / epub.js in browser** | Private file streaming; no public download endpoint |
 | File storage | **Local disk or S3-compatible storage** | Private by default |
-| Kiosk control | **Python agent (Windows service / Linux daemon) + web dashboard** | Device token authentication over LAN |
 | Deployment | **Docker Compose: Gunicorn + Nginx + PostgreSQL** | On-premises, local data ownership |
 | Tests and quality | **pytest, pytest-django, factory_boy, Hypothesis, Playwright, ruff, pyright/mypy** | Unit, property-based, E2E, lint, and type checks |
 | Primary UI language | **Bahasa Indonesia** | i18n-ready |
@@ -178,7 +167,10 @@ LibSys is a **modular monolith**: one Django application with clear module bound
 | `patrons` | Patron records, categories, membership, cards, privacy preferences |
 | `circulation` | Loans, holds, fines, payments, loan policies, holiday calendar |
 | `digital` | E-books, digital collection access, streaming viewer, future lending |
-| `kiosk` | Workstations, kiosk policies, visitor sessions, agent commands, floor map |
+| `acquisitions` | Vendors, purchase orders, and receiving |
+| `serials` | Serial subscriptions and issue tracking |
+| `reserves` | Course reserves with shorter loan periods |
+| `ill` | Interlibrary loan requests |
 | `notifications` | Email/WhatsApp templates, scheduled messages, delivery logs |
 | `reports` | Aggregate queries, Excel/PDF exports, scheduled reports |
 | `core` | Audit log, RBAC, system settings, shared job runner utilities |
@@ -191,8 +183,7 @@ LibSys is a **modular monolith**: one Django application with clear module bound
 - **Time handling.** Store UTC; display `Asia/Jakarta`; due dates account for the library holiday calendar.
 - **Money handling.** Store integers in cents (rupiah), never floating point.
 - **Audit trail.** Critical staff actions and data changes are recorded in an audit log.
-- **Granular RBAC.** Roles include Admin, Librarian, Circulation Staff, Kiosk Staff, and Patron, with explicit permissions such as `can_adjust_fines`.
-- **Kiosk separation.** Kiosk agents authenticate per device over the LAN; the public web tier is not the kiosk control plane.
+- **Granular RBAC.** Roles include Admin, Librarian, Circulation Staff, and Patron, with explicit permissions such as `can_adjust_fines`.
 - **Privacy by default.** Reading history is not exposed unless the patron opts in; staff only see active loans and outstanding obligations.
 
 ### Core Workflows
@@ -204,8 +195,7 @@ LibSys is a **modular monolith**: one Django application with clear module bound
 5. **Renewal** — check renewal limit, active holds, overdue status, and restrictions.
 6. **E-book access** — authenticated patron from a trusted in-library network opens a short-lived streamed viewer session, with download/print disabled and a visible patron watermark.
 7. **Patron registration** — staff creates the account, sets initial credentials/activation, assigns category and expiry, and issues a QR card.
-8. **Kiosk session** — visitor authenticates via card/QR or staff-created guest session; agent locks the desktop into the session, counts down, accepts staff extensions, and resets for the next visitor. Local timeout still applies if the server is unreachable.
-9. **Notifications** — scheduled jobs generate reminders (H-1), overdue notices, and hold-ready notices using templates and rate limits.
+8. **Notifications** — scheduled jobs generate reminders (H-1), overdue notices, and hold-ready notices using templates and rate limits.
 
 See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-design.md) for data models, scope boundaries, non-functional requirements, and testing strategy.
 
@@ -226,9 +216,9 @@ See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-desi
 | Research & Design | Feature research, stack selection, approved specification | Complete |
 | Core ILS Plan | Implementation plan for scaffold, core, catalog, patrons, circulation, fine settings, OPAC | In progress |
 | Core ILS MVP | Working Phase 1 core modules with automated tests | Planned |
-| Digital & Kiosk MVP | E-book streaming access control and kiosk dashboard/agent | Planned |
+| Digital Library MVP | E-book streaming access control and lending | Implemented |
 | Operations & Deployment | Notifications, reports, backups, Docker Compose, monitoring | Planned |
-| Phase 2 | Booking, e-book lending, OAI-PMH, stock taking, PWA, advanced reports | Planned |
+| Phase 2 | E-book lending, OAI-PMH, stock taking, PWA, advanced reports, serials, reserves, ILL | Implemented |
 | Phase 3 | Acquisitions, serials, MARC21/authority, Z39.50/SRU, SSO, SIP2, ERM | Planned |
 | Phase 4 | National program features (only if separately commissioned) | Not scoped |
 
@@ -286,7 +276,7 @@ The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** an
 
    The restore script verifies the gzip archive, asks for explicit confirmation, then streams the dump into `psql` with `ON_ERROR_STOP=1`. Run a backup/restore drill before go-live and periodically after that.
 
-4. Stop the stack with `make prod-down`. Logs and container health can be inspected with `docker compose -f docker-compose.prod.yml logs`. For kiosk PCs, see `kiosk_agent/README.md`; configure the agent service, token, and `--state-file` on each public workstation.
+4. Stop the stack with `make prod-down`. Logs and container health can be inspected with `docker compose -f docker-compose.prod.yml logs`.
 
 5. Before go-live: configure the in-library network CIDRs under **Staf → Jaringan** (otherwise e-book access is denied by default), configure SMTP/email environment variables, run a backup/restore drill, review the e-book licensing terms, and complete an institutional security/privacy review. The bundled Compose file is an on-prem baseline, not a substitute for your organization's operational controls.
 
@@ -377,7 +367,7 @@ To the maximum extent permitted by applicable law, the authors, maintainers, con
 - library operations, circulation decisions, fine assessments, blocking decisions, patron disputes, or financial records;
 - copyright, licensing, or intellectual property issues related to catalog records, metadata, imported data, e-books, digital files, or other content uploaded or managed by users;
 - personal data protection, privacy, retention, or disclosure obligations;
-- content available through public computers, kiosks, or internet browsing sessions;
+- content available through public computers or internet browsing sessions;
 - access controls, e-book restrictions, watermarking, or technical protection measures, which can be bypassed and are not guaranteed to prevent copying or misuse;
 - procurement, deployment, configuration, integration, or maintenance performed by the library or any third party; or
 - any other use of the software.
@@ -388,7 +378,7 @@ To the maximum extent permitted by applicable law, the authors, maintainers, con
 - obtaining any permits, licenses, consents, and approvals required for their operations;
 - publishing their own privacy notices, terms of use, and policies for patrons and visitors;
 - securing their servers, networks, backups, credentials, e-book files, and patron data;
-- supervising public computer and kiosk usage and enforcing their institution's acceptable-use policies; and
+- supervising public computer usage and enforcing their institution's acceptable-use policies; and
 - consulting qualified legal counsel or other professionals for their specific circumstances.
 
 The MIT License contains the binding warranty disclaimer and limitation of liability for this project. This README's disclaimer explains the project's intent and does not replace or modify the license. Nothing in this README creates a partnership, joint venture, fiduciary relationship, or assumption of legal responsibility by the project's authors or contributors for any library's operations or compliance obligations.

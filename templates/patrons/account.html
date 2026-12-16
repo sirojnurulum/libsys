@@ -10,68 +10,6 @@
 {# Tanggal masa berlaku keanggotaan #}
 <p>Masa berlaku: {{ patron.membership_expires_at }}</p>
 
-{# Bagian booking komputer: form membuat booking workstation + daftar booking aktif #}
-<h2>Booking Komputer</h2>
-{# Form POST membuat booking baru (URL member_booking_create); data-testid untuk pengujian otomatis #}
-<form method="post" action="{% url 'member_booking_create' %}" data-testid="booking-form">
-  {# Token CSRF wajib #}
-  {% csrf_token %}
-  {# Menampilkan seluruh field booking_form (workstation, waktu mulai/selesai) sebagai paragraf #}
-  {{ booking_form.as_p }}
-  {# Tombol submit membuat booking; data-testid untuk pengujian otomatis #}
-  <button type="submit" data-testid="booking-submit-button">Buat Booking</button>
-</form>
-{# Daftar booking mendatang milik anggota #}
-<ul>
-  {# Loop setiap booking aktif: nama & kode workstation, waktu mulai s.d. selesai #}
-  {% for booking in upcoming_bookings %}
-    <li>
-      {{ booking.workstation.name }} ({{ booking.workstation.code }}) — {{ booking.start_at }} s.d. {{ booking.end_at }}
-      {# Form POST untuk membatalkan booking ini (URL member_booking_cancel + pk booking) #}
-      <form method="post" action="{% url 'member_booking_cancel' booking.pk %}" style="display:inline">
-        {# Token CSRF wajib #}
-        {% csrf_token %}
-        {# Tombol batal; data-testid untuk pengujian otomatis #}
-        <button type="submit" data-testid="booking-cancel-button">Batalkan</button>
-      </form>
-    </li>
-  {# Jika tidak ada booking aktif #}
-  {% empty %}
-    <li>Tidak ada booking aktif.</li>
-  {% endfor %}
-</ul>
-
-{# Bagian antrean booking: dipakai bila slot workstation sudah penuh dipesan anggota lain #}
-<h2>Antrean Booking</h2>
-{# Form POST masuk antrean booking (URL member_waitlist_create); data-testid untuk pengujian otomatis #}
-<form method="post" action="{% url 'member_waitlist_create' %}" data-testid="waitlist-form">
-  {# Token CSRF wajib #}
-  {% csrf_token %}
-  {# Menampilkan seluruh field waitlist_form (workstation, waktu mulai, durasi) sebagai paragraf #}
-  {{ waitlist_form.as_p }}
-  {# Tombol submit masuk antrean; data-testid untuk pengujian otomatis #}
-  <button type="submit" data-testid="waitlist-submit-button">Masuk Antrean</button>
-</form>
-{# Daftar entri antrean booking aktif milik anggota #}
-<ul>
-  {# Loop setiap entri antrean aktif: workstation, rentang waktu, dan status #}
-  {% for entry in waitlist_entries %}
-    <li>
-      {{ entry.workstation.name }} ({{ entry.workstation.code }}) — {{ entry.start_at }} s.d. {{ entry.end_at }} — {{ entry.get_status_display }}{% if entry.offered_until %} (ditawarkan sampai {{ entry.offered_until }}){% endif %}
-      {# Form POST untuk membatalkan entri antrean ini (URL member_waitlist_cancel + pk entri) #}
-      <form method="post" action="{% url 'member_waitlist_cancel' entry.pk %}" style="display:inline">
-        {# Token CSRF wajib #}
-        {% csrf_token %}
-        {# Tombol batal antrean; data-testid untuk pengujian otomatis #}
-        <button type="submit" data-testid="waitlist-cancel-button">Batalkan</button>
-      </form>
-    </li>
-  {# Jika tidak ada antrean aktif #}
-  {% empty %}
-    <li>Tidak ada antrean booking aktif.</li>
-  {% endfor %}
-</ul>
-
 {# Bagian e-book yang sedang dipinjam beserta tombol kembalikan #}
 <h2>E-Book Dipinjam</h2>
 <ul>

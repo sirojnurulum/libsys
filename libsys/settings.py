@@ -99,7 +99,6 @@ INSTALLED_APPS = [
     "reports",  # Dasbor dan laporan.
     "notifications",  # Log notifikasi.
     "digital",  # Ebook dan jaringan.
-    "kiosk",  # Workstation kiosk, sesi, dan API perangkat.
     "patrons",  # Data anggota, restriksi, denda, kartu.
     "circulation",  # Sirkulasi pinjam/kembali dan kebijakan denda.
     "oai",  # Endpoint OAI-PMH untuk panen metadata katalog.

@@ -53,9 +53,6 @@ from circulation.services import (
 )
 from core.decorators import staff_permission_required
 from digital.models import EbookLoan
-from kiosk.forms import BookingForm, WaitlistForm
-from kiosk.models import BookingWaitlist, Workstation, WorkstationBooking
-from kiosk.services import expire_missed_bookings, expire_waitlist_offers
 
 from .models import Patron, PatronRestriction
 
@@ -156,7 +153,7 @@ def staff_settle_fine(request, member_no: str, pk: int):
 
 @login_required
 def member_account(request):
-    # Halaman akun anggota: pinjaman aktif, riwayat (hanya jika opt-in), denda, reservasi, booking ruang.
+    # Halaman akun anggota: pinjaman aktif, riwayat (hanya jika opt-in), denda, reservasi, e-book.
     patron = getattr(request.user, "patron", None)
     if patron is None:
         # User yang login tapi bukan anggota -> tolak akses
@@ -178,23 +175,6 @@ def member_account(request):
     active_holds = Hold.objects.filter(
         patron=patron, status__in=("pending", "ready")
     ).select_related("bib")
-    # Efek samping saat halaman dibuka: tandai booking ruang yang terlewat sebagai kedaluwarsa
-    expire_missed_bookings()
-    # Tandai penawaran antrean booking yang lewat batas waktu sebagai kedaluwarsa
-    expire_waitlist_offers()
-    # Daftar workstation aktif yang bisa dibooking
-    bookable_workstations = Workstation.objects.filter(is_active=True).order_by(
-        "location", "name", "id"
-    )
-    # Booking workstation anggota yang masih berstatus BOOKED, urut waktu mulai
-    upcoming_bookings = WorkstationBooking.objects.filter(
-        patron=patron, status=WorkstationBooking.Status.BOOKED
-    ).select_related("workstation").order_by("start_at")
-    # Entri antrean booking aktif milik anggota (menunggu atau ditawarkan slot)
-    waitlist_entries = BookingWaitlist.objects.filter(
-        patron=patron,
-        status__in=(BookingWaitlist.Status.WAITING, BookingWaitlist.Status.OFFERED),
-    ).select_related("workstation").order_by("created_at", "id")
     # Pinjaman e-book aktif milik anggota untuk ditampilkan di halaman akun.
     ebook_loans = EbookLoan.objects.filter(
         patron=patron, returned_at__isnull=True, due_at__gt=timezone.now()
@@ -208,11 +188,6 @@ def member_account(request):
             "history": history,
             "outstanding_fines": outstanding_fines,
             "active_holds": active_holds,
-            "booking_form": BookingForm(),
-            "waitlist_form": WaitlistForm(),
-            "bookable_workstations": bookable_workstations,
-            "upcoming_bookings": upcoming_bookings,
-            "waitlist_entries": waitlist_entries,
             "ebook_loans": ebook_loans,
         },
     )

@@ -61,24 +61,6 @@ from digital.views import (
     staff_network_list,
 )
 
-# Import API kiosk: ack perintah dan heartbeat perangkat.
-from kiosk.api import command_ack, heartbeat
-
-# Import view kiosk: booking anggota, manajemen workstation, sesi, dan pengaturan.
-from kiosk.views import (
-    member_booking_cancel,
-    member_booking_create,
-    staff_kiosk_cancel_booking,
-    staff_kiosk_command,
-    staff_kiosk_dashboard,
-    staff_kiosk_end_session,
-    staff_kiosk_extend_session,
-    staff_kiosk_policy,
-    staff_kiosk_reset_token,
-    staff_kiosk_start_session,
-    staff_kiosk_workstation_create,
-)
-
 # Import view log notifikasi.
 from notifications.views import notification_log
 from oai.views import oai_view
@@ -113,9 +95,6 @@ urlpatterns = [
     path("sw.js", service_worker, name="service_worker"),
     path("offline/", offline_page, name="offline_page"),
     path("oai/", oai_view, name="oai_pmh"),
-    # Endpoint API perangkat kiosk: heartbeat dan ack perintah.
-    path("api/kiosk/heartbeat/", heartbeat, name="kiosk_heartbeat"),
-    path("api/kiosk/commands/<int:command_id>/ack/", command_ack, name="kiosk_command_ack"),
     # OPAC publik: pencarian dan detail katalog.
     path("katalog/", opac_search, name="opac_search"),
     path("katalog/<int:pk>/", opac_detail, name="opac_detail"),
@@ -135,9 +114,6 @@ urlpatterns = [
     # Aksi anggota: perpanjangan pinjaman dan reservasi katalog.
     path("akun/pinjam/<int:loan_id>/perpanjang/", account_renew, name="account_renew"),
     path("akun/katalog/<int:bib_id>/reservasi/", account_reserve, name="account_reserve"),
-    # Booking kiosk oleh anggota: buat dan batalkan.
-    path("akun/booking/", member_booking_create, name="member_booking_create"),
-    path("akun/booking/<int:pk>/batalin/", member_booking_cancel, name="member_booking_cancel"),
     # Area staf: login dan beranda.
     path("staf/login/", StaffLoginView.as_view(), name="staff_login"),
     path("staf/", staff_home, name="staff_home"),
@@ -186,25 +162,9 @@ urlpatterns = [
     # Manajemen jaringan staf: daftar, buat, hapus.
     path("staf/jaringan/", staff_network_list, name="staff_network_list"),
     path("staf/jaringan/baru/", staff_network_create, name="staff_network_create"),
-    # Dasbor kiosk staf dan pembuatan workstation.
-    path("staf/kiosk/", staff_kiosk_dashboard, name="staff_kiosk_dashboard"),
-    path("staf/kiosk/workstation/baru/", staff_kiosk_workstation_create, name="staff_kiosk_workstation_create"),
-    # Reset token workstation kiosk.
-    path("staf/kiosk/workstation/<int:pk>/token/", staff_kiosk_reset_token, name="staff_kiosk_reset_token"),
-    # Pengaturan kebijakan kiosk.
-    path("staf/kiosk/pengaturan/", staff_kiosk_policy, name="staff_kiosk_policy"),
-    # Kirim perintah ke workstation kiosk.
-    path("staf/kiosk/workstation/<int:pk>/perintah/", staff_kiosk_command, name="staff_kiosk_command"),
-    # Aksi sesi kiosk: mulai, akhiri, perpanjang.
-    path("staf/kiosk/workstation/<int:pk>/sesi/mulai/", staff_kiosk_start_session, name="staff_kiosk_start_session"),
-    path("staf/kiosk/sesi/<int:pk>/akhiri/", staff_kiosk_end_session, name="staff_kiosk_end_session"),
-    path("staf/kiosk/sesi/<int:pk>/perpanjang/", staff_kiosk_extend_session, name="staff_kiosk_extend_session"),
-    # Batalkan booking kiosk oleh staf.
-    path("staf/kiosk/booking/<int:pk>/batal/", staff_kiosk_cancel_booking, name="staff_kiosk_cancel_booking"),
     # Hapus jaringan.
     path("staf/jaringan/<int:pk>/hapus/", staff_network_delete, name="staff_network_delete"),
 ]
-
 
 # Route tambahan dari modul workstream paralel (diintegrasikan tanpa mengubah file ini lagi).
 from acquisitions.urls_extra import urlpatterns as acquisitions_extra_urlpatterns
@@ -212,7 +172,6 @@ from catalog.urls_extra import urlpatterns as catalog_extra_urlpatterns
 from circulation.urls_extra import urlpatterns as circulation_extra_urlpatterns
 from core.urls_extra import urlpatterns as core_extra_urlpatterns
 from ill.urls_extra import urlpatterns as ill_extra_urlpatterns
-from kiosk.urls_extra import urlpatterns as kiosk_extra_urlpatterns
 from patrons.urls_extra import urlpatterns as patrons_extra_urlpatterns
 from reserves.urls_extra import urlpatterns as reserves_extra_urlpatterns
 from serials.urls_extra import urlpatterns as serials_extra_urlpatterns
@@ -225,6 +184,5 @@ urlpatterns += [
     *catalog_extra_urlpatterns,
     *circulation_extra_urlpatterns,
     *core_extra_urlpatterns,
-    *kiosk_extra_urlpatterns,
     *patrons_extra_urlpatterns,
 ]
