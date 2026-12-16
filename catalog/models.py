@@ -19,6 +19,8 @@ class BibliographicRecord(models.Model):
     ddc = models.CharField(max_length=32, blank=True)
     summary = models.TextField(blank=True)
     cover_url = models.URLField(blank=True)
+    # Berkas gambar sampul yang diunggah staf (disimpan di folder covers/ media).
+    cover_file = models.ImageField(upload_to="covers/", blank=True)
     # Metadata tambahan bebas dalam format JSON.
     metadata = models.JSONField(default=dict, blank=True)
     # Kolom vektor pencarian full-text; diisi otomatis di save(), tidak bisa diedit langsung.

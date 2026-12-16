@@ -6,6 +6,10 @@
 {% block patron_content %}
 {# Tautan kembali ke halaman hasil pencarian katalog #}
 <p><a href="{% url 'opac_search' %}">Kembali ke katalog</a></p>
+{# Tampilkan gambar sampul hanya jika record memiliki berkas sampul yang diunggah #}
+{% if record.cover_file %}
+<img data-testid="opac-cover-image" src="{% url 'opac_cover' record.pk %}" alt="Sampul {{ record.title }}">
+{% endif %}
 {# Judul utama = judul bibliografi #}
 <h1>{{ record.title }}</h1>
 {# Daftar atribut bibliografi; tiap baris hanya tampil bila datanya tersedia #}

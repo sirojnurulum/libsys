@@ -23,22 +23,37 @@ from core.audit import log_action
 from core.decorators import staff_permission_required
 
 # Import form kiosk.
-from .forms import BookingForm, KioskPolicyForm, SessionStartForm, WorkstationForm
+from .forms import (
+    BookingForm,
+    KioskPolicyForm,
+    SessionStartForm,
+    WaitlistForm,
+    WorkstationForm,
+)
 
 # Import model kiosk untuk query/tampilan.
-from .models import AgentCommand, KioskSession, Workstation, WorkstationBooking
+from .models import (
+    AgentCommand,
+    BookingWaitlist,
+    KioskSession,
+    Workstation,
+    WorkstationBooking,
+)
 
 # Import service kiosk untuk semua operasi domain.
 from .services import (
     KioskError,
     cancel_booking,
+    cancel_waitlist,
     create_booking,
     create_workstation,
     end_session,
     expire_missed_bookings,
+    expire_waitlist_offers,
     extend_session,
     get_active_policy,
     issue_command,
+    join_waitlist,
     reset_workstation_token,
     start_session,
 )
@@ -72,6 +87,10 @@ ERROR_MESSAGES = {
     "workstation_booked": "Workstation sedang dibooking anggota lain pada slot ini.",
     "workstation_booked_soon": "Workstation akan segera dibooking anggota lain.",
     "workstation_in_use": "Workstation sedang digunakan sesi aktif pada slot tersebut.",
+    "slot_available": "Slot workstation masih tersedia, silakan langsung buat booking.",
+    "already_waitlisted": "Anda sudah masuk antrean untuk slot tersebut.",
+    "waitlist_not_found": "Antrean booking tidak ditemukan.",
+    "waitlist_not_cancellable": "Antrean tidak dapat dibatalkan karena statusnya sudah berubah.",
 }
 
 
@@ -85,8 +104,20 @@ def _error_message(code: str) -> str:
 def staff_kiosk_dashboard(request):
     # Tandai booking yang terlewat sebagai EXPIRED sebelum menampilkan data.
     expire_missed_bookings()
+    # Tandai penawaran antrean yang lewat batas waktu sebagai EXPIRED.
+    expire_waitlist_offers()
     # Ambil semua workstation.
     workstations = list(Workstation.objects.all())
+    # Kelompokkan workstation per lokasi untuk bagian peta PC di dashboard.
+    floor_map = []
+    floor_groups = {}
+    for ws in workstations:
+        # Lokasi kosong ditampilkan sebagai "Tanpa lokasi".
+        location = ws.location or "Tanpa lokasi"
+        if location not in floor_groups:
+            floor_groups[location] = {"location": location, "workstations": []}
+            floor_map.append(floor_groups[location])
+        floor_groups[location]["workstations"].append(ws)
     # Peta workstation_id -> sesi ACTIVE (beserta patron-nya).
     active = {
         session.workstation_id: session
@@ -106,6 +137,14 @@ def staff_kiosk_dashboard(request):
         .select_related("workstation", "patron")
         .order_by("start_at")
     )
+    # Daftar antrean booking aktif (menunggu atau sedang ditawarkan slot).
+    waitlist_entries = (
+        BookingWaitlist.objects.filter(
+            status__in=(BookingWaitlist.Status.WAITING, BookingWaitlist.Status.OFFERED)
+        )
+        .select_related("workstation", "patron")
+        .order_by("created_at", "id")
+    )
     # Render template dashboard staff.
     return render(
         request,
@@ -116,6 +155,8 @@ def staff_kiosk_dashboard(request):
             "policy": get_active_policy(),
             "recent_commands": recent_commands,
             "bookings": bookings,
+            "waitlist_entries": waitlist_entries,
+            "floor_map": floor_map,
         },
     )
 
@@ -379,4 +420,78 @@ def staff_kiosk_cancel_booking(request, pk: int):
     # Sukses -> flash sukses.
     else:
         messages.success(request, "Booking berhasil dibatalkan.")
+    return redirect("staff_kiosk_dashboard")
+
+
+# Aksi POST anggota masuk antrean booking untuk slot yang sudah penuh dipesan.
+@login_required
+@require_POST
+def member_waitlist_create(request):
+    # Ambil profil patron milik user yang login.
+    patron = getattr(request.user, "patron", None)
+    # User tanpa profil patron tidak boleh masuk antrean.
+    if patron is None:
+        raise PermissionDenied
+    # Validasi form antrean booking.
+    form = WaitlistForm(request.POST)
+    # Bila invalid -> flash error pertama lalu kembali ke akun anggota.
+    if not form.is_valid():
+        first_errors = next(iter(form.errors.values()))
+        messages.error(request, str(first_errors[0]))
+        return redirect("member_account")
+    # Ambil start_at dan durasi tervalidasi.
+    start_at = form.cleaned_data["start_at"]
+    duration = form.cleaned_data["duration_minutes"]
+    try:
+        # Masuk antrean: end_at = start_at + durasi.
+        join_waitlist(
+            workstation_id=form.cleaned_data["workstation"].pk,
+            patron=patron,
+            start_at=start_at,
+            end_at=start_at + timedelta(minutes=duration),
+            actor=request.user,
+        )
+    # Error domain -> flash error.
+    except KioskError as exc:
+        messages.error(request, _booking_error_message(exc.code))
+    # Sukses -> flash sukses.
+    else:
+        messages.success(request, "Berhasil masuk antrean booking workstation.")
+    return redirect("member_account")
+
+
+# Aksi POST anggota membatalkan entri antrean booking miliknya sendiri.
+@login_required
+@require_POST
+def member_waitlist_cancel(request, pk: int):
+    # Ambil profil patron user.
+    patron = getattr(request.user, "patron", None)
+    # User non-anggota ditolak.
+    if patron is None:
+        raise PermissionDenied
+    try:
+        # Batalkan antrean lewat service (kepemilikan diperiksa di service).
+        cancel_waitlist(waitlist_id=pk, actor=request.user, patron=patron)
+    # Error domain -> flash error.
+    except KioskError as exc:
+        messages.error(request, _booking_error_message(exc.code))
+    # Sukses -> flash sukses.
+    else:
+        messages.success(request, "Antrean booking berhasil dibatalkan.")
+    return redirect("member_account")
+
+
+# Aksi POST staff membatalkan entri antrean booking mana pun.
+@staff_permission_required("kiosk.change_kiosksession")
+@require_POST
+def staff_kiosk_cancel_waitlist(request, pk: int):
+    try:
+        # Batalkan antrean lewat service.
+        cancel_waitlist(waitlist_id=pk, actor=request.user)
+    # Error domain -> flash error.
+    except KioskError as exc:
+        messages.error(request, _booking_error_message(exc.code))
+    # Sukses -> flash sukses.
+    else:
+        messages.success(request, "Antrean booking berhasil dibatalkan.")
     return redirect("staff_kiosk_dashboard")

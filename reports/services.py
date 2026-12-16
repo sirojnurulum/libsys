@@ -1,8 +1,20 @@
+# Import logging untuk mencatat kegagalan per jadwal laporan.
+import logging
+
 # Import dataclass/field untuk struktur hasil laporan (ReportSpec).
 from dataclasses import dataclass, field
 
 # Import date/datetime/time/timedelta untuk parsing dan batas tanggal laporan.
 from datetime import date, datetime, time, timedelta
+
+# Import Path untuk operasi direktori/file ekspor terjadwal.
+from pathlib import Path
+
+# Import settings untuk membaca direktori ekspor dan email pengirim.
+from django.conf import settings
+
+# Import EmailMessage untuk mengirim email laporan terjadwal beserta lampiran biner.
+from django.core.mail import EmailMessage
 
 # Import agregasi Django Count/Q untuk query laporan.
 from django.db.models import Count, Q
@@ -18,6 +30,15 @@ from circulation.models import Fine, Loan
 
 # Import model anggota untuk laporan anggota.
 from patrons.models import Patron
+
+# Import fungsi ekspor XLSX/PDF untuk jadwal laporan otomatis.
+from .exports import export_pdf, export_xlsx
+
+# Import model jadwal laporan (tidak import REPORT_TITLES agar tidak circular).
+from .models import ReportSchedule
+
+# Logger modul untuk kegagalan jadwal laporan.
+logger = logging.getLogger(__name__)
 
 
 # Spesifikasi satu laporan: slug, judul, header kolom, baris, ringkasan, flag filter tanggal.
@@ -40,10 +61,13 @@ class ReportSpec:
 # Daftar laporan yang tersedia: slug -> judul.
 REPORT_TITLES = {
     "koleksi": "Laporan Koleksi",
+    "koleksi_lokasi": "Ringkasan Koleksi per Lokasi",
     "sirkulasi": "Laporan Sirkulasi",
+    "sirkulasi_bulanan": "Rekap Sirkulasi Bulanan",
     "keterlambatan": "Laporan Keterlambatan",
     "denda": "Laporan Denda",
     "anggota": "Laporan Anggota",
+    "anggota_aktif": "Anggota Aktif",
     "populer": "Buku Populer",
 }
 
@@ -275,6 +299,131 @@ def _populer(params) -> ReportSpec:
     )
 
 
+# Laporan ringkasan koleksi per lokasi: total eksemplar, tersedia, dipinjam, dan lainnya.
+def _koleksi_lokasi() -> ReportSpec:
+    # Kelompokkan item per location_code dan hitung jumlah per status utama.
+    groups = (
+        Item.objects.values("location_code")
+        .annotate(
+            total=Count("id"),
+            available=Count("id", filter=Q(status=Item.Status.AVAILABLE)),
+            on_loan=Count("id", filter=Q(status=Item.Status.ON_LOAN)),
+        )
+        .order_by("location_code")
+    )
+    # Susun baris laporan dan akumulasi total eksemplar keseluruhan.
+    rows = []
+    total_all = 0
+    for group in groups:
+        total = group["total"]
+        available = group["available"]
+        on_loan = group["on_loan"]
+        # Status lain = total dikurangi tersedia dan dipinjam (mis. rusak/hilang/transit).
+        other = total - available - on_loan
+        total_all += total
+        # Lokasi kosong diberi label yang mudah dipahami.
+        location = group["location_code"] or "(Tanpa lokasi)"
+        rows.append([location, total, available, on_loan, other])
+    # Kembalikan spesifikasi laporan koleksi per lokasi.
+    return ReportSpec(
+        "koleksi_lokasi",
+        "Ringkasan Koleksi per Lokasi",
+        ["Lokasi", "Total Eksemplar", "Tersedia", "Dipinjam", "Lainnya"],
+        rows,
+        summary=[f"Total lokasi: {len(rows)}", f"Total eksemplar: {total_all}"],
+    )
+
+
+# Laporan rekap sirkulasi bulanan: jumlah pinjam, kembali, dan terlambat per bulan (YYYY-MM).
+def _sirkulasi_bulanan(params) -> ReportSpec:
+    # Parse parameter start/end dan batas datetime lokal (konsisten dengan laporan sirkulasi).
+    start = _parse_date(params.get("start"))
+    end = _parse_date(params.get("end"))
+    start_dt, end_dt = _local_bounds(start, end)
+    # Query seluruh pinjaman lalu filter tanggal pinjam bila ada.
+    loans = Loan.objects.all()
+    if start_dt:
+        loans = loans.filter(checked_out_at__gte=start_dt)
+    if end_dt:
+        loans = loans.filter(checked_out_at__lt=end_dt)
+    # Tanggal lokal hari ini untuk menentukan pinjaman terbuka yang sudah terlambat.
+    today = timezone.localdate()
+    # Akumulasi per bulan: dict bulan -> {borrowed, returned, late}.
+    months: dict[str, dict[str, int]] = {}
+
+    # Ambil (atau buat) bucket bulan tertentu.
+    def bucket(month: str) -> dict[str, int]:
+        return months.setdefault(month, {"borrowed": 0, "returned": 0, "late": 0})
+
+    # Iterasi pinjaman untuk mengisi bucket pinjam, kembali, dan terlambat.
+    for loan in loans:
+        # Bulan pinjam berdasarkan checked_out_at waktu lokal.
+        borrow_month = timezone.localtime(loan.checked_out_at).strftime("%Y-%m")
+        bucket(borrow_month)["borrowed"] += 1
+        # Kembali dihitung pada bulan returned_at; keterlambatan melekat ke bulan pinjam.
+        if loan.returned_at:
+            returned_local = timezone.localtime(loan.returned_at)
+            bucket(returned_local.strftime("%Y-%m"))["returned"] += 1
+            late = returned_local.date() > loan.due_at
+        else:
+            # Pinjaman terbuka terlambat bila due_at sudah lewat hari ini.
+            late = loan.due_at < today
+        if late:
+            bucket(borrow_month)["late"] += 1
+    # Susun baris terurut bulan menaik.
+    rows = [
+        [month, months[month]["borrowed"], months[month]["returned"], months[month]["late"]]
+        for month in sorted(months)
+    ]
+    # Kembalikan spesifikasi laporan (mendukung filter tanggal).
+    return ReportSpec(
+        "sirkulasi_bulanan",
+        "Rekap Sirkulasi Bulanan",
+        ["Bulan", "Jumlah Pinjam", "Jumlah Kembali", "Terlambat"],
+        rows,
+        summary=[f"Total bulan: {len(rows)}"],
+        date_filter=True,
+    )
+
+
+# Laporan anggota aktif: anggota berstatus aktif yang masih punya pinjaman terbuka.
+def _anggota_aktif() -> ReportSpec:
+    # Tanggal lokal hari ini untuk menghitung pinjaman terlambat.
+    today = timezone.localdate()
+    # Filter anggota aktif, annotate jumlah pinjaman terbuka & terlambat, hanya yang > 0.
+    patrons = (
+        Patron.objects.filter(is_active=True)
+        .annotate(
+            open_loans=Count("loans", filter=Q(loans__returned_at__isnull=True)),
+            overdue_loans=Count(
+                "loans",
+                filter=Q(loans__returned_at__isnull=True, loans__due_at__lt=today),
+            ),
+        )
+        .filter(open_loans__gt=0)
+        .order_by("member_no")
+    )
+    # Susun baris laporan per anggota.
+    rows = [
+        [
+            patron.member_no,
+            patron.full_name,
+            patron.get_category_display(),
+            patron.open_loans,
+            patron.overdue_loans,
+        ]
+        for patron in patrons
+    ]
+    # Kembalikan spesifikasi laporan anggota aktif.
+    return ReportSpec(
+        "anggota_aktif",
+        "Anggota Aktif",
+        ["Nomor Anggota", "Nama", "Kategori", "Pinjaman Aktif", "Terlambat"],
+        rows,
+        summary=[f"Anggota aktif dengan pinjaman: {len(rows)}"],
+    )
+
+
 # Router laporan: validasi slug lalu delegasi ke fungsi pembuat laporan yang sesuai.
 def get_report(slug: str, params) -> ReportSpec:
     # Slug tidak dikenal -> KeyError (dipetakan ke 404 di view).
@@ -283,13 +432,111 @@ def get_report(slug: str, params) -> ReportSpec:
     # Pilih generator laporan berdasarkan slug.
     if slug == "koleksi":
         return _koleksi()
+    if slug == "koleksi_lokasi":
+        return _koleksi_lokasi()
     if slug == "sirkulasi":
         return _sirkulasi(params)
+    if slug == "sirkulasi_bulanan":
+        return _sirkulasi_bulanan(params)
     if slug == "keterlambatan":
         return _keterlambatan()
     if slug == "denda":
         return _denda()
     if slug == "anggota":
         return _anggota()
+    if slug == "anggota_aktif":
+        return _anggota_aktif()
     # Sisa slug yang valid adalah "populer".
     return _populer(params)
+
+
+# Cek apakah jadwal laporan sudah jatuh tempo pada waktu acuan `now`.
+def _is_schedule_due(schedule: ReportSchedule, now: datetime) -> bool:
+    # Belum pernah berjalan -> selalu jatuh tempo.
+    if schedule.last_run_at is None:
+        return True
+    # Konversi waktu acuan dan waktu terakhir ke zona waktu lokal.
+    local_now = timezone.localtime(now)
+    last_local = timezone.localtime(schedule.last_run_at)
+    # Harian: jalan lagi bila tanggal lokal sudah berganti.
+    if schedule.frequency == ReportSchedule.Frequency.DAILY:
+        return last_local.date() < local_now.date()
+    # Mingguan: jalan lagi setelah >= 7 hari sejak eksekusi terakhir.
+    if schedule.frequency == ReportSchedule.Frequency.WEEKLY:
+        return (now - schedule.last_run_at) >= timedelta(days=7)
+    # Bulanan: jalan lagi bila bulan/tahun lokal sudah berbeda.
+    if schedule.frequency == ReportSchedule.Frequency.MONTHLY:
+        return (last_local.year, last_local.month) != (local_now.year, local_now.month)
+    # Frekuensi tak dikenal -> tidak dianggap jatuh tempo.
+    return False
+
+
+# Tentukan folder penyimpanan file ekspor (override setting atau BASE_DIR/exports).
+def _export_dir() -> Path:
+    configured = getattr(settings, "REPORT_EXPORT_DIR", None)
+    if configured:
+        return Path(configured)
+    return Path(settings.BASE_DIR) / "exports"
+
+
+# Jalankan semua jadwal laporan aktif yang jatuh tempo; error per jadwal tidak menghentikan batch.
+def run_scheduled_exports(now: datetime | None = None) -> dict:
+    # Gunakan waktu sekarang bila waktu acuan tidak diberikan.
+    now = now or timezone.now()
+    # Statistik hasil eksekusi batch.
+    stats = {"generated": 0, "emailed": 0, "skipped": 0, "failed": 0}
+    # Pastikan folder tujuan ada (dibuat otomatis bila belum ada).
+    export_dir = _export_dir()
+    export_dir.mkdir(parents=True, exist_ok=True)
+    # Iterasi jadwal aktif yang terurut.
+    for schedule in ReportSchedule.objects.filter(is_active=True).order_by("name", "id"):
+        # Lewati jadwal yang belum jatuh tempo.
+        if not _is_schedule_due(schedule, now):
+            stats["skipped"] += 1
+            continue
+        try:
+            # Bangun laporan tanpa filter tanggal.
+            spec = get_report(schedule.report_slug, {})
+            # Pilih format ekspor sesuai jadwal.
+            if schedule.export_format == ReportSchedule.ExportFormat.PDF:
+                content = export_pdf(spec).getvalue()
+                extension = "pdf"
+                content_type = "application/pdf"
+            else:
+                content = export_xlsx(spec).getvalue()
+                extension = "xlsx"
+                content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            # Nama file unik memuat slug, id jadwal, dan timestamp lokal.
+            filename = (
+                f"laporan-{schedule.report_slug}-{schedule.pk}-"
+                f"{timezone.localtime(now):%Y%m%d-%H%M%S}.{extension}"
+            )
+            # Tulis file ekspor ke folder tujuan.
+            (export_dir / filename).write_bytes(content)
+            stats["generated"] += 1
+            # Kirim email hanya bila ada penerima.
+            recipients = schedule.email_list
+            if recipients:
+                # EmailMessage dipakai karena send_mail tidak mendukung lampiran biner.
+                email_message = EmailMessage(
+                    subject=f"[LibSys] Laporan terjadwal: {schedule.name}",
+                    body=(
+                        f"Terlampir laporan {spec.title} yang dijadwalkan "
+                        f"secara {schedule.get_frequency_display().lower()}."
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    to=recipients,
+                )
+                # Lampirkan file hasil ekspor sesuai format & content-type.
+                email_message.attach(filename, content, content_type)
+                # Kirim email ke semua penerima.
+                email_message.send()
+                stats["emailed"] += 1
+            # Tandai waktu eksekusi terakhir setelah sukses.
+            schedule.last_run_at = now
+            schedule.save(update_fields=["last_run_at", "updated_at"])
+        except Exception:
+            # Catat kegagalan jadwal ini dan lanjut ke jadwal berikutnya.
+            logger.exception("Gagal menjalankan jadwal laporan %s", schedule.pk)
+            stats["failed"] += 1
+    return stats

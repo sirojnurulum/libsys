@@ -1,0 +1,94 @@
+{% extends "staff/base.html" %}
+{# Halaman detail langganan terbitan: ringkasan, daftar terbitan, form tambah, dan aksi terbitan. #}
+{% block staff_title %}Langganan {{ subscription.bib.title }} — LibSys{% endblock %}
+{# Judul tab browser memuat judul bibliografi langganan. #}
+{% block staff_content %}
+{# Isi utama halaman detail langganan terbitan. #}
+<h1>{{ subscription.bib.title }}</h1>
+{# Judul halaman. #}
+<dl>
+  {# Ringkasan data langganan terbitan. #}
+  <dt>Vendor</dt><dd>{{ subscription.vendor_name|default:"—" }}</dd>
+  {# Nama vendor penyedia terbitan. #}
+  <dt>ISSN</dt><dd>{{ subscription.issn|default:"—" }}</dd>
+  {# ISSN terbitan bila diisi. #}
+  <dt>Frekuensi</dt><dd data-testid="serial-subscription-frequency">{{ subscription.get_frequency_display }}</dd>
+  {# Frekuensi terbit dalam Bahasa Indonesia. #}
+  <dt>Tanggal mulai</dt><dd>{{ subscription.start_date }}</dd>
+  {# Tanggal mulai berlangganan. #}
+  <dt>Tanggal akhir</dt><dd>{% if subscription.end_date %}{{ subscription.end_date }}{% else %}—{% endif %}</dd>
+  {# Tanggal akhir langganan (opsional). #}
+  <dt>Batas klaim</dt><dd>{{ subscription.claim_after_days }} hari</dd>
+  {# Jumlah hari setelah tanggal perkiraan sebelum terbitan dianggap terlambat. #}
+  <dt>Status</dt><dd>{% if subscription.is_active %}Aktif{% else %}Nonaktif{% endif %}</dd>
+  {# Status aktif/nonaktif langganan. #}
+  <dt>Catatan</dt><dd>{{ subscription.notes|default:"—" }}</dd>
+  {# Catatan tambahan langganan. #}
+</dl>
+
+<p><a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">Ubah Langganan</a></p>
+{# Tautan menuju form ubah langganan ini. #}
+
+<h2>Terbitan</h2>
+{# Judul bagian daftar terbitan langganan. #}
+<table>
+  {# Tabel daftar terbitan beserta status dan aksi siklus hidupnya. #}
+  <thead>
+    <tr><th>Volume</th><th>Nomor</th><th>Perkiraan</th><th>Diterima</th><th>Status</th><th>Aksi</th></tr>
+    {# Header kolom terbitan. #}
+  </thead>
+  <tbody>
+    {% for issue in issues %}
+    {# Loop setiap terbitan dari langganan ini. #}
+    <tr data-testid="serial-issue-row">
+      <td>{{ issue.volume|default:"—" }}</td>
+      {# Volume terbitan bila diisi. #}
+      <td>{{ issue.issue_number|default:"—" }}</td>
+      {# Nomor terbitan bila diisi. #}
+      <td>{{ issue.expected_date }}</td>
+      {# Tanggal perkiraan terbit. #}
+      <td>{% if issue.received_date %}{{ issue.received_date }}{% else %}—{% endif %}</td>
+      {# Tanggal terbitan benar-benar diterima. #}
+      <td data-testid="serial-issue-status">{{ issue.get_status_display }}</td>
+      {# Status terbitan dalam Bahasa Indonesia. #}
+      <td>
+        {% if issue.status == "expected" or issue.status == "claimed" %}
+        {# Tombol terima & lewati hanya untuk terbitan expected/claimed. #}
+        <form method="post" action="{% url 'staff_serial_issue_receive' issue.pk %}" style="display:inline">
+          {# Form POST untuk menandai terbitan sudah diterima. #}
+          {% csrf_token %}
+          <button type="submit" data-testid="serial-issue-receive-button" aria-label="Terima terbitan {{ issue.volume }} {{ issue.issue_number }}">Terima</button>
+          {# Tombol terima terbitan. #}
+        </form>
+        <form method="post" action="{% url 'staff_serial_issue_skip' issue.pk %}" style="display:inline">
+          {# Form POST untuk melewati terbitan. #}
+          {% csrf_token %}
+          <button type="submit" data-testid="serial-issue-skip-button" aria-label="Lewati terbitan {{ issue.volume }} {{ issue.issue_number }}">Lewati</button>
+          {# Tombol lewati terbitan. #}
+        </form>
+        {% else %}
+        —
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Belum ada terbitan.</td></tr>
+    {# Baris fallback saat langganan belum punya terbitan. #}
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Tambah Terbitan</h2>
+{# Judul bagian form tambah terbitan. #}
+<form method="post" action="{% url 'staff_serial_issue_add' subscription.pk %}">
+  {# Form POST ke endpoint tambah terbitan langganan. #}
+  {% csrf_token %}
+  {{ issue_form.as_p }}
+  {# Render otomatis field form terbitan (volume, nomor, tanggal perkiraan, catatan). #}
+  <button type="submit" data-testid="serial-issue-add-button">Tambah Terbitan</button>
+  {# Tombol submit tambah terbitan. #}
+</form>
+
+<p><a href="{{ back_url }}">Kembali ke Daftar Langganan</a></p>
+{# Tautan kembali ke daftar langganan terbitan. #}
+{% endblock %}

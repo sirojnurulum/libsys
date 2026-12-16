@@ -1,0 +1,5 @@
+{# Navigasi tambahan modul serials (langganan terbitan berkala); tautan tampil sesuai permission. #}
+{% if perms.serials.view_serialsubscription %}
+{# Menu Langganan Terbitan: hanya untuk staf yang boleh melihat data langganan terbitan. #}
+<a href="{% url 'staff_serial_list' %}" data-testid="serial-nav-subscriptions">Langganan Terbitan</a>
+{% endif %}

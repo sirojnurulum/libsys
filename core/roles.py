@@ -33,6 +33,8 @@ def _permissions_for(role: str) -> list[Permission]:
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
                 # Semua permission kiosk yang berawalan "view_" (hanya baca).
                 | models.Q(content_type__app_label="kiosk", codename__startswith="view_")
+                # Semua permission di app acquisitions (vendor & pesanan pembelian).
+                | models.Q(content_type__app_label__in=["acquisitions", "serials", "reserves", "ill"])
             )
         )
     # Petugas Sirkulasi: akses penuh circulation, sebagian patrons & catalog, view auditlog.

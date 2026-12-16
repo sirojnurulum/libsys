@@ -1,0 +1,26 @@
+# Unit systemd untuk agen kiosk LibSys di PC pengunjung (Linux).
+# Token dan kode workstation disimpan di EnvironmentFile, bukan ditulis di unit.
+[Unit]
+Description=LibSys kiosk agent — heartbeat dan eksekusi perintah workstation
+Documentation=https://github.com/libsys
+# Tunggu jaringan siap sebelum heartbeat pertama.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Proses long-running tunggal; systemd akan menjalankan ulang bila berhenti.
+Type=simple
+# Direktori proyek/agen di PC kiosk (sesuaikan bila berbeda).
+WorkingDirectory=/opt/libsys
+# File environment berisi LIBSYS_KIOSK_SERVER, LIBSYS_KIOSK_TOKEN, LIBSYS_KIOSK_CODE,
+# dan LIBSYS_KIOSK_STATE_FILE. Batasi izin file: chmod 600, milik root.
+EnvironmentFile=/etc/libsys/kiosk-agent.env
+# Jalankan agen dengan argumen dari environment file; state file mencegah eksekusi ulang perintah.
+ExecStart=/usr/bin/python3 -m kiosk_agent.agent --server ${LIBSYS_KIOSK_SERVER} --token ${LIBSYS_KIOSK_TOKEN} --code ${LIBSYS_KIOSK_CODE} --state-file ${LIBSYS_KIOSK_STATE_FILE}
+# Selalu restart otomatis bila proses keluar/error.
+Restart=always
+# Jeda sebelum restart berikutnya (detik).
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

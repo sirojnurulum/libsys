@@ -1,0 +1,38 @@
+{% extends "patrons/base.html" %}
+{# Halaman publik daftar course reserve: mata kuliah aktif beserta eksemplar cadangan aktif. #}
+{% block title %}Cadangan Mata Kuliah — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block patron_content %}
+{# Isi halaman publik course reserve. #}
+<h1>Cadangan Mata Kuliah</h1>
+{# Judul halaman. #}
+<p>Daftar eksemplar fisik yang dicadangkan untuk mata kuliah aktif.</p>
+{# Keterangan singkat isi halaman. #}
+{% for course in entries %}
+{# Loop setiap mata kuliah aktif yang memiliki minimal satu eksemplar cadangan aktif. #}
+<section data-testid="reserve-public-course">
+  <h2>{{ course.name }} ({{ course.code }})</h2>
+  {# Nama dan kode mata kuliah. #}
+  <p>
+    {% if course.instructor %}Dosen: {{ course.instructor }}{% endif %}
+    {% if course.department %} — {{ course.department }}{% endif %}
+    {% if course.semester %} — {{ course.semester }}{% endif %}
+  </p>
+  {# Informasi dosen, program studi, dan semester bila tersedia. #}
+  <ul>
+    {% for reserve in course.active_reserve_list %}
+    {# Loop eksemplar cadangan aktif milik mata kuliah ini. #}
+    <li data-testid="reserve-public-item">
+      {{ reserve.item.bib.title }} — {{ reserve.item.barcode }} —
+      <span data-testid="reserve-public-availability">{{ reserve.item.get_status_display }}</span>
+      — Lama pinjam {{ reserve.loan_days }} hari
+      {# Judul, barcode, status ketersediaan, dan lama pinjam eksemplar. #}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p data-testid="reserve-public-empty">Belum ada mata kuliah dengan cadangan aktif.</p>
+{# Pesan bila belum ada course reserve aktif. #}
+{% endfor %}
+{% endblock %}

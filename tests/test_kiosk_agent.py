@@ -309,3 +309,49 @@ def test_unlock_command_resets_local_lock_state_and_is_honest():
     assert agent.idle_locked_session_id is None
     assert runner.calls == []
     assert "manual" in responses[-1]["result"].lower()
+
+
+def test_agent_tracks_browsing_mode_from_heartbeat_policy():
+    payload = {
+        "ok": True,
+        "workstation": {"code": "PC-01"},
+        "session": None,
+        "commands": [],
+        "policy": {"idle_timeout_minutes": 15, "browsing_mode": "restricted"},
+    }
+
+    def transport(method, path, body, headers):
+        return 200, payload
+
+    agent = KioskAgent(
+        "http://server.local", "tok", "PC-01", transport=transport,
+        runner=FakeRunner(), clock=Clock(1000.0), system_name="Linux",
+    )
+    assert agent.browsing_mode == "general"
+    agent.tick()
+    assert agent.browsing_mode == "restricted"
+    # Heartbeat tanpa field browsing_mode -> kembali ke default "general".
+    payload["policy"] = {"idle_timeout_minutes": 15}
+    agent.tick()
+    assert agent.browsing_mode == "general"
+
+
+def test_kiosk_agent_systemd_unit_and_readme_document_install():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    unit_path = root / "deploy" / "libsys-kiosk-agent.service"
+    assert unit_path.exists()
+    unit = unit_path.read_text()
+    assert "Type=simple" in unit
+    assert "WorkingDirectory=/opt/libsys" in unit
+    assert "EnvironmentFile=" in unit
+    assert "Restart=always" in unit
+    exec_line = next(line for line in unit.splitlines() if line.startswith("ExecStart="))
+    for flag in ("--server", "--token", "--code", "--state-file"):
+        assert flag in exec_line
+
+    readme = (root / "kiosk_agent" / "README.md").read_text()
+    assert "libsys-kiosk-agent.service" in readme
+    assert "systemctl enable" in readme
+    assert "--state-file" in readme or "state-file" in readme

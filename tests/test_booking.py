@@ -587,3 +587,69 @@ def test_booking_check_constraint_rejects_non_positive_interval():
                 start_at=start,
                 end_at=start,
             )
+
+
+@pytest.mark.django_db
+def test_extend_session_enforces_daily_quota():
+    from kiosk.services import extend_session, get_active_policy
+
+    staff = make_staff("petugas-quota")
+    ws = make_workstation("PC-Q1")
+    patron = make_patron("M040")
+    policy = get_active_policy()
+    policy.max_daily_minutes_per_patron = 30
+    policy.save()
+    now = timezone.make_aware(datetime(2026, 12, 16, 9, 0))
+    session = start_session(
+        workstation_id=ws.pk, member_no=patron.member_no, duration_minutes=20,
+        actor=staff, now=now,
+    )
+
+    # 15 menit sudah terpakai + 20 menit tambahan = 35 > kuota 30 menit.
+    with pytest.raises(KioskError) as exc:
+        extend_session(
+            session_id=session.pk, minutes=20, actor=staff,
+            now=now + timedelta(minutes=15),
+        )
+    assert exc.value.code == "daily_quota_exceeded"
+
+    # 15 menit terpakai + 15 menit tambahan = 30, tepat di batas -> boleh.
+    extended = extend_session(
+        session_id=session.pk, minutes=15, actor=staff, now=now + timedelta(minutes=15)
+    )
+    assert extended.extended_minutes == 15
+
+
+@pytest.mark.django_db
+def test_extend_session_guest_and_unlimited_policy_skip_quota():
+    from kiosk.services import extend_session, get_active_policy
+
+    staff = make_staff("petugas-quota2")
+    ws = make_workstation("PC-Q2")
+    policy = get_active_policy()
+    policy.max_daily_minutes_per_patron = 10
+    policy.allow_guest = True
+    policy.save()
+    now = timezone.make_aware(datetime(2026, 12, 16, 9, 0))
+    session = start_session(
+        workstation_id=ws.pk, guest_name="Tamu", duration_minutes=20, actor=staff, now=now
+    )
+    extended = extend_session(
+        session_id=session.pk, minutes=30, actor=staff, now=now + timedelta(minutes=5)
+    )
+    assert extended.extended_minutes == 30
+
+    # Kuota 0 berarti tanpa batas untuk sesi anggota.
+    policy.max_daily_minutes_per_patron = 0
+    policy.save()
+    patron = make_patron("M041")
+    later = now + timedelta(minutes=60)
+    session2 = start_session(
+        workstation_id=ws.pk, member_no=patron.member_no, duration_minutes=30,
+        actor=staff, now=later,
+    )
+    extended2 = extend_session(
+        session_id=session2.pk, minutes=60, actor=staff,
+        now=later + timedelta(minutes=5),
+    )
+    assert extended2.extended_minutes == 60

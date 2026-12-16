@@ -204,6 +204,8 @@ class KioskAgent:
         self.last_local_action = ""
         # Timeout idle (menit) dari policy server; 0 = nonaktif.
         self.idle_timeout_minutes = 0
+        # Mode browsing dari policy server (hanya informasi; belum ditegakkan di OS).
+        self.browsing_mode = "general"
         # session_id yang sudah dikunci karena idle (sekali per sesi).
         self.idle_locked_session_id = None
         # Error fatal (mis. kode workstation tidak cocok) -> hentikan loop.
@@ -488,6 +490,12 @@ class KioskAgent:
                 idle_value = 0
             # Simpan timeout idle (minimal 0).
             self.idle_timeout_minutes = max(0, idle_value)
+            # Simpan mode browsing dari policy; default "general" bila kosong/tidak valid.
+            browsing = policy.get("browsing_mode")
+            if isinstance(browsing, str) and browsing.strip():
+                self.browsing_mode = browsing.strip()[:20]
+            else:
+                self.browsing_mode = "general"
         # Ambil daftar perintah hasil klaim heartbeat.
         commands = data.get("commands") or []
         # Pastikan berupa list; selain itu kosong.

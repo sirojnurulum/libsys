@@ -1,0 +1,13 @@
+# Timer systemd: menjalankan ekspor laporan terjadwal LibSys sekali sehari.
+[Unit]
+Description=Jadwal ekspor laporan terjadwal LibSys
+
+[Timer]
+# Jalankan sekali sehari pada pagi hari waktu lokal server.
+OnCalendar=*-*-* 06:00:00
+# Tetap jalankan sekali setelah boot bila ada jadwal yang terlewat.
+Persistent=true
+Unit=libsys-reports.service
+
+[Install]
+WantedBy=timers.target

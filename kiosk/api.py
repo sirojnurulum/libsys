@@ -137,6 +137,7 @@ def heartbeat(request):
                 "default_session_minutes": policy.default_session_minutes,
                 "idle_timeout_minutes": policy.idle_timeout_minutes,
                 "allow_guest": policy.allow_guest,
+                "browsing_mode": policy.browsing_mode,
             },
             "server_time": now.isoformat(),
         }

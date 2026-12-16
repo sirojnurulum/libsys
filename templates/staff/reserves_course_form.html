@@ -1,0 +1,23 @@
+{% extends "staff/base.html" %}
+{# Halaman form tambah/ubah mata kuliah (course reserve). #}
+{% block staff_title %}{{ heading }} — LibSys{% endblock %}
+{# Judul tab browser mengikuti heading dari view. #}
+{% block staff_content %}
+{# Isi utama form mata kuliah. #}
+<h1>{{ heading }}</h1>
+{# Judul halaman (Tambah Mata Kuliah / Ubah Mata Kuliah). #}
+<form method="post">
+  {# Form POST ke URL halaman ini; CSRF token wajib Django. #}
+  {% csrf_token %}
+  {{ form.as_p }}
+  {# Render otomatis field form mata kuliah lengkap dengan label & pesan error. #}
+  <button type="submit" data-testid="reserve-course-submit-button">Simpan</button>
+  {# Tombol submit untuk menyimpan data mata kuliah. #}
+  {% if course %}
+  <a href="{% url 'staff_course_detail' course.pk %}" data-testid="reserve-course-cancel-link">Batal</a>
+  {% else %}
+  <a href="{% url 'staff_course_list' %}" data-testid="reserve-course-cancel-link">Batal</a>
+  {% endif %}
+  {# Tautan kembali ke halaman detail/daftar tanpa menyimpan perubahan. #}
+</form>
+{% endblock %}

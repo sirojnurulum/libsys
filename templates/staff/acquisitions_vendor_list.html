@@ -1,0 +1,44 @@
+{% extends "staff/base.html" %}
+{# Halaman daftar vendor pengadaan koleksi. #}
+{% block staff_title %}Vendor Pengadaan — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman daftar vendor. #}
+<h1>Vendor Pengadaan</h1>
+{# Judul halaman. #}
+<p>
+  <a href="{% url 'staff_vendor_create' %}" data-testid="acquisition-vendor-add-link">Tambah Vendor</a>
+  {# Tautan menuju form tambah vendor baru. #}
+</p>
+<table>
+  {# Tabel daftar seluruh vendor, urut nama. #}
+  <thead>
+    <tr><th>Nama</th><th>Narahubung</th><th>Email</th><th>Telepon</th><th>Status</th><th>Aksi</th></tr>
+    {# Header kolom ringkasan data vendor. #}
+  </thead>
+  <tbody>
+    {% for vendor in vendors %}
+    {# Loop setiap vendor dari view. #}
+    <tr data-testid="acquisition-vendor-row">
+      <td>{{ vendor.name }}</td>
+      {# Nama vendor. #}
+      <td>{{ vendor.contact_person }}</td>
+      {# Narahubung vendor. #}
+      <td>{{ vendor.email }}</td>
+      {# Email vendor. #}
+      <td>{{ vendor.phone }}</td>
+      {# Telepon vendor. #}
+      <td>{% if vendor.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      {# Status aktif/nonaktif vendor. #}
+      <td>
+        <a href="{% url 'staff_vendor_edit' vendor.pk %}" data-testid="acquisition-vendor-edit-link">Ubah</a>
+        {# Tautan menuju form ubah vendor ini. #}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Belum ada vendor.</td></tr>
+    {# Baris fallback saat daftar vendor masih kosong. #}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

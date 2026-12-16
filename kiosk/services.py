@@ -17,7 +17,14 @@ from django.utils import timezone
 from core.audit import log_action
 
 # Import model kiosk yang dikelola service ini.
-from .models import AgentCommand, KioskPolicy, KioskSession, Workstation, WorkstationBooking
+from .models import (
+    AgentCommand,
+    BookingWaitlist,
+    KioskPolicy,
+    KioskSession,
+    Workstation,
+    WorkstationBooking,
+)
 
 # TTL perintah PENDING (detik) sebelum ditandai FAILED jika belum diambil agen.
 COMMAND_TTL_SECONDS = 300
@@ -25,6 +32,8 @@ COMMAND_TTL_SECONDS = 300
 MIN_BOOKING_MINUTES = 15
 # Durasi maksimum satu booking (menit).
 MAX_BOOKING_MINUTES = 240
+# Lama penawaran slot ke anggota terdepan di antrean booking (menit).
+WAITLIST_OFFER_MINUTES = 30
 
 
 # Exception domain kiosk yang membawa kode error (dipetakan ke pesan di view/API).
@@ -39,6 +48,29 @@ class KioskError(Exception):
 # Helper hash token agen dengan SHA-256 hex (64 karakter).
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# Hitung total detik pemakaian sesi patron pada hari lokal `today`.
+def _used_seconds_today(patron, current, today) -> float:
+    # Batas awal hari lokal dan awal hari berikutnya.
+    day_start = timezone.make_aware(
+        datetime.combine(today, time.min),
+        timezone.get_current_timezone(),
+    )
+    day_end = day_start + timedelta(days=1)
+    # Akumulasi detik pemakaian sesi patron hari ini.
+    used_seconds = 0.0
+    sessions = KioskSession.objects.filter(
+        patron=patron, started_at__gte=day_start, started_at__lt=day_end
+    )
+    for item in sessions:
+        # Akhir efektif sesi: ended_at (atau sekarang) dan dibatasi ends_at.
+        end_at = item.ended_at or current
+        end_at = min(end_at, item.ends_at)
+        # Hanya hitung durasi positif.
+        if end_at > item.started_at:
+            used_seconds += (end_at - item.started_at).total_seconds()
+    return used_seconds
 
 
 # Ambil kebijakan aktif "default"; buat otomatis bila belum ada.
@@ -351,24 +383,8 @@ def start_session(
                 raise KioskError("patron_restricted")
             # Cek kuota harian bila policy menetapkan batas > 0.
             if policy.max_daily_minutes_per_patron > 0:
-                # Batas awal hari lokal dan awal hari berikutnya.
-                day_start = timezone.make_aware(
-                    datetime.combine(today, time.min),
-                    timezone.get_current_timezone(),
-                )
-                day_end = day_start + timedelta(days=1)
-                # Akumulasi detik pemakaian sesi patron hari ini.
-                used_seconds = 0.0
-                sessions = KioskSession.objects.filter(
-                    patron=patron, started_at__gte=day_start, started_at__lt=day_end
-                )
-                for item in sessions:
-                    # Akhir efektif sesi: ended_at (atau sekarang) dan dibatasi ends_at.
-                    end_at = item.ended_at or current
-                    end_at = min(end_at, item.ends_at)
-                    # Hanya hitung durasi positif.
-                    if end_at > item.started_at:
-                        used_seconds += (end_at - item.started_at).total_seconds()
+                # Hitung pemakaian sesi patron hari ini dengan helper bersama.
+                used_seconds = _used_seconds_today(patron, current, today)
                 # Tolak bila pemakaian + durasi baru melebihi kuota harian.
                 if used_seconds + duration * 60 > policy.max_daily_minutes_per_patron * 60:
                     raise KioskError("daily_quota_exceeded")
@@ -520,6 +536,15 @@ def extend_session(*, session_id: int, minutes: int, actor, now=None) -> KioskSe
         # Sesi yang sudah melewati ends_at tidak bisa diperpanjang.
         if current >= session.ends_at:
             raise KioskError("session_expired")
+        # Cek ulang kuota harian anggota bila policy menetapkan batas > 0.
+        if session.patron_id is not None:
+            policy = get_active_policy()
+            if policy.max_daily_minutes_per_patron > 0:
+                today = timezone.localdate(current)
+                # Pemakaian hari ini + menit tambahan tidak boleh melebihi kuota.
+                used_seconds = _used_seconds_today(session.patron, current, today)
+                if used_seconds + extra * 60 > policy.max_daily_minutes_per_patron * 60:
+                    raise KioskError("daily_quota_exceeded")
         # Tolak perpanjangan yang melewati booking aktif berikutnya.
         new_ends_at = session.ends_at + timedelta(minutes=extra)
         if WorkstationBooking.objects.filter(
@@ -668,6 +693,8 @@ def cancel_booking(*, booking_id: int, actor, now=None) -> WorkstationBooking:
         booking.save(update_fields=["status", "cancelled_at", "updated_at"])
         # Catat audit pembatalan booking.
         log_action(actor=actor, action="booking.cancel", entity=booking)
+        # Tawarkan slot yang dilepas ke antrean booking paling awal (best-effort).
+        _safe_offer_waitlist(booking=booking, actor=actor, now=current)
     return booking
 
 
@@ -689,5 +716,207 @@ def expire_missed_bookings(*, now=None) -> int:
             booking.status = WorkstationBooking.Status.EXPIRED
             booking.save(update_fields=["status", "updated_at"])
             log_action(actor=None, action="booking.expire", entity=booking)
+            # Tawarkan slot yang kedaluwarsa ke antrean booking paling awal (best-effort).
+            _safe_offer_waitlist(booking=booking, actor=None, now=current)
     # Kembalikan jumlah booking yang kedaluwarsa.
     return len(bookings)
+
+
+# ===== Antrean booking (waitlist) =====
+
+
+# Panggil penawaran slot ke antrean secara aman (error tidak menggagalkan pembatalan booking).
+def _safe_offer_waitlist(*, booking, actor=None, now=None):
+    try:
+        offer_waitlist_for_slot(
+            workstation_id=booking.workstation_id,
+            start_at=booking.start_at,
+            end_at=booking.end_at,
+            actor=actor,
+            now=now,
+        )
+    except Exception:  # noqa: BLE001 - penawaran antrean bersifat best-effort
+        # Abaikan error: pembatalan/kedaluwarsa booking tetap dianggap sukses.
+        return
+
+
+# Anggota masuk antrean booking untuk slot yang sudah penuh dipesan anggota lain.
+def join_waitlist(
+    *,
+    workstation_id: int,
+    patron,
+    start_at,
+    end_at,
+    actor,
+    now=None,
+) -> BookingWaitlist:
+    # Validasi semua waktu aware.
+    _validate_aware(now, "now")
+    _validate_aware(start_at, "start_at")
+    _validate_aware(end_at, "end_at")
+    # Waktu acuan (default sekarang).
+    current = now or timezone.now()
+    # Antrean tidak boleh mulai di masa lalu.
+    if start_at < current:
+        raise KioskError("booking_past")
+    # Durasi slot harus 15..240 menit.
+    duration = end_at - start_at
+    if (
+        duration < timedelta(minutes=MIN_BOOKING_MINUTES)
+        or duration > timedelta(minutes=MAX_BOOKING_MINUTES)
+    ):
+        raise KioskError("invalid_booking_duration")
+    # Tanggal lokal untuk cek masa berlaku/restriction.
+    today = timezone.localdate(current)
+    # Import lokal model Patron.
+    from patrons.models import Patron
+
+    # Transaksi atomik dengan lock workstation & patron.
+    with transaction.atomic():
+        workstation = Workstation.objects.select_for_update().filter(pk=workstation_id).first()
+        # Validasi workstation ada dan aktif.
+        if workstation is None:
+            raise KioskError("workstation_not_found")
+        if not workstation.is_active:
+            raise KioskError("workstation_inactive")
+        # Kunci baris patron dan validasi kelayakannya.
+        locked_patron = Patron.objects.select_for_update().filter(pk=patron.pk).first()
+        if locked_patron is None:
+            raise KioskError("patron_not_found")
+        if not locked_patron.is_active:
+            raise KioskError("patron_inactive")
+        if locked_patron.membership_expires_at < today:
+            raise KioskError("patron_expired")
+        if locked_patron.has_active_restriction(today):
+            raise KioskError("patron_restricted")
+        # Antrean hanya masuk akal bila slot sudah dipesan (BOOKED) yang overlap.
+        if not WorkstationBooking.objects.filter(
+            workstation=workstation,
+            status=WorkstationBooking.Status.BOOKED,
+            start_at__lt=end_at,
+            end_at__gt=start_at,
+        ).exists():
+            raise KioskError("slot_available")
+        # Tolak duplikat antrean aktif yang overlap milik patron yang sama.
+        if BookingWaitlist.objects.filter(
+            patron=locked_patron,
+            status__in=(BookingWaitlist.Status.WAITING, BookingWaitlist.Status.OFFERED),
+            start_at__lt=end_at,
+            end_at__gt=start_at,
+        ).exists():
+            raise KioskError("already_waitlisted")
+        # Buat entri antrean berstatus default WAITING.
+        entry = BookingWaitlist.objects.create(
+            workstation=workstation,
+            patron=locked_patron,
+            start_at=start_at,
+            end_at=end_at,
+            created_by=actor,
+        )
+        # Catat audit masuk antrean.
+        log_action(
+            actor=actor,
+            action="waitlist.join",
+            entity=entry,
+            metadata={
+                "workstation": workstation.code,
+                "member_no": locked_patron.member_no,
+                "start_at": start_at.isoformat(),
+                "end_at": end_at.isoformat(),
+            },
+        )
+    return entry
+
+
+# Batalkan entri antrean booking (oleh anggota pemilik atau petugas).
+def cancel_waitlist(*, waitlist_id: int, actor, patron=None, now=None) -> BookingWaitlist:
+    # Validasi waktu aware.
+    _validate_aware(now, "now")
+    # Transaksi atomik dengan lock entri antrean.
+    with transaction.atomic():
+        entry = BookingWaitlist.objects.select_for_update().filter(pk=waitlist_id).first()
+        # Entri tidak ada, atau bukan milik patron yang diminta -> dianggap tidak ditemukan.
+        if entry is None or (patron is not None and entry.patron_id != patron.pk):
+            raise KioskError("waitlist_not_found")
+        # Hanya antrean waiting/offered yang bisa dibatalkan.
+        if entry.status not in (
+            BookingWaitlist.Status.WAITING,
+            BookingWaitlist.Status.OFFERED,
+        ):
+            raise KioskError("waitlist_not_cancellable")
+        # Tandai CANCELLED dan catat audit.
+        entry.status = BookingWaitlist.Status.CANCELLED
+        entry.save(update_fields=["status", "updated_at"])
+        log_action(actor=actor, action="waitlist.cancel", entity=entry)
+    return entry
+
+
+# Tawarkan slot yang dilepas ke entri antrean WAITING paling awal yang overlap.
+def offer_waitlist_for_slot(
+    *,
+    workstation_id: int,
+    start_at,
+    end_at,
+    actor=None,
+    now=None,
+) -> BookingWaitlist | None:
+    # Validasi semua waktu aware.
+    _validate_aware(now, "now")
+    _validate_aware(start_at, "start_at")
+    _validate_aware(end_at, "end_at")
+    # Waktu acuan (default sekarang).
+    current = now or timezone.now()
+    # Transaksi atomik dengan lock entri antrean terdepan.
+    with transaction.atomic():
+        entry = (
+            BookingWaitlist.objects.select_for_update()
+            .filter(
+                workstation_id=workstation_id,
+                status=BookingWaitlist.Status.WAITING,
+                start_at__lt=end_at,
+                end_at__gt=start_at,
+            )
+            .order_by("created_at", "id")
+            .first()
+        )
+        # Tidak ada antrean yang cocok -> tidak ada penawaran.
+        if entry is None:
+            return None
+        # Ubah status menjadi OFFERED dengan batas waktu penawaran.
+        entry.status = BookingWaitlist.Status.OFFERED
+        entry.offered_until = current + timedelta(minutes=WAITLIST_OFFER_MINUTES)
+        entry.save(update_fields=["status", "offered_until", "updated_at"])
+        # Catat audit penawaran slot.
+        log_action(
+            actor=actor,
+            action="waitlist.offer",
+            entity=entry,
+            metadata={
+                "workstation_id": workstation_id,
+                "offered_until": entry.offered_until.isoformat(),
+            },
+        )
+    return entry
+
+
+# Tandai penawaran antrean yang lewat offered_until sebagai EXPIRED; kembalikan jumlahnya.
+def expire_waitlist_offers(now=None) -> int:
+    # Validasi waktu aware.
+    _validate_aware(now, "now")
+    # Waktu acuan (default sekarang).
+    current = now or timezone.now()
+    # Transaksi atomik dengan lock entri OFFERED yang sudah lewat batas.
+    with transaction.atomic():
+        entries = list(
+            BookingWaitlist.objects.select_for_update().filter(
+                status=BookingWaitlist.Status.OFFERED,
+                offered_until__lte=current,
+            )
+        )
+        # Ubah tiap penawaran menjadi EXPIRED dan catat audit.
+        for entry in entries:
+            entry.status = BookingWaitlist.Status.EXPIRED
+            entry.save(update_fields=["status", "updated_at"])
+            log_action(actor=None, action="waitlist.expire", entity=entry)
+    # Kembalikan jumlah penawaran yang kedaluwarsa.
+    return len(entries)

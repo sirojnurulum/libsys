@@ -1,11 +1,40 @@
 {% extends "staff/base.html" %}
-{# Dashboard daftar laporan: daftar tautan ke setiap laporan yang tersedia. #}
+{# Dashboard laporan: KPI analitik, daftar laporan yang tersedia, dan jadwal laporan. #}
 {% block staff_title %}Laporan — LibSys{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman dashboard laporan. #}
 <h1>Laporan</h1>
 {# Judul halaman. #}
+<section data-testid="report-kpi-section">
+  {# Kartu KPI ringkasan koleksi, anggota, sirkulasi, dan denda. #}
+  <div data-testid="report-kpi-titles">Judul: {{ kpi.total_titles }}</div>
+  {# Jumlah total judul bibliografi. #}
+  <div data-testid="report-kpi-items">Eksemplar: {{ kpi.total_items }}</div>
+  {# Jumlah total eksemplar; rincian tersedia di bawah. #}
+  <div data-testid="report-kpi-available">Tersedia: {{ kpi.available_items }}</div>
+  {# Jumlah eksemplar berstatus tersedia. #}
+  <div data-testid="report-kpi-patrons">Anggota aktif: {{ kpi.active_patrons }}</div>
+  {# Jumlah anggota berstatus aktif. #}
+  <div data-testid="report-kpi-open-loans">Pinjaman aktif: {{ kpi.open_loans }}</div>
+  {# Jumlah pinjaman yang belum dikembalikan. #}
+  <div data-testid="report-kpi-overdue">Terlambat: {{ kpi.overdue_loans }}</div>
+  {# Jumlah pinjaman terbuka yang sudah melewati jatuh tempo. #}
+  <div data-testid="report-kpi-fines">Denda belum lunas: {{ kpi.outstanding_fines }}</div>
+  {# Total denda belum lunas dalam format Rupiah. #}
+</section>
+<section data-testid="report-monthly-section">
+  {# Tren jumlah pinjaman 5 bulan terakhir. #}
+  <h2>Pinjaman 5 Bulan Terakhir</h2>
+  <ul data-testid="report-monthly-list">
+    {% for item in monthly_counts %}
+      <li data-testid="report-monthly-item">{{ item.month }}: {{ item.count }}</li>
+      {# Satu baris bulan beserta jumlah pinjaman pada bulan tersebut. #}
+    {% endfor %}
+  </ul>
+</section>
+<h2>Daftar Laporan</h2>
+{# Subjudul daftar laporan. #}
 <ul>
   {% for report in reports %}
     {# Loop setiap laporan yang tersedia. #}
@@ -13,6 +42,20 @@
       <a href="{% url 'report_detail' report.slug %}" data-testid="report-card-{{ report.slug }}">{{ report.title }}</a>
       {# Tautan ke halaman detail laporan berdasarkan slug; testid unik per laporan. #}
     </li>
+  {% endfor %}
+</ul>
+<h2>Jadwal Laporan</h2>
+{# Subjudul daftar jadwal laporan read-only. #}
+<ul data-testid="report-schedule-list">
+  {% for schedule in schedules %}
+    <li data-testid="report-schedule-item">
+      {# Satu jadwal laporan: nama, slug, format, frekuensi, status aktif, dan waktu eksekusi terakhir. #}
+      {{ schedule.name }} — {{ schedule.report_slug }} ({{ schedule.get_export_format_display }}, {{ schedule.get_frequency_display }})
+      {% if schedule.is_active %}Aktif{% else %}Nonaktif{% endif %}
+      {% if schedule.last_run_at %}— terakhir: {{ schedule.last_run_at }}{% endif %}
+    </li>
+  {% empty %}
+    <li>Belum ada jadwal laporan.</li>
   {% endfor %}
 </ul>
 {% endblock %}

@@ -1,1 +1,5 @@
-{# Partial navigasi staf tambahan; sengaja kosong sampai workstream mengisinya. #}
+{# Partial navigasi tambahan modul katalog untuk panel staf. #}
+{% if perms.catalog.add_bibliographicrecord %}
+{# Menu Tambah Judul: buka form catatan bibliografi baru, hanya untuk staf berizin tambah bibliografi. #}
+<a href="{% url 'staff_bib_create' %}" data-testid="staff-nav-catalog-add">Tambah Judul</a>
+{% endif %}

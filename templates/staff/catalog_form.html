@@ -1,0 +1,20 @@
+{% extends "staff/base.html" %}
+{# Form tambah/ubah catatan bibliografi katalog; dipakai untuk mode create maupun edit. #}
+{% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} Judul — LibSys{% endblock %}
+{# Judul tab browser menyesuaikan mode (Tambah jika is_create, selain itu Ubah). #}
+{% block staff_content %}
+{# Isi utama halaman form bibliografi. #}
+<h1>{% if is_create %}Tambah Judul Katalog{% else %}Ubah Judul Katalog{% endif %}</h1>
+{# Judul halaman menyesuaikan mode create/edit. #}
+<form method="post" enctype="multipart/form-data">
+  {# Form POST multipart karena menyertakan unggahan berkas sampul. #}
+  {% csrf_token %}
+  {# Token CSRF wajib Django. #}
+  {{ form.as_p }}
+  {# Render otomatis semua field form bibliografi dengan label Indonesia & pesan error. #}
+  <button type="submit" data-testid="catalog-bib-save-button">Simpan</button>
+  {# Tombol simpan data bibliografi. #}
+</form>
+<p><a href="{% url 'staff_catalog_index' %}">Kembali ke katalog staf</a></p>
+{# Tautan kembali ke halaman daftar katalog staf. #}
+{% endblock %}

@@ -207,14 +207,24 @@ urlpatterns = [
 
 
 # Route tambahan dari modul workstream paralel (diintegrasikan tanpa mengubah file ini lagi).
+from acquisitions.urls_extra import urlpatterns as acquisitions_extra_urlpatterns
 from catalog.urls_extra import urlpatterns as catalog_extra_urlpatterns
 from circulation.urls_extra import urlpatterns as circulation_extra_urlpatterns
 from core.urls_extra import urlpatterns as core_extra_urlpatterns
+from ill.urls_extra import urlpatterns as ill_extra_urlpatterns
+from kiosk.urls_extra import urlpatterns as kiosk_extra_urlpatterns
 from patrons.urls_extra import urlpatterns as patrons_extra_urlpatterns
+from reserves.urls_extra import urlpatterns as reserves_extra_urlpatterns
+from serials.urls_extra import urlpatterns as serials_extra_urlpatterns
 
 urlpatterns += [
+    *acquisitions_extra_urlpatterns,
+    *serials_extra_urlpatterns,
+    *reserves_extra_urlpatterns,
+    *ill_extra_urlpatterns,
     *catalog_extra_urlpatterns,
     *circulation_extra_urlpatterns,
     *core_extra_urlpatterns,
+    *kiosk_extra_urlpatterns,
     *patrons_extra_urlpatterns,
 ]

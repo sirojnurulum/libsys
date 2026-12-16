@@ -1,0 +1,82 @@
+{% extends "staff/base.html" %}
+{# Halaman detail mata kuliah: info course, daftar eksemplar cadangan, dan form tambah eksemplar. #}
+{% block staff_title %}{{ course.name }} — Cadangan Mata Kuliah — LibSys{% endblock %}
+{# Judul tab browser memakai nama mata kuliah. #}
+{% block staff_content %}
+{# Isi utama halaman detail mata kuliah. #}
+<p><a href="{% url 'staff_course_list' %}" data-testid="reserve-course-back-link">Kembali ke daftar</a></p>
+{# Tautan kembali ke daftar mata kuliah. #}
+<h1>{{ course.name }}</h1>
+{# Nama mata kuliah. #}
+<dl>
+  {# Ringkasan atribut mata kuliah. #}
+  <dt>Kode</dt><dd>{{ course.code }}</dd>
+  {# Kode mata kuliah. #}
+  {% if course.instructor %}<dt>Dosen pengampu</dt><dd>{{ course.instructor }}</dd>{% endif %}
+  {# Nama dosen pengampu bila ada. #}
+  {% if course.department %}<dt>Program studi</dt><dd>{{ course.department }}</dd>{% endif %}
+  {# Program studi bila ada. #}
+  {% if course.semester %}<dt>Semester</dt><dd>{{ course.semester }}</dd>{% endif %}
+  {# Semester bila ada. #}
+  <dt>Status</dt><dd>{% if course.is_active %}Aktif{% else %}Nonaktif{% endif %}</dd>
+  {# Status aktif/nonaktif mata kuliah. #}
+</dl>
+{% if perms.reserves.change_course %}
+<p><a href="{% url 'staff_course_edit' course.pk %}" data-testid="reserve-course-edit-link">Ubah Mata Kuliah</a></p>
+{# Tautan ubah mata kuliah; hanya tampil bagi staf berizin ubah course. #}
+{% endif %}
+
+<h2>Eksemplar Cadangan</h2>
+{# Subjudul daftar eksemplar fisik yang dicadangkan. #}
+<table>
+  {# Tabel eksemplar cadangan milik mata kuliah ini. #}
+  <thead>
+    <tr><th>Barcode</th><th>Judul</th><th>Lama Pinjam</th><th>Status</th><th>Ditambah Oleh</th><th>Aksi</th></tr>
+    {# Header kolom data eksemplar cadangan. #}
+  </thead>
+  <tbody>
+    {% for reserve in reserves %}
+    {# Loop setiap entri cadangan eksemplar. #}
+    <tr data-testid="reserve-item-row">
+      <td>{{ reserve.item.barcode }}</td>
+      {# Barcode eksemplar fisik. #}
+      <td>{{ reserve.item.bib.title }}</td>
+      {# Judul bibliografi eksemplar. #}
+      <td>{{ reserve.loan_days }} hari</td>
+      {# Lama pinjam khusus cadangan dalam hari. #}
+      <td>{{ reserve.item.get_status_display }}</td>
+      {# Status sirkulasi eksemplar saat ini. #}
+      <td>{% if reserve.added_by %}{{ reserve.added_by.username }}{% else %}-{% endif %}</td>
+      {# Nama petugas yang menambahkan; tanda '-' bila tidak diketahui. #}
+      <td>
+        {% if perms.reserves.change_course %}
+        <form method="post" action="{% url 'staff_course_reserve_remove' reserve.pk %}" style="display:inline">
+          {# Form POST hapus entri cadangan eksemplar; aksi hapus sengaja hanya lewat POST. #}
+          {% csrf_token %}
+          {# Token CSRF wajib Django. #}
+          <button type="submit" data-testid="reserve-item-remove-button">Hapus</button>
+          {# Tombol submit penghapusan eksemplar dari daftar cadangan. #}
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Belum ada eksemplar cadangan.</td></tr>
+    {# Baris fallback saat mata kuliah belum punya eksemplar cadangan. #}
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if perms.reserves.change_course %}
+<h2>Tambah Eksemplar Cadangan</h2>
+{# Subjudul form penambahan eksemplar ke daftar cadangan. #}
+<form method="post" action="{% url 'staff_course_reserve_add' course.pk %}">
+  {# Form POST ke aksi tambah eksemplar cadangan; CSRF token wajib Django. #}
+  {% csrf_token %}
+  {{ form.as_p }}
+  {# Render field barcode & lama pinjam lengkap dengan label Indonesia. #}
+  <button type="submit" data-testid="reserve-item-add-button">Tambah Eksemplar</button>
+  {# Tombol submit penambahan eksemplar cadangan. #}
+</form>
+{% endif %}
+{% endblock %}

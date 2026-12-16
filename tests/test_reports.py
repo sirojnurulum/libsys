@@ -206,3 +206,206 @@ def test_reports_and_notifications_denied_for_kiosk_role_and_allowed_for_roles(c
         client.force_login(user)
         assert client.get("/staf/laporan/").status_code == 200
         assert client.get("/staf/notifikasi/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_koleksi_lokasi_report_summarizes_by_location():
+    # Siapkan dua lokasi dengan status eksemplar berbeda untuk menguji agregasi.
+    bib = BibliographicRecord.objects.create(title="Buku Lokasi", author="Lokasi")
+    Item.objects.create(bib=bib, barcode="LOK-1", location_code="RAK-B", status="available")
+    Item.objects.create(bib=bib, barcode="LOK-2", location_code="RAK-A", status="available")
+    Item.objects.create(bib=bib, barcode="LOK-3", location_code="RAK-A", status="on_loan")
+    Item.objects.create(bib=bib, barcode="LOK-4", location_code="RAK-A", status="missing")
+    spec = get_report("koleksi_lokasi", {})
+    # Header laporan harus jelas per lokasi.
+    assert spec.slug == "koleksi_lokasi"
+    assert spec.headers == ["Lokasi", "Total Eksemplar", "Tersedia", "Dipinjam", "Lainnya"]
+    # Urut berdasarkan kode lokasi; RAK-A punya 3 eksemplar (1 tersedia, 1 dipinjam, 1 lainnya).
+    assert spec.rows[0] == ["RAK-A", 3, 1, 1, 1]
+    assert spec.rows[1] == ["RAK-B", 1, 1, 0, 0]
+
+
+@pytest.mark.django_db
+def test_sirkulasi_bulanan_report_monthly_and_date_filter():
+    # Siapkan pinjaman lintas bulan dengan pengembalian terlambat dan tepat waktu.
+    bib = BibliographicRecord.objects.create(title="Buku Bulanan")
+    patron = make_patron("M010", "Bulan")
+    tz = timezone.get_current_timezone()
+    nov = timezone.make_aware(datetime(2026, 11, 5, 9, 0), tz)
+    dec = timezone.make_aware(datetime(2026, 12, 3, 9, 0), tz)
+    item1 = Item.objects.create(bib=bib, barcode="BLN-1", status="available")
+    item2 = Item.objects.create(bib=bib, barcode="BLN-2", status="available")
+    item3 = Item.objects.create(bib=bib, barcode="BLN-3", status="available")
+    # Pinjaman November, dikembalikan Desember (terlambat karena lewat jatuh tempo 10 Nov).
+    Loan.objects.create(
+        item=item1,
+        patron=patron,
+        checked_out_at=nov,
+        due_at=date(2026, 11, 10),
+        returned_at=timezone.make_aware(datetime(2026, 12, 2, 10, 0), tz),
+    )
+    # Pinjaman Desember, dikembalikan Desember tepat waktu.
+    Loan.objects.create(
+        item=item2,
+        patron=patron,
+        checked_out_at=dec,
+        due_at=date(2026, 12, 15),
+        returned_at=timezone.make_aware(datetime(2026, 12, 10, 10, 0), tz),
+    )
+    # Pinjaman Desember masih terbuka dan belum terlambat (jatuh tempo jauh di depan).
+    Loan.objects.create(item=item3, patron=patron, checked_out_at=dec, due_at=date(2099, 1, 1))
+    spec = get_report("sirkulasi_bulanan", {})
+    assert spec.date_filter is True
+    assert spec.headers == ["Bulan", "Jumlah Pinjam", "Jumlah Kembali", "Terlambat"]
+    # November: 1 pinjam, 0 kembali di bulan itu, 1 pinjaman terlambat.
+    assert spec.rows[0] == ["2026-11", 1, 0, 1]
+    # Desember: 2 pinjam, 2 kembali (Nov+Des), 0 pinjaman yang terlambat.
+    assert spec.rows[1] == ["2026-12", 2, 2, 0]
+    # Filter rentang tanggal pinjam: hanya pinjaman yang checked_out di Desember.
+    filtered = get_report("sirkulasi_bulanan", {"start": "2026-12-01", "end": "2026-12-31"})
+    assert len(filtered.rows) == 1
+    assert filtered.rows[0] == ["2026-12", 2, 1, 0]
+
+
+@pytest.mark.django_db
+def test_anggota_aktif_report_lists_patrons_with_open_loans():
+    # Hanya anggota aktif dengan pinjaman terbuka yang masuk laporan.
+    aktif_pinjam = make_patron("M100", "Aktif Pinjam")
+    make_patron("M101", "Aktif Tanpa Pinjam")
+    nonaktif = make_patron("M102", "Nonaktif Pinjam")
+    nonaktif.is_active = False
+    nonaktif.save()
+    bib = BibliographicRecord.objects.create(title="Buku Anggota Aktif")
+    item1 = Item.objects.create(bib=bib, barcode="AKT-1", status="on_loan")
+    item2 = Item.objects.create(bib=bib, barcode="AKT-2", status="on_loan")
+    item3 = Item.objects.create(bib=bib, barcode="AKT-3", status="on_loan")
+    today = timezone.localdate()
+    now = timezone.now()
+    # Dua pinjaman terbuka untuk anggota aktif: satu terlambat, satu belum.
+    Loan.objects.create(
+        item=item1,
+        patron=aktif_pinjam,
+        checked_out_at=now - timedelta(days=10),
+        due_at=today - timedelta(days=2),
+    )
+    Loan.objects.create(
+        item=item2,
+        patron=aktif_pinjam,
+        checked_out_at=now,
+        due_at=today + timedelta(days=5),
+    )
+    # Pinjaman terbuka milik anggota nonaktif tidak boleh masuk.
+    Loan.objects.create(
+        item=item3,
+        patron=nonaktif,
+        checked_out_at=now,
+        due_at=today + timedelta(days=5),
+    )
+    spec = get_report("anggota_aktif", {})
+    assert spec.headers == ["Nomor Anggota", "Nama", "Kategori", "Pinjaman Aktif", "Terlambat"]
+    assert spec.rows == [["M100", "Aktif Pinjam", "Umum", 2, 1]]
+    assert any("1" in line for line in spec.summary)
+
+
+@pytest.mark.django_db
+def test_reports_dashboard_kpi_cards_and_new_report_links(client):
+    # Siapkan data koleksi, anggota, pinjaman, dan denda untuk menguji KPI dasbor.
+    bib1 = BibliographicRecord.objects.create(title="Buku KPI 1")
+    bib2 = BibliographicRecord.objects.create(title="Buku KPI 2")
+    Item.objects.create(bib=bib1, barcode="KPI-1", status="available")
+    Item.objects.create(bib=bib1, barcode="KPI-2", status="on_loan")
+    Item.objects.create(bib=bib1, barcode="KPI-3", status="missing")
+    Item.objects.create(bib=bib2, barcode="KPI-4", status="available")
+    p1 = make_patron("M200", "KPI Satu")
+    p2 = make_patron("M201", "KPI Dua")
+    p_inactive = make_patron("M202", "KPI Nonaktif")
+    p_inactive.is_active = False
+    p_inactive.save()
+    today = timezone.localdate()
+    Item.objects.create(bib=bib2, barcode="KPI-5", status="on_loan")
+    items = {i.barcode: i for i in Item.objects.all()}
+    # Pinjaman terbuka yang terlambat dan yang belum terlambat.
+    Loan.objects.create(
+        item=items["KPI-2"],
+        patron=p1,
+        checked_out_at=timezone.now(),
+        due_at=today - timedelta(days=2),
+    )
+    Loan.objects.create(
+        item=items["KPI-5"],
+        patron=p1,
+        checked_out_at=timezone.now(),
+        due_at=today + timedelta(days=3),
+    )
+    # Denda belum lunas 4000 sen dan denda lunas yang tidak boleh dihitung.
+    Fine.objects.create(patron=p1, amount_cents=4000, reason="late", assessed_at=timezone.now())
+    Fine.objects.create(
+        patron=p2,
+        amount_cents=10000,
+        reason="late",
+        assessed_at=timezone.now(),
+        paid_at=timezone.now(),
+    )
+    staff = make_staff()
+    client.force_login(staff)
+    response = client.get("/staf/laporan/")
+    assert response.status_code == 200
+    kpi = response.context["kpi"]
+    assert kpi["total_titles"] == 2
+    assert kpi["total_items"] == 5
+    assert kpi["available_items"] == 2
+    assert kpi["active_patrons"] == 2
+    assert kpi["open_loans"] == 2
+    assert kpi["overdue_loans"] == 1
+    assert kpi["outstanding_fines_cents"] == 4000
+    assert kpi["outstanding_fines"] == "Rp 40"
+    assert len(response.context["monthly_counts"]) == 5
+    content = response.content
+    for testid in [
+        "report-kpi-titles",
+        "report-kpi-items",
+        "report-kpi-patrons",
+        "report-kpi-open-loans",
+        "report-kpi-overdue",
+        "report-kpi-fines",
+    ]:
+        assert f'data-testid="{testid}"'.encode() in content
+    assert b"Rp 40" in content
+    for slug in ("koleksi_lokasi", "sirkulasi_bulanan", "anggota_aktif"):
+        assert f'data-testid="report-card-{slug}"'.encode() in content
+
+
+@pytest.mark.django_db
+def test_new_reports_export_xlsx_and_pdf(client):
+    # Siapkan data agar laporan baru punya isi saat diekspor.
+    bib = BibliographicRecord.objects.create(title="Buku Ekspor Baru", author="Ani")
+    Item.objects.create(bib=bib, barcode="EXP-N1", location_code="RAK-X", status="available")
+    staff = make_staff()
+    client.force_login(staff)
+    for slug in ("koleksi_lokasi", "sirkulasi_bulanan", "anggota_aktif"):
+        spec = get_report(slug, {})
+        xlsx_bytes = export_xlsx(spec).getvalue()
+        ws = openpyxl.load_workbook(BytesIO(xlsx_bytes)).active
+        assert ws.cell(row=1, column=1).value == spec.headers[0]
+        pdf_bytes = export_pdf(spec).getvalue()
+        assert pdf_bytes.startswith(b"%PDF")
+        detail = client.get(f"/staf/laporan/{slug}/")
+        assert detail.status_code == 200
+        response = client.get(f"/staf/laporan/{slug}/ekspor/?format=xlsx")
+        assert response.status_code == 200
+        assert "spreadsheet" in response["Content-Type"]
+        pdf_response = client.get(f"/staf/laporan/{slug}/ekspor/?format=pdf")
+        assert pdf_response.status_code == 200
+        assert pdf_response["Content-Type"] == "application/pdf"
+        assert pdf_response.content.startswith(b"%PDF")
+
+
+@pytest.mark.django_db
+def test_new_report_routes_require_staff_permission(client):
+    member = make_patron("M300", "Bukan Staf")
+    client.force_login(member.user)
+    for slug in ("koleksi_lokasi", "sirkulasi_bulanan", "anggota_aktif"):
+        assert client.get(f"/staf/laporan/{slug}/").status_code == 403
+        assert client.get(f"/staf/laporan/{slug}/ekspor/?format=xlsx").status_code == 403
+    client.logout()
+    assert client.get("/staf/laporan/koleksi_lokasi/").status_code == 302

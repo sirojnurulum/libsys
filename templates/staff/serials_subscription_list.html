@@ -1,0 +1,56 @@
+{% extends "staff/base.html" %}
+{# Halaman daftar langganan terbitan berkala. #}
+{% block staff_title %}Langganan Terbitan — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman daftar langganan terbitan. #}
+<h1>Langganan Terbitan</h1>
+{# Judul halaman. #}
+<p>
+  <a href="{% url 'staff_serial_create' %}" data-testid="serial-subscription-add-link">Tambah Langganan</a>
+  {# Tautan menuju form tambah langganan terbitan baru. #}
+</p>
+<form method="post" action="{% url 'staff_serial_claim_all' %}">
+  {# Form POST untuk menandai semua terbitan terlambat sebagai klaim. #}
+  {% csrf_token %}
+  <button type="submit" data-testid="serial-claim-button">Klaim Terbitan Terlambat</button>
+  {# Tombol menjalankan klaim terbitan yang melewati batas hari klaim. #}
+</form>
+<table>
+  {# Tabel daftar seluruh langganan terbitan, terbaru lebih dulu. #}
+  <thead>
+    <tr><th>Judul</th><th>Vendor</th><th>ISSN</th><th>Frekuensi</th><th>Mulai</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr>
+    {# Header kolom ringkasan langganan terbitan. #}
+  </thead>
+  <tbody>
+    {% for subscription in subscriptions %}
+    {# Loop setiap langganan terbitan dari view. #}
+    <tr data-testid="serial-subscription-row">
+      <td>
+        <a href="{% url 'staff_serial_detail' subscription.pk %}" data-testid="serial-subscription-detail-link">{{ subscription.bib.title }}</a>
+        {# Judul bibliografi sekaligus tautan ke halaman detail langganan. #}
+      </td>
+      <td>{{ subscription.vendor_name|default:"—" }}</td>
+      {# Nama vendor penyedia terbitan. #}
+      <td>{{ subscription.issn|default:"—" }}</td>
+      {# ISSN terbitan bila diisi. #}
+      <td>{{ subscription.get_frequency_display }}</td>
+      {# Frekuensi terbit dalam Bahasa Indonesia. #}
+      <td>{{ subscription.start_date }}</td>
+      {# Tanggal mulai berlangganan. #}
+      <td>{% if subscription.end_date %}{{ subscription.end_date }}{% else %}—{% endif %}</td>
+      {# Tanggal akhir langganan (opsional). #}
+      <td>{% if subscription.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      {# Status aktif/nonaktif langganan. #}
+      <td>
+        <a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">Ubah</a>
+        {# Tautan menuju form ubah langganan ini. #}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8">Belum ada langganan terbitan.</td></tr>
+    {# Baris fallback saat daftar langganan masih kosong. #}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

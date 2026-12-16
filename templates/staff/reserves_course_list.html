@@ -1,0 +1,52 @@
+{% extends "staff/base.html" %}
+{# Halaman daftar mata kuliah (course reserve) untuk staf. #}
+{% block staff_title %}Cadangan Mata Kuliah — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman daftar mata kuliah. #}
+<h1>Cadangan Mata Kuliah</h1>
+{# Judul halaman. #}
+<p>
+  {% if perms.reserves.add_course %}
+  <a href="{% url 'staff_course_create' %}" data-testid="reserve-course-add-link">Tambah Mata Kuliah</a>
+  {# Tautan ke form tambah mata kuliah baru; hanya tampil bagi staf berizin tambah course. #}
+  {% endif %}
+</p>
+<table>
+  {# Tabel daftar seluruh mata kuliah, urut nama. #}
+  <thead>
+    <tr><th>Kode</th><th>Nama</th><th>Dosen</th><th>Program Studi</th><th>Semester</th><th>Status</th><th>Eksemplar</th><th>Aksi</th></tr>
+    {# Header kolom ringkasan data mata kuliah. #}
+  </thead>
+  <tbody>
+    {% for course in courses %}
+    {# Loop setiap mata kuliah dari view. #}
+    <tr data-testid="reserve-course-row">
+      <td>{{ course.code }}</td>
+      {# Kode mata kuliah. #}
+      <td><a href="{% url 'staff_course_detail' course.pk %}" data-testid="reserve-course-detail-link">{{ course.name }}</a></td>
+      {# Nama mata kuliah sekaligus tautan ke halaman detail. #}
+      <td>{{ course.instructor }}</td>
+      {# Nama dosen pengampu. #}
+      <td>{{ course.department }}</td>
+      {# Program studi. #}
+      <td>{{ course.semester }}</td>
+      {# Semester berjalan. #}
+      <td>{% if course.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      {# Status aktif/nonaktif mata kuliah. #}
+      <td>{{ course.reserves.all|length }}</td>
+      {# Jumlah eksemplar yang tercadang pada mata kuliah ini. #}
+      <td>
+        {% if perms.reserves.change_course %}
+        <a href="{% url 'staff_course_edit' course.pk %}" data-testid="reserve-course-edit-link">Ubah</a>
+        {# Tautan menuju form ubah mata kuliah; perlu izin ubah course. #}
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8">Belum ada mata kuliah.</td></tr>
+    {# Baris fallback saat daftar mata kuliah masih kosong. #}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

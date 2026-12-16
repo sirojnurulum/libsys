@@ -143,9 +143,10 @@ from zipfile import BadZipFile
 
 from django.contrib import messages
 from django.http import HttpResponse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 from openpyxl.utils.exceptions import InvalidFileException
 
+from core.audit import log_action
 from core.decorators import staff_permission_required
 
 from .excel import export_catalog_workbook, import_catalog_workbook
@@ -227,3 +228,192 @@ def staff_item_qr(request, pk: int):
     # Ambil item atau 404, lalu hasilkan SVG QR dari barcode-nya.
     item = get_object_or_404(Item, pk=pk)
     return HttpResponse(svg_for(item.barcode), content_type="image/svg+xml")
+
+
+import mimetypes
+import os
+
+from django.db import transaction
+from django.db.models import ProtectedError
+from django.http import FileResponse, Http404
+from django.shortcuts import redirect
+
+from .forms import BibliographicRecordForm, ItemForm
+
+
+# View publik sampul bibliografi: sajikan berkas gambar dari storage sesuai MIME ekstensinya.
+def opac_cover(request, pk: int):
+    # Ambil record atau 404; record tanpa berkas sampul juga dianggap tidak ada.
+    record = get_object_or_404(BibliographicRecord, pk=pk)
+    if not record.cover_file:
+        raise Http404("Sampul tidak tersedia.")
+    # Buka berkas dari storage; jika berkas fisik hilang kembalikan 404, bukan 500.
+    try:
+        handle = record.cover_file.open("rb")
+    except OSError as exc:
+        raise Http404("Sampul tidak tersedia.") from exc
+    # Hanya gunakan nama dasar berkas agar header Content-Disposition aman (tanpa path).
+    filename = os.path.basename(record.cover_file.name)
+    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    return FileResponse(handle, content_type=content_type, filename=filename)
+
+
+# Form tambah catatan bibliografi baru oleh staf.
+@staff_permission_required("catalog.add_bibliographicrecord")
+def staff_bib_create(request):
+    # Inisialisasi form dengan data POST/file jika ada.
+    form = BibliographicRecordForm(request.POST or None, request.FILES or None)
+    # Proses hanya bila method POST dan validasi form lolos.
+    if request.method == "POST" and form.is_valid():
+        record = form.save()
+        # Catat audit pembuatan judul katalog.
+        log_action(actor=request.user, action="bib_create", entity=record)
+        messages.success(request, "Judul katalog berhasil ditambahkan.")
+        return redirect("staff_catalog_index")
+    return render(request, "staff/catalog_form.html", {"form": form, "is_create": True})
+
+
+# Form edit catatan bibliografi yang sudah ada.
+@staff_permission_required("catalog.change_bibliographicrecord")
+def staff_bib_edit(request, pk: int):
+    # Ambil record atau 404.
+    record = get_object_or_404(BibliographicRecord, pk=pk)
+    # Simpan info berkas sampul lama untuk dihapus bila sampul diganti/dihapus.
+    old_name = record.cover_file.name if record.cover_file else ""
+    old_storage = record.cover_file.storage if record.cover_file else None
+    form = BibliographicRecordForm(request.POST or None, request.FILES or None, instance=record)
+    if request.method == "POST" and form.is_valid():
+        record = form.save()
+        # Jika nama berkas sampul berubah, hapus berkas lama dari storage (hindari yatim).
+        if old_name and old_storage and record.cover_file.name != old_name:
+            try:
+                old_storage.delete(old_name)
+            except OSError:
+                # Abaikan error penghapusan berkas lama (mis. sudah tidak ada); simpan tetap sukses.
+                pass
+        # Catat audit update beserta daftar field yang berubah.
+        log_action(
+            actor=request.user,
+            action="bib_update",
+            entity=record,
+            metadata={"changed": form.changed_data},
+        )
+        messages.success(request, "Judul katalog berhasil diperbarui.")
+        return redirect("staff_catalog_index")
+    return render(
+        request,
+        "staff/catalog_form.html",
+        {"form": form, "is_create": False, "record": record},
+    )
+
+
+# Hapus catatan bibliografi (hanya via POST).
+@staff_permission_required("catalog.delete_bibliographicrecord")
+@require_POST
+def staff_bib_delete(request, pk: int):
+    record = get_object_or_404(BibliographicRecord, pk=pk)
+    # Simpan info berkas sampul sebelum record dihapus.
+    cover_name = record.cover_file.name if record.cover_file else ""
+    cover_storage = record.cover_file.storage if record.cover_file else None
+    try:
+        with transaction.atomic():
+            # Audit di dalam transaksi: ikut rollback bila delete gagal (ProtectedError).
+            log_action(
+                actor=request.user,
+                action="bib_delete",
+                entity=record,
+                metadata={"title": record.title},
+            )
+            record.delete()
+    except ProtectedError:
+        # Item dengan riwayat pinjaman dilindungi FK PROTECT: tampilkan pesan, bukan 500.
+        messages.error(
+            request,
+            "Judul katalog tidak dapat dihapus karena memiliki riwayat peminjaman.",
+        )
+        return redirect("staff_catalog_index")
+    # Berkas sampul fisik dihapus setelah transaksi DB commit; kegagalan storage diabaikan.
+    if cover_name and cover_storage:
+        try:
+            cover_storage.delete(cover_name)
+        except OSError:
+            pass
+    messages.success(request, "Judul katalog berhasil dihapus.")
+    return redirect("staff_catalog_index")
+
+
+# Form tambah eksemplar fisik (Item) untuk judul tertentu.
+@staff_permission_required("catalog.add_item")
+def staff_item_create(request, pk: int):
+    # Ambil bibliografi induk atau 404.
+    bib = get_object_or_404(BibliographicRecord, pk=pk)
+    form = ItemForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        # Simpan belum ke DB untuk mengisi relasi bib dari URL.
+        item = form.save(commit=False)
+        item.bib = bib
+        item.save()
+        # Catat audit pembuatan eksemplar.
+        log_action(
+            actor=request.user,
+            action="item_create",
+            entity=item,
+            metadata={"barcode": item.barcode},
+        )
+        messages.success(request, "Eksemplar berhasil ditambahkan.")
+        return redirect("staff_catalog_index")
+    return render(
+        request,
+        "staff/item_form.html",
+        {"form": form, "bib": bib, "is_create": True},
+    )
+
+
+# Form edit eksemplar fisik yang sudah ada.
+@staff_permission_required("catalog.change_item")
+def staff_item_edit(request, pk: int):
+    # Ambil item beserta bibliografi induknya atau 404.
+    item = get_object_or_404(Item.objects.select_related("bib"), pk=pk)
+    form = ItemForm(request.POST or None, instance=item)
+    if request.method == "POST" and form.is_valid():
+        item = form.save()
+        # Catat audit update beserta daftar field yang berubah.
+        log_action(
+            actor=request.user,
+            action="item_update",
+            entity=item,
+            metadata={"changed": form.changed_data},
+        )
+        messages.success(request, "Eksemplar berhasil diperbarui.")
+        return redirect("staff_catalog_index")
+    return render(
+        request,
+        "staff/item_form.html",
+        {"form": form, "bib": item.bib, "item": item, "is_create": False},
+    )
+
+
+# Hapus eksemplar fisik (hanya via POST).
+@staff_permission_required("catalog.delete_item")
+@require_POST
+def staff_item_delete(request, pk: int):
+    item = get_object_or_404(Item, pk=pk)
+    try:
+        with transaction.atomic():
+            # Audit di dalam transaksi: ikut rollback bila delete gagal (ProtectedError).
+            log_action(
+                actor=request.user,
+                action="item_delete",
+                entity=item,
+                metadata={"barcode": item.barcode},
+            )
+            item.delete()
+    except ProtectedError:
+        # Eksemplar dengan riwayat pinjaman dilindungi FK PROTECT: pesan Indonesia, bukan 500.
+        messages.error(
+            request,
+            "Eksemplar tidak dapat dihapus karena memiliki riwayat peminjaman.",
+        )
+        return redirect("staff_catalog_index")
+    messages.success(request, "Eksemplar berhasil dihapus.")
+    return redirect("staff_catalog_index")

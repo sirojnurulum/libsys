@@ -1,0 +1,58 @@
+{% extends "staff/base.html" %}
+{# Halaman daftar permintaan ILL (pinjam antar perpustakaan). #}
+{% block staff_title %}Permintaan ILL — LibSys{% endblock %}
+{# Judul tab browser. #}
+{% block staff_content %}
+{# Isi utama halaman daftar permintaan ILL. #}
+<h1>Permintaan ILL</h1>
+{# Judul halaman. #}
+{% if perms.ill.add_illrequest %}
+{# Tautan pengajuan permintaan baru hanya untuk staf berizin tambah permintaan ILL. #}
+<p>
+  <a href="{% url 'staff_ill_create' %}" data-testid="ill-create-link">Buat Permintaan ILL</a>
+</p>
+{% endif %}
+
+<div>
+  {# Tautan filter status: Semua + setiap status permintaan. #}
+  <a href="{% url 'staff_ill_list' %}" data-testid="ill-filter-all">Semua</a>
+  {% for value, label in statuses %}
+  <a href="{% url 'staff_ill_list' %}?status={{ value }}" data-testid="ill-filter-{{ value }}">{{ label }}</a>
+  {# Tautan filter untuk status {{ label }}. #}
+  {% endfor %}
+</div>
+
+<table>
+  {# Tabel daftar permintaan ILL terbaru. #}
+  <thead>
+    <tr><th>Judul</th><th>Penulis</th><th>Anggota</th><th>Penyedia</th><th>Status</th><th>Tanggal Jatuh Tempo</th><th>Aksi</th></tr>
+    {# Header kolom ringkasan permintaan ILL. #}
+  </thead>
+  <tbody>
+    {% for item in requests %}
+    {# Loop setiap permintaan ILL dari view. #}
+    <tr data-testid="ill-request-row">
+      <td>{{ item.title }}</td>
+      {# Judul koleksi yang dipinjam. #}
+      <td>{{ item.author|default:"—" }}</td>
+      {# Penulis koleksi bila diisi. #}
+      <td>{{ item.patron.member_no }} — {{ item.patron.full_name }}</td>
+      {# Identitas anggota pengaju. #}
+      <td>{{ item.lender_name|default:"—" }}</td>
+      {# Nama perpustakaan penyedia bila diisi. #}
+      <td>{{ item.get_status_display }}</td>
+      {# Label status permintaan dalam Bahasa Indonesia. #}
+      <td>{{ item.due_date|default:"—" }}</td>
+      {# Tanggal jatuh tempo bila sudah diterima. #}
+      <td>
+        <a href="{% url 'staff_ill_detail' item.pk %}" data-testid="ill-request-detail-link">Detail</a>
+        {# Tautan ke halaman detail permintaan. #}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">Belum ada permintaan ILL.</td></tr>
+    {# Baris fallback saat daftar permintaan kosong. #}
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

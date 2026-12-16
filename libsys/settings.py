@@ -103,6 +103,10 @@ INSTALLED_APPS = [
     "patrons",  # Data anggota, restriksi, denda, kartu.
     "circulation",  # Sirkulasi pinjam/kembali dan kebijakan denda.
     "oai",  # Endpoint OAI-PMH untuk panen metadata katalog.
+    "acquisitions",  # Pengadaan koleksi: vendor, pesanan pembelian, penerimaan.
+    "serials",  # Modul serials/langganan majalah.
+    "reserves",  # Modul course reserves.
+    "ill",  # Modul interlibrary loan.
 ]
 
 # Urutan middleware yang memproses setiap request dari atas ke bawah.

@@ -152,3 +152,49 @@ class BookingForm(forms.Form):
         if value is not None and value < timezone.now():
             raise forms.ValidationError("Waktu booking tidak boleh di masa lalu.")
         return value
+
+
+# Form antrean booking workstation oleh anggota (slot yang sudah penuh dipesan).
+class WaitlistForm(forms.Form):
+    # Pilihan workstation; queryset diisi di __init__ (awalnya kosong).
+    workstation = forms.ModelChoiceField(
+        queryset=Workstation.objects.none(),
+        label="Workstation",
+        widget=forms.Select(attrs={"data-testid": "waitlist-workstation-select"}),
+    )
+    # Waktu mulai slot antrean (format input datetime-local).
+    start_at = forms.DateTimeField(
+        label="Waktu mulai",
+        input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"],
+        widget=forms.DateTimeInput(
+            attrs={"type": "datetime-local", "data-testid": "waitlist-start-input"}
+        ),
+    )
+    # Durasi slot antrean dalam menit (15..240, default 60).
+    duration_minutes = forms.IntegerField(
+        label="Durasi (menit)",
+        min_value=15,
+        max_value=240,
+        initial=60,
+        widget=forms.NumberInput(
+            attrs={"data-testid": "waitlist-duration-input", "min": 15, "max": 240}
+        ),
+    )
+
+    # Inisialisasi: batasi pilihan workstation hanya yang aktif, urut lokasi/nama/id.
+    def __init__(self, *args, **kwargs):
+        # Panggil inisialisasi form bawaan.
+        super().__init__(*args, **kwargs)
+        # Set queryset workstation aktif terurut.
+        self.fields["workstation"].queryset = Workstation.objects.filter(
+            is_active=True
+        ).order_by("location", "name", "id")
+
+    # Validasi tambahan: waktu mulai antrean tidak boleh di masa lalu.
+    def clean_start_at(self):
+        # Ambil nilai start_at hasil cleaning.
+        value = self.cleaned_data.get("start_at")
+        # Tolak bila nilainya sebelum waktu sekarang.
+        if value is not None and value < timezone.now():
+            raise forms.ValidationError("Waktu antrean tidak boleh di masa lalu.")
+        return value

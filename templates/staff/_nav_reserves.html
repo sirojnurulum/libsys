@@ -1,0 +1,5 @@
+{# Navigasi tambahan modul course reserve; tautan tampil sesuai permission. #}
+{% if perms.reserves.view_course %}
+{# Menu Cadangan Mata Kuliah: hanya untuk staf yang boleh melihat data course reserve. #}
+<a href="{% url 'staff_course_list' %}" data-testid="reserves-nav-courses">Cadangan Mata Kuliah</a>
+{% endif %}

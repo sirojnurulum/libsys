@@ -1,0 +1,74 @@
+{% extends "staff/base.html" %}
+{# Halaman detail permintaan ILL: ringkasan dan tombol aksi sesuai status. #}
+{% block staff_title %}Permintaan ILL #{{ ill.pk }} — LibSys{% endblock %}
+{# Judul tab browser memuat id permintaan. #}
+{% block staff_content %}
+{# Isi utama halaman detail permintaan ILL. #}
+<h1>{{ ill.title }}</h1>
+{# Judul koleksi yang dipinjam. #}
+<dl>
+  {# Ringkasan data permintaan ILL. #}
+  <dt>Anggota</dt><dd>{{ ill.patron.member_no }} — {{ ill.patron.full_name }}</dd>
+  {# Identitas anggota pengaju. #}
+  <dt>Penulis</dt><dd>{{ ill.author|default:"—" }}</dd>
+  {# Penulis koleksi bila diisi. #}
+  <dt>ISBN</dt><dd>{{ ill.isbn|default:"—" }}</dd>
+  {# ISBN koleksi bila diisi. #}
+  <dt>Perpustakaan penyedia</dt><dd>{{ ill.lender_name|default:"—" }}</dd>
+  {# Nama perpustakaan penyedia bila diisi. #}
+  <dt>Status</dt><dd data-testid="ill-status">{{ ill.get_status_display }}</dd>
+  {# Status permintaan dalam Bahasa Indonesia. #}
+  <dt>Diminta pada</dt><dd>{{ ill.requested_at }}</dd>
+  {# Waktu permintaan dibuat. #}
+  <dt>Dikirim pada</dt><dd>{{ ill.shipped_at|default:"—" }}</dd>
+  {# Waktu pengiriman oleh lender. #}
+  <dt>Diterima pada</dt><dd>{{ ill.received_at|default:"—" }}</dd>
+  {# Waktu koleksi diterima. #}
+  <dt>Jatuh tempo</dt><dd>{{ ill.due_date|default:"—" }}</dd>
+  {# Tanggal jatuh tempo pengembalian. #}
+  <dt>Dikembalikan pada</dt><dd>{{ ill.returned_at|default:"—" }}</dd>
+  {# Waktu koleksi dikembalikan. #}
+  <dt>Catatan</dt><dd>{{ ill.notes|default:"—" }}</dd>
+  {# Catatan tambahan petugas. #}
+</dl>
+
+<div>
+  {# Deretan tombol aksi transisi status sesuai status permintaan saat ini. #}
+  {% if ill.status == "requested" %}
+  <form method="post" action="{% url 'staff_ill_ship' ill.pk %}" style="display:inline">
+    {# Form POST untuk menandai permintaan sudah dikirim oleh lender. #}
+    {% csrf_token %}
+    <button type="submit" data-testid="ill-ship-button">Tandai Dikirim</button>
+    {# Tombol kirim. #}
+  </form>
+  {% elif ill.status == "shipped" %}
+  <form method="post" action="{% url 'staff_ill_receive' ill.pk %}">
+    {# Form POST untuk menandai koleksi diterima beserta tanggal jatuh tempo. #}
+    {% csrf_token %}
+    <label for="id_due_date">Tanggal jatuh tempo</label>
+    {{ receive_form.due_date }}
+    {# Input tanggal jatuh tempo (data-testid="ill-due-date-input"). #}
+    <button type="submit" data-testid="ill-receive-button">Tandai Diterima</button>
+    {# Tombol terima. #}
+  </form>
+  {% elif ill.status == "received" %}
+  <form method="post" action="{% url 'staff_ill_return' ill.pk %}" style="display:inline">
+    {# Form POST untuk menandai koleksi sudah dikembalikan ke lender. #}
+    {% csrf_token %}
+    <button type="submit" data-testid="ill-return-button">Tandai Dikembalikan</button>
+    {# Tombol kembalikan. #}
+  </form>
+  {% endif %}
+  {% if ill.status == "requested" or ill.status == "shipped" %}
+  <form method="post" action="{% url 'staff_ill_cancel' ill.pk %}" style="display:inline">
+    {# Form POST untuk membatalkan permintaan yang belum diterima. #}
+    {% csrf_token %}
+    <button type="submit" data-testid="ill-cancel-button">Batalkan</button>
+    {# Tombol batalkan. #}
+  </form>
+  {% endif %}
+</div>
+
+<p><a href="{% url 'staff_ill_list' %}">Kembali ke Daftar Permintaan ILL</a></p>
+{# Tautan kembali ke daftar permintaan ILL. #}
+{% endblock %}

@@ -301,3 +301,21 @@ def test_create_workstation_maps_integrity_error_to_code_taken():
             create_workstation(name="PC Race", code="PC-RACE", location="", actor=staff)
     assert exc.value.code == "code_taken"
     assert not Workstation.objects.filter(code="PC-RACE").exists()
+
+
+@pytest.mark.django_db
+def test_heartbeat_policy_includes_browsing_mode(client):
+    staff = make_staff("petugas-bm")
+    ws, token = create_workstation(name="PC", code="PC-BM", location="", actor=staff)
+    policy = get_active_policy()
+    policy.browsing_mode = "restricted"
+    policy.save()
+    response = client.post(
+        "/api/kiosk/heartbeat/",
+        data=json.dumps({"agent_version": "1", "status": "online"}),
+        content_type="application/json",
+        HTTP_X_AGENT_TOKEN=token,
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["policy"]["browsing_mode"] == "restricted"

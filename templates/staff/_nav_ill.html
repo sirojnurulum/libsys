@@ -1,0 +1,5 @@
+{# Navigasi tambahan modul ILL (pinjam antar perpustakaan); tautan tampil sesuai permission. #}
+{% if perms.ill.view_illrequest %}
+{# Menu Permintaan ILL: hanya untuk staf yang boleh melihat permintaan ILL. #}
+<a href="{% url 'staff_ill_list' %}" data-testid="ill-nav-requests">Permintaan ILL</a>
+{% endif %}

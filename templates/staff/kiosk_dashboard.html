@@ -14,6 +14,54 @@
 {# Ringkasan kebijakan aktif: durasi sesi default, batas idle, dan kuota harian per anggota. #}
 <p data-testid="kiosk-browsing-note">Mode browsing: {{ policy.get_browsing_mode_display }} (belum diterapkan pada agen).</p>
 {# Mode browsing yang dipilih beserta catatan bahwa belum diterapkan pada agen kiosk. #}
+<h2>Peta PC</h2>
+{# Judul bagian peta PC: workstation dikelompokkan per lokasi. #}
+<section data-testid="kiosk-floor-map">
+  {# Panel peta PC berisi ubin workstation per lokasi. #}
+  {% for group in floor_map %}
+    {# Loop tiap kelompok lokasi (group.location & group.workstations dari view). #}
+    <div data-testid="kiosk-floor-map-group">
+      <h3>{{ group.location }}</h3>
+      {# Nama lokasi kelompok ("Tanpa lokasi" bila kosong). #}
+      {% for ws in group.workstations %}
+        {# Ubin tautan ke kartu workstation: kode dan status workstation. #}
+        <a href="#kiosk-workstation-card-{{ ws.pk }}" data-testid="kiosk-map-tile-{{ ws.pk }}">
+          {{ ws.code }} — {{ ws.get_status_display }}{% if not ws.is_online %} (offline){% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p>Belum ada workstation untuk peta PC.</p>
+    {# Kondisi saat belum ada workstation terdaftar. #}
+  {% endfor %}
+</section>
+<h2>Antrean Booking</h2>
+{# Judul bagian daftar antrean booking workstation yang sedang aktif. #}
+<section data-testid="kiosk-waitlist-list">
+  {# Panel daftar antrean booking aktif (menunggu atau ditawarkan). #}
+  <ul>
+    {% for entry in waitlist_entries %}
+      {# Loop setiap entri antrean aktif. #}
+      <li>
+        {{ entry.workstation.code }} — {{ entry.patron.member_no }} {{ entry.patron.full_name }} — {{ entry.start_at }} s.d. {{ entry.end_at }} — {{ entry.get_status_display }}{% if entry.offered_until %} (sampai {{ entry.offered_until }}){% endif %}
+        {# Ringkasan antrean: kode workstation, nomor & nama anggota, rentang waktu, status, dan batas penawaran. #}
+        {% if perms.kiosk.change_kiosksession %}
+          {# Tombol batalkan hanya tampil jika petugas punya izin ubah sesi kiosk. #}
+          <form method="post" action="{% url 'staff_kiosk_cancel_waitlist' entry.pk %}" style="display:inline">
+            {# Form POST inline untuk membatalkan entri antrean ini. #}
+            {% csrf_token %}
+            {# Token CSRF untuk aksi batal. #}
+            <button type="submit" data-testid="kiosk-waitlist-cancel-button">Batalkan</button>
+            {# Tombol submit pembatalan antrean. #}
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li>Tidak ada antrean booking aktif.</li>
+      {# Kondisi saat tidak ada antrean booking. #}
+    {% endfor %}
+  </ul>
+</section>
 <h2>Booking Workstation</h2>
 {# Judul bagian daftar booking workstation kiosk yang sedang aktif. #}
 <section data-testid="kiosk-booking-list">
@@ -45,7 +93,7 @@
 {# Loop setiap workstation beserta sesi aktifnya (row.workstation & row.session dari view). #}
   {% with ws=row.workstation session=row.session %}
   {# Alias lokal ws & session agar template lebih ringkas. #}
-  <section data-testid="kiosk-workstation-card-{{ ws.pk }}">
+  <section id="kiosk-workstation-card-{{ ws.pk }}" data-testid="kiosk-workstation-card-{{ ws.pk }}">
     {# Kartu untuk satu workstation (testid menyertakan pk workstation). #}
     <h2>{{ ws.name }} ({{ ws.code }}) — {{ ws.location|default:"Tanpa lokasi" }}</h2>
     {# Nama & kode workstation; lokasi tampil "Tanpa lokasi" bila kosong. #}

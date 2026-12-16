@@ -1,0 +1,9 @@
+{# Navigasi tambahan modul akuisisi (vendor & pesanan pembelian); tautan tampil sesuai permission. #}
+{% if perms.acquisitions.view_vendor %}
+{# Menu Vendor: hanya untuk staf yang boleh melihat data vendor pengadaan. #}
+<a href="{% url 'staff_vendor_list' %}" data-testid="acquisition-nav-vendors">Vendor</a>
+{% endif %}
+{% if perms.acquisitions.view_purchaseorder %}
+{# Menu Pesanan Pembelian: hanya untuk staf yang boleh melihat pesanan pembelian. #}
+<a href="{% url 'staff_po_list' %}" data-testid="acquisition-nav-orders">Pesanan Pembelian</a>
+{% endif %}

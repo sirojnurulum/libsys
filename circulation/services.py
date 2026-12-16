@@ -162,12 +162,20 @@ def checkout_item(
                 raise CirculationError("item_unavailable")
             # Ambil seluruh tanggal libur untuk perhitungan due date
             holidays = set(Holiday.objects.values_list("date", flat=True))
+            # Lama pinjam mengikuti kebijakan, tetapi dibatasi course reserve aktif bila ada
+            # (impor lokal untuk menghindari circular import antara circulation & reserves).
+            from reserves.services import active_reserve_for_item
+
+            loan_days = policy.loan_days
+            reserve = active_reserve_for_item(item, now=now)
+            if reserve is not None:
+                loan_days = min(loan_days, reserve.loan_days)
             # Buat record pinjaman dengan jatuh tempo dihitung dari hari ini + lama pinjam (lewati libur)
             loan = Loan.objects.create(
                 item=item,
                 patron=patron,
                 checked_out_at=now,
-                due_at=calculate_due_date(today, policy.loan_days, holidays),
+                due_at=calculate_due_date(today, loan_days, holidays),
                 checkout_idempotency_key=idempotency_key,
             )
             # Efek samping: status eksemplar menjadi sedang dipinjam
@@ -315,8 +323,16 @@ def renew_loan(*, loan_id: int, actor, now: datetime | None = None) -> Loan:
             raise CirculationError("renew_blocked_hold")
         # Ambil tanggal libur untuk perhitungan due date baru
         holidays = set(Holiday.objects.values_list("date", flat=True))
-        # Due date baru dihitung dari hari ini + renewal_days (lewati hari libur)
-        loan.due_at = calculate_due_date(today, policy.renewal_days, holidays)
+        # Lama perpanjangan mengikuti kebijakan, tetapi dibatasi course reserve aktif bila ada
+        # (impor lokal untuk menghindari circular import antara circulation & reserves).
+        from reserves.services import active_reserve_for_item
+
+        renewal_days = policy.renewal_days
+        reserve = active_reserve_for_item(item, now=current)
+        if reserve is not None:
+            renewal_days = min(renewal_days, reserve.loan_days)
+        # Due date baru dihitung dari hari ini + lama perpanjangan (lewati hari libur)
+        loan.due_at = calculate_due_date(today, renewal_days, holidays)
         # Tambah penghitung perpanjangan
         loan.renewal_count += 1
         loan.save(update_fields=["due_at", "renewal_count", "updated_at"])

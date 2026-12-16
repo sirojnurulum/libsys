@@ -7,6 +7,10 @@
 <h1>Katalog Staf</h1>
 {# Judul halaman. #}
 <p>
+  {% if perms.catalog.add_bibliographicrecord %}
+  <a href="{% url 'staff_bib_create' %}" data-testid="catalog-bib-add-link">Tambah Judul</a>
+  {# Tautan ke form tambah judul katalog baru; hanya tampil bagi staf berizin tambah bibliografi. #}
+  {% endif %}
   <a href="{% url 'catalog_import' %}" data-testid="catalog-import-link">Impor Excel</a>
   {# Tautan ke halaman impor katalog dari file Excel. #}
   <a href="{% url 'catalog_export' %}" data-testid="catalog-export-link">Ekspor Excel</a>
@@ -20,12 +24,44 @@
   {# Judul koleksi. #}
   <p>{{ record.author }}{% if record.publication_year %} ({{ record.publication_year }}){% endif %}</p>
   {# Pengarang; tahun terbit ditampilkan dalam tanda kurung jika datanya ada. #}
+  <p>
+    {% if perms.catalog.change_bibliographicrecord %}
+    <a href="{% url 'staff_bib_edit' record.pk %}" data-testid="catalog-bib-edit-link">Ubah Judul</a>
+    {# Tautan ke form ubah catatan bibliografi; perlu izin ubah bibliografi. #}
+    {% endif %}
+    {% if perms.catalog.add_item %}
+    <a href="{% url 'staff_item_create' record.pk %}" data-testid="catalog-item-add-link">Tambah Eksemplar</a>
+    {# Tautan ke form tambah eksemplar fisik untuk judul ini; perlu izin tambah item. #}
+    {% endif %}
+    {% if perms.catalog.delete_bibliographicrecord %}
+    <form method="post" action="{% url 'staff_bib_delete' record.pk %}" style="display:inline">
+      {# Form POST hapus judul katalog; aksi hapus sengaja hanya lewat POST. #}
+      {% csrf_token %}
+      {# Token CSRF wajib Django. #}
+      <button type="submit" data-testid="catalog-bib-delete-button">Hapus Judul</button>
+      {# Tombol submit penghapusan judul katalog. #}
+    </form>
+    {% endif %}
+  </p>
   <ul>
     {# Daftar eksemplar fisik milik judul ini. #}
     {% for item in record.items.all %}
       {# Loop relasi reverse "items" milik record. #}
       <li>{{ item.barcode }} — {{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}
         {# Tampilkan barcode, status eksemplar (label Indonesia), dan kode lokasi bila ada. #}
+        {% if perms.catalog.change_item %}
+        <a href="{% url 'staff_item_edit' item.pk %}" data-testid="catalog-item-edit-link">Ubah Eksemplar</a>
+        {# Tautan ke form ubah eksemplar fisik; perlu izin ubah item. #}
+        {% endif %}
+        {% if perms.catalog.delete_item %}
+        <form method="post" action="{% url 'staff_item_delete' item.pk %}" style="display:inline">
+          {# Form POST hapus eksemplar fisik; aksi hapus sengaja hanya lewat POST. #}
+          {% csrf_token %}
+          {# Token CSRF wajib Django. #}
+          <button type="submit" data-testid="catalog-item-delete-button">Hapus Eksemplar</button>
+          {# Tombol submit penghapusan eksemplar fisik. #}
+        </form>
+        {% endif %}
       </li>
     {% empty %}
       <li>Belum ada eksemplar.</li>

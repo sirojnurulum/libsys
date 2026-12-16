@@ -295,3 +295,64 @@ class WorkstationBooking(models.Model):
     def __str__(self):
         local_start = timezone.localtime(self.start_at)
         return f"{self.workstation.code} {local_start:%Y-%m-%d %H:%M} ({self.status})"
+
+
+# Antrean booking workstation: anggota menunggu slot yang sudah penuh dipesan.
+class BookingWaitlist(models.Model):
+    # Status lifecycle antrean booking.
+    class Status(models.TextChoices):
+        # Menunggu slot dilepas oleh pemesan saat ini.
+        WAITING = "waiting", "Menunggu"
+        # Slot dilepas dan sedang ditawarkan ke anggota ini (batas waktu offered_until).
+        OFFERED = "offered", "Ditawarkan"
+        # Antrean dibatalkan anggota/petugas.
+        CANCELLED = "cancelled", "Dibatalkan"
+        # Penawaran kedaluwarsa karena lewat offered_until.
+        EXPIRED = "expired", "Kedaluwarsa"
+        # Slot berhasil dipenuhi menjadi booking/sesi.
+        FULFILLED = "fulfilled", "Terpenuhi"
+
+    # Workstation yang diantre; PROTECT menjaga integritas riwayat.
+    workstation = models.ForeignKey(
+        Workstation, related_name="waitlist_entries", on_delete=models.PROTECT
+    )
+    # Anggota yang mengantre; PROTECT agar riwayat antrean tetap valid.
+    patron = models.ForeignKey(
+        "patrons.Patron", related_name="booking_waitlist", on_delete=models.PROTECT
+    )
+    # Awal slot yang diinginkan.
+    start_at = models.DateTimeField()
+    # Akhir slot yang diinginkan.
+    end_at = models.DateTimeField()
+    # Status antrean saat ini.
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.WAITING)
+    # Batas waktu penawaran slot (hanya terisi saat status OFFERED).
+    offered_until = models.DateTimeField(null=True, blank=True)
+    # Petugas/anggota yang membuat entri antrean.
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="created_waitlist_entries",
+    )
+    # Waktu pembuatan baris (otomatis).
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Waktu pembaruan terakhir (otomatis).
+    updated_at = models.DateTimeField(auto_now=True)
+
+    # Urutan default: antrean paling awal lebih dulu (urutan penawaran).
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            # Slot antrean harus berakhir setelah waktu mulai.
+            models.CheckConstraint(
+                condition=models.Q(end_at__gt=models.F("start_at")),
+                name="kiosk_waitlist_end_after_start",
+            )
+        ]
+
+    # Representasi teks antrean.
+    def __str__(self):
+        local_start = timezone.localtime(self.start_at)
+        return f"{self.workstation.code} {local_start:%Y-%m-%d %H:%M} ({self.status})"
