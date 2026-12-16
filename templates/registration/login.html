@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Masuk Staf — LibSys{% endblock %}
+{% block content %}
+<h1>Masuk Staf LibSys</h1>
+<form method="post" action="{% url 'staff_login' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" data-testid="staff-login-submit-button">Masuk</button>
+</form>
+{% endblock %}

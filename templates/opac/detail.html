@@ -1,0 +1,30 @@
+{% extends "patrons/base.html" %}
+{% block title %}{{ record.title }} — LibSys{% endblock %}
+{% block patron_content %}
+<p><a href="{% url 'opac_search' %}">Kembali ke katalog</a></p>
+<h1>{{ record.title }}</h1>
+<dl>
+  {% if record.author %}<dt>Pengarang</dt><dd>{{ record.author }}</dd>{% endif %}
+  {% if record.publisher %}<dt>Penerbit</dt><dd>{{ record.publisher }}</dd>{% endif %}
+  {% if record.publication_year %}<dt>Tahun</dt><dd>{{ record.publication_year }}</dd>{% endif %}
+  {% if record.isbn %}<dt>ISBN</dt><dd>{{ record.isbn }}</dd>{% endif %}
+  {% if record.subjects %}<dt>Subjek</dt><dd>{{ record.subjects }}</dd>{% endif %}
+  {% if record.summary %}<dt>Ringkasan</dt><dd>{{ record.summary }}</dd>{% endif %}
+</dl>
+
+{% if can_reserve %}
+<form method="post" action="{% url 'opac_reserve' record.pk %}">
+  {% csrf_token %}
+  <button type="submit" data-testid="opac-reserve-button">Reservasi</button>
+</form>
+{% endif %}
+
+<h2>Eksemplar</h2>
+<ul>
+  {% for item in items %}
+    <li>{{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}</li>
+  {% empty %}
+    <li>Belum ada eksemplar.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

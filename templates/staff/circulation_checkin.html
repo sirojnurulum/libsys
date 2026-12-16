@@ -1,0 +1,21 @@
+{% extends "staff/base.html" %}
+{% load rupiah %}
+{% block staff_title %}Sirkulasi Kembali — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Pengembalian Koleksi</h1>
+{% if error %}<p role="alert" data-testid="checkin-error">{{ error }}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+  <p>
+    <label for="barcode">Barcode eksemplar</label>
+    <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkin-barcode-input">
+  </p>
+  <button type="submit" data-testid="checkin-submit-button">Kembalikan</button>
+</form>
+{% if result %}
+<p data-testid="checkin-result">
+  Selesai. {% if result.fine %}Denda: {{ result.fine.amount_cents|rupiah }}{% else %}Tidak ada denda.{% endif %}
+</p>
+{% endif %}
+{% endblock %}

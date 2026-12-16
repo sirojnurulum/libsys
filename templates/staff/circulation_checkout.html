@@ -1,0 +1,22 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Sirkulasi Pinjam — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Pinjam Koleksi</h1>
+{% if error %}<p role="alert" data-testid="checkout-error">{{ error }}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+  <p>
+    <label for="member">Nomor anggota</label>
+    <input id="member" name="member" value="{{ member }}" required data-testid="checkout-member-input">
+  </p>
+  <p>
+    <label for="barcode">Barcode eksemplar</label>
+    <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkout-barcode-input">
+  </p>
+  <button type="submit" data-testid="checkout-submit-button">Pinjam</button>
+</form>
+{% if loan %}
+<p data-testid="checkout-result">Jatuh tempo: {{ loan.due_at }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Masuk Anggota — LibSys{% endblock %}
+{% block content %}
+<h1>Masuk Anggota</h1>
+<form method="post" action="{% url 'member_login' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" data-testid="member-login-submit-button">Masuk</button>
+</form>
+<p>Belum punya akun? Hubungi petugas perpustakaan untuk pendaftaran.</p>
+{% endblock %}

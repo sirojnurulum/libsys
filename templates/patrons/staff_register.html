@@ -1,0 +1,10 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Daftar Anggota — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Pendaftaran Anggota</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" data-testid="patron-register-submit-button">Daftarkan</button>
+</form>
+{% endblock %}

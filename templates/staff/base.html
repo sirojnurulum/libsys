@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% block staff_title %}Staf — LibSys{% endblock %}{% endblock %}
+{% block content %}
+<header>
+  <nav aria-label="Navigasi staf">
+    <a href="{% url 'staff_home' %}" data-testid="staff-nav-home">Beranda Staf</a>
+    {% if perms.patrons.add_patron %}<a href="{% url 'staff_register_patron' %}" data-testid="staff-nav-register-patron">Daftar Anggota</a>{% endif %}
+    {% if perms.circulation.add_loan %}<a href="{% url 'staff_checkout' %}" data-testid="staff-nav-checkout">Pinjam</a>{% endif %}
+    {% if perms.circulation.change_loan %}<a href="{% url 'staff_checkin' %}" data-testid="staff-nav-checkin">Kembali</a>{% endif %}
+    {% if perms.circulation.can_adjust_fines %}<a href="{% url 'fine_policy_list' %}" data-testid="staff-nav-fine-policies">Pengaturan Denda</a>{% endif %}
+  </nav>
+</header>
+{% if messages %}
+<ul>
+  {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% block staff_content %}{% endblock %}
+{% endblock %}

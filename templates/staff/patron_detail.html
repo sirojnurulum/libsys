@@ -1,0 +1,58 @@
+{% extends "staff/base.html" %}
+{% load rupiah %}
+{% block staff_title %}Anggota {{ patron.member_no }} — LibSys{% endblock %}
+{% block staff_content %}
+<h1>{{ patron.full_name }} <small>({{ patron.member_no }})</small></h1>
+<p>Kategori: {{ patron.get_category_display }} · Masa berlaku: {{ patron.membership_expires_at }} · Status: {% if patron.is_active %}Aktif{% else %}Nonaktif{% endif %}</p>
+<p>Riwayat pribadi: {% if patron.history_retention_opt_in %}Disimpan (opt-in){% else %}Tidak disimpan{% endif %}</p>
+
+<section aria-labelledby="loans-heading">
+  <h2 id="loans-heading">Pinjaman Aktif</h2>
+  {% if active_loans %}
+  <ul>
+    {% for loan in active_loans %}
+    <li>{{ loan.item.bib.title }} — {{ loan.item.barcode }} — jatuh tempo {{ loan.due_at }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Tidak ada pinjaman aktif.</p>{% endif %}
+</section>
+
+<section aria-labelledby="fines-heading">
+  <h2 id="fines-heading">Denda Belum Lunas</h2>
+  {% if outstanding_fines %}
+  <ul>
+    {% for fine in outstanding_fines %}
+    <li>
+      {{ fine.get_reason_display }} — {{ fine.amount_cents|rupiah }}
+      <form method="post" action="{% url 'staff_settle_fine' patron.member_no fine.pk %}">
+        {% csrf_token %}
+        <button type="submit" data-testid="settle-fine-button" aria-label="Lunasi denda {{ fine.pk }}">Lunasi</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Tidak ada denda belum lunas.</p>{% endif %}
+</section>
+
+<section aria-labelledby="restrictions-heading">
+  <h2 id="restrictions-heading">Restriksi Aktif</h2>
+  {% if active_restrictions %}
+  <ul>
+    {% for restriction in active_restrictions %}
+    <li>
+      {{ restriction.reason }}{% if restriction.expires_at %} (sampai {{ restriction.expires_at }}){% endif %}
+      <form method="post" action="{% url 'staff_revoke_restriction' patron.member_no restriction.pk %}">
+        {% csrf_token %}
+        <button type="submit" data-testid="restriction-revoke-button" aria-label="Cabut restriksi {{ restriction.pk }}">Cabut</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Tidak ada restriksi aktif.</p>{% endif %}
+  <form method="post" action="{% url 'staff_add_restriction' patron.member_no %}">
+    {% csrf_token %}
+    {{ restriction_form.as_p }}
+    <button type="submit" data-testid="restriction-submit-button">Tambah restriksi</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "patrons/base.html" %}
+{% block title %}Katalog — LibSys{% endblock %}
+{% block patron_content %}
+<h1>Katalog Perpustakaan</h1>
+<form method="get" action="{% url 'opac_search' %}" role="search">
+  <label for="opac-search-input">Cari judul, pengarang, subjek, atau ISBN</label>
+  <input id="opac-search-input" type="search" name="q" value="{{ query }}" data-testid="opac-search-input">
+  <label for="opac-language-select">Bahasa</label>
+  <select id="opac-language-select" name="language" data-testid="opac-language-select">
+    <option value="">Semua bahasa</option>
+    {% for lang in languages %}
+      <option value="{{ lang }}" {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option>
+    {% endfor %}
+  </select>
+  <label>
+    <input type="checkbox" name="available" value="1" {% if available == "1" %}checked{% endif %} data-testid="opac-available-checkbox">
+    Hanya tersedia
+  </label>
+  <button type="submit" data-testid="opac-search-submit-button">Cari</button>
+</form>
+
+{% if query %}<p>Hasil untuk: <strong>{{ query }}</strong></p>{% endif %}
+<ul>
+  {% for record in records %}
+    <li>
+      <a href="{% url 'opac_detail' record.pk %}" data-testid="opac-result-link">{{ record.title }}</a>
+      {% if record.author %} — {{ record.author }}{% endif %}
+      {% if record.publication_year %} ({{ record.publication_year }}){% endif %}
+      <span>Ketersediaan: {{ record.available_count }} eksemplar</span>
+    </li>
+  {% empty %}
+    <li>Tidak ada koleksi yang ditemukan.</li>
+  {% endfor %}
+</ul>
+
+{% if page_obj.has_other_pages %}
+<nav aria-label="Halaman hasil">
+  {% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
+  <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&language={{ selected_language|urlencode }}&available={{ available|urlencode }}&page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

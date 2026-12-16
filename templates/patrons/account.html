@@ -1,0 +1,54 @@
+{% extends "patrons/base.html" %}
+{% load rupiah %}
+{% block title %}Akun Saya — LibSys{% endblock %}
+{% block patron_content %}
+<h1>Akun Saya</h1>
+<p>{{ patron.full_name }} ({{ patron.member_no }}) — {{ patron.get_category_display }}</p>
+<p>Masa berlaku: {{ patron.membership_expires_at }}</p>
+
+<h2>Pinjaman Aktif</h2>
+<ul>
+  {% for loan in active_loans %}
+    <li>
+      {{ loan.item.bib.title }} — jatuh tempo {{ loan.due_at }}
+      <form method="post" action="{% url 'account_renew' loan.pk %}" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" data-testid="renew-loan-button">Perpanjang</button>
+      </form>
+    </li>
+  {% empty %}
+    <li>Tidak ada pinjaman aktif.</li>
+  {% endfor %}
+</ul>
+
+<h2>Riwayat Pinjam</h2>
+{% if patron.history_retention_opt_in %}
+<ul>
+  {% for loan in history %}
+    <li>{{ loan.item.bib.title }} — dikembalikan {{ loan.returned_at }}</li>
+  {% empty %}
+    <li>Belum ada riwayat.</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Riwayat tidak disimpan karena Anda tidak mengaktifkan penyimpanan riwayat.</p>
+{% endif %}
+
+<h2>Denda Belum Lunas</h2>
+<ul>
+  {% for fine in outstanding_fines %}
+    <li>Denda {{ fine.amount_cents|rupiah }} — {{ fine.get_reason_display }}</li>
+  {% empty %}
+    <li>Tidak ada denda.</li>
+  {% endfor %}
+</ul>
+
+<h2>Reservasi</h2>
+<ul>
+  {% for hold in active_holds %}
+    <li>{{ hold.bib.title }} — {{ hold.get_status_display }}{% if hold.expires_at %} (berlaku sampai {{ hold.expires_at }}){% endif %}</li>
+  {% empty %}
+    <li>Tidak ada reservasi aktif.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

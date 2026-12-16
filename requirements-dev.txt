@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest
+pytest-django
+factory_boy
+hypothesis
+ruff
+pyright

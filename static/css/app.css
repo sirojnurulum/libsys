@@ -1,0 +1,5 @@
+/* LibSys base styles — replace with Tailwind standalone CLI build as UI grows. */
+:root { color-scheme: light; font-family: system-ui, sans-serif; }
+body { margin: 0; line-height: 1.5; }
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem; }

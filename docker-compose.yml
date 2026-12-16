@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: libsys
+      POSTGRES_USER: libsys
+      POSTGRES_PASSWORD: libsys
+    ports:
+      - "5432:5432"
+    volumes:
+      - libsys_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U libsys"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  libsys_pgdata:

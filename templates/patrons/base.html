@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<header>
+  <nav aria-label="Navigasi katalog">
+    <a href="{% url 'opac_search' %}" data-testid="public-nav-catalog">Katalog</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'member_account' %}" data-testid="public-nav-account">Akun Saya</a>
+      <form method="post" action="{% url 'member_logout' %}" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" data-testid="logout-button">Keluar</button>
+      </form>
+    {% else %}
+      <a href="{% url 'member_login' %}" data-testid="public-nav-login">Masuk</a>
+    {% endif %}
+  </nav>
+</header>
+{% block patron_content %}{% endblock %}
+{% endblock %}

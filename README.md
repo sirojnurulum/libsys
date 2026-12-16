@@ -1,0 +1,322 @@
+# LibSys
+
+**LibSys** is a free and open-source Integrated Library System (ILS) for a central, national-scale public library operating from a single location.
+
+It brings three systems together in one modular platform:
+
+- **Library management (ILS)** — catalog, copies, membership, circulation, fines, holds, reports, and public OPAC.
+- **Digital library** — in-library e-book reading with access controls, no public download endpoints, and patron watermarking.
+- **Public computer management** — a staff dashboard and lightweight kiosk agent to manage visitor sessions on library workstations.
+
+LibSys is designed to run **on-premises** on a local server inside the library building, using a Docker Compose deployment, with no mandatory cloud dependency.
+
+> **Project status: early design and planning.**
+> There is no working application yet. The repository currently contains the approved design documents and the MIT license. The implementation plan and source code are being prepared. Do not deploy this in production until the implementation, tests, and security review are complete.
+
+---
+
+## Table of Contents
+
+- [Project Status](#project-status)
+- [Why LibSys](#why-libsys)
+- [Planned Features](#planned-features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Design Documentation](#design-documentation)
+- [Roadmap](#roadmap)
+- [Installation and Deployment](#installation-and-deployment)
+- [Open Source, Free to Use, and Built with AI](#open-source-free-to-use-and-built-with-ai)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+- [Legal Disclaimer and Limitation of Liability](#legal-disclaimer-and-limitation-of-liability)
+
+---
+
+## Project Status
+
+**Current phase: design approved; implementation not started.**
+
+What exists today:
+
+- [x] Product research and feature benchmarking against established ILS platforms.
+- [x] Approved system design: [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md).
+- [x] MIT License.
+- [ ] Implementation plan.
+- [ ] Application source code.
+- [ ] Automated tests.
+- [ ] Docker deployment.
+- [ ] Production security review.
+
+The README will be updated as implementation milestones are completed. Until then, any quick-start commands would be misleading, so none are listed. This is intentional.
+
+---
+
+## Why LibSys
+
+Many libraries operate with spreadsheets, disconnected spreadsheets, or legacy tools that do not cover modern needs. LibSys is designed around a few core ideas:
+
+1. **One integrated system.** Catalog, circulation, digital collections, and visitor computers share the same membership and catalog data.
+2. **Correct rules first.** Loan policies and fines are data-driven and configurable by staff, not hardcoded across screens.
+3. **Public access with strong privacy.** The OPAC is open to the public, while reading history is private by default and retained only with the patron's opt-in.
+4. **On-premises and resilient.** The library keeps ownership of its data and can operate on a local network, even with intermittent internet access.
+5. **Built for high-volume single-campus operation.** The design targets a large central library in one building without unnecessary multi-branch SaaS complexity.
+
+Primary users:
+
+- **Library visitors and patrons** — search the catalog, manage their loans, and read in-library e-books.
+- **Librarians and catalogers** — manage bibliographic records, copies, and collections.
+- **Circulation desk staff** — check items in and out, manage holds, fines, and patron accounts.
+- **Kiosk/IT staff** — monitor and control public computers from one dashboard.
+- **Administrators** — configure policies, roles, fine rules, and system settings.
+
+---
+
+## Planned Features
+
+The full product is delivered in phases, starting from a correct core rather than many half-built modules.
+
+### Phase 1 — Foundation (MVP)
+
+- **Catalog and copies**
+  - Bibliographic records with title, author, publisher, year, language, ISBN, subjects, DDC, summary, and cover.
+  - Physical copies with unique barcode, item type, location, condition, status, and optional replacement price.
+  - Excel import/export and PostgreSQL full-text search.
+- **Membership**
+  - Patrons registered by staff (no self-registration in Phase 1).
+  - Membership categories, expiry dates, QR cards, and member login using member number or email + password.
+  - Private-by-default reading history with explicit opt-in.
+- **Circulation**
+  - Checkout, check-in, renewal, holds/reservation queues, and holiday calendar.
+  - Idempotent scan endpoints so duplicate scans do not create duplicate transactions.
+  - Data-driven `LoanPolicy` per patron category and item type.
+  - **Staff fine settings page** for daily fine rate, multiplier, grace period, maximum fine cap, blocking thresholds, overdue-item limits, and default replacement price.
+  - Manual patron restrictions with reason, staff actor, expiry date, and audit trail.
+  - Current-staff-only visibility of active loans and outstanding obligations.
+  - Privacy anonymization: when a patron has not opted in and a returned loan has no unpaid fine, the loan's link to the patron is removed while preserving aggregate statistics.
+- **Public OPAC and patron account**
+  - Public search with facets, availability, and catalog detail pages.
+  - Patron account area to view active loans, renew, reserve, and view personal history only when opted in.
+- **Digital library**
+  - Staff upload and publish PDF/EPUB e-books.
+  - Private file storage — never served from a public URL.
+  - Browser-based streaming viewer with download/print controls disabled and patron watermarking.
+  - Access restricted to authenticated patrons on computers inside the library network (trusted CIDR ranges).
+- **Kiosk workstation management**
+  - Register public PCs and monitor online/offline status.
+  - Visitor sessions with time limits using QR/member login or staff-created guest sessions.
+  - Lock/unlock, restart, log off, and shut down commands from the staff dashboard.
+  - Visual floor/location map of workstations.
+  - Python kiosk agent for Windows and Linux that enforces local session timeout when the server is temporarily unreachable.
+- **Operations**
+  - Basic reports: circulation, collection, membership, overdue, fines, popular titles, with Excel/PDF export.
+  - Email notifications (scheduled reminders, overdue, hold-ready); optional WhatsApp gateway.
+  - Docker Compose deployment, database backups, structured logging, and error tracking.
+
+### Phase 2 — Depth
+
+- PC booking and queues, session extensions with daily quotas, browsing modes (restricted/whitelist vs. general), and print quotas.
+- E-book lending with parallel-copy quotas, loan duration, and watermarking.
+- OAI-PMH/Dublin Core endpoint for a simple repository.
+- Stock taking with barcode scanners, ISBN lookup from Google Books/Open Library, printed barcode/QR labels.
+- PWA/offline read-only OPAC, advanced reports, scheduled exports, dashboards.
+- Optional online fine payment via hosted payment page.
+
+### Phase 3 — Advanced ILS Parity
+
+- Acquisitions (vendors, budgets, purchase orders, receiving, invoices) and serials (subscriptions, check-in, claims).
+- Authority control, MARC21 import/export, Z39.50/SRU copy cataloging.
+- Interlibrary loan/resource sharing and course reserves where relevant.
+- SSO via OIDC/SAML/LDAP, SIP2/self-check kiosks, ERM/eHoldings/eUsage (COUNTER).
+- Multi-location branches and transit (future schema readiness).
+
+### Phase 4 — National Program Features (separate decision required)
+
+- Legal deposit, national bibliography, ISBN/ISSN/ISMN agency workflows, union catalog, digital preservation, and web archiving.
+
+These are not part of the current implementation unless separately commissioned and scoped.
+
+---
+
+## Technology Stack
+
+LibSys deliberately favors mature, boring, well-supported tools that are easy to operate on-premises.
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Language | **Python 3.12+** | Widely available, strong library ecosystem |
+| Backend framework | **Django LTS** | Built-in auth, permissions, admin, migrations, ORM |
+| Database | **PostgreSQL** | Transactions, constraints, partial indexes, full-text search, `pg_trgm` |
+| UI | **Django Templates + HTMX + Alpine.js + Tailwind CSS** | Server-rendered, lightweight, no SPA build required for core workflows |
+| Staff backoffice | **Customized Django Admin + dedicated staff screens** | Fast coverage for CRUD; custom circulation, fine settings, and kiosk dashboards |
+| Search | **PostgreSQL FTS + trigram** | Meilisearch/Typesense deferred until measurements justify them |
+| Background work | **Management commands + cron/systemd timers** | Celery/Redis deferred until actually needed |
+| E-book viewer | **pdf.js / epub.js in browser** | Private file streaming; no public download endpoint |
+| File storage | **Local disk or S3-compatible storage** | Private by default |
+| Kiosk control | **Python agent (Windows service / Linux daemon) + web dashboard** | Device token authentication over LAN |
+| Deployment | **Docker Compose: Gunicorn + Nginx + PostgreSQL** | On-premises, local data ownership |
+| Tests and quality | **pytest, pytest-django, factory_boy, Hypothesis, Playwright, ruff, pyright/mypy** | Unit, property-based, E2E, lint, and type checks |
+| Primary UI language | **Bahasa Indonesia** | i18n-ready |
+
+---
+
+## Architecture
+
+LibSys is a **modular monolith**: one Django application with clear module boundaries rather than microservices or Kubernetes.
+
+### Django Modules
+
+| Module | Responsibility |
+|---|---|
+| `catalog` | Bibliographic records, copies/items, catalog search, import/export |
+| `patrons` | Patron records, categories, membership, cards, privacy preferences |
+| `circulation` | Loans, holds, fines, payments, loan policies, holiday calendar |
+| `digital` | E-books, digital collection access, streaming viewer, future lending |
+| `kiosk` | Workstations, kiosk policies, visitor sessions, agent commands, floor map |
+| `notifications` | Email/WhatsApp templates, scheduled messages, delivery logs |
+| `reports` | Aggregate queries, Excel/PDF exports, scheduled reports |
+| `core` | Audit log, RBAC, system settings, shared job runner utilities |
+
+### Key Design Principles
+
+- **Bibliographic record ≠ item.** A title's metadata is separate from each physical copy (barcode, location, condition, status).
+- **Policies are data.** Loan rules and fine calculations come from configurable policies, not scattered hardcoded logic.
+- **Idempotent scan operations.** Checkout/check-in accept idempotency keys; duplicate scans do not alter state.
+- **Time handling.** Store UTC; display `Asia/Jakarta`; due dates account for the library holiday calendar.
+- **Money handling.** Store integers in cents (rupiah), never floating point.
+- **Audit trail.** Critical staff actions and data changes are recorded in an audit log.
+- **Granular RBAC.** Roles include Admin, Librarian, Circulation Staff, Kiosk Staff, and Patron, with explicit permissions such as `can_adjust_fines`.
+- **Kiosk separation.** Kiosk agents authenticate per device over the LAN; the public web tier is not the kiosk control plane.
+- **Privacy by default.** Reading history is not exposed unless the patron opts in; staff only see active loans and outstanding obligations.
+
+### Core Workflows
+
+1. **Checkout** — validate active patron, lendable item, restrictions, and configured blocking rules (unpaid fine threshold or overdue-item limit), compute due date from policy + holidays, record loan, return quickly.
+2. **Check-in** — close loan, calculate late fine, activate next hold if any, handle lost/damaged status, and anonymize patron linkage for non-opt-in patrons when there is no unpaid fine.
+3. **Fine calculation** — `min(cap, max(0, overdue_days - grace_days) × daily_rate × multiplier)`, configured by staff through the fine settings page.
+4. **Holds** — title-level queue, shelf pickup window, notification, fulfillment at checkout.
+5. **Renewal** — check renewal limit, active holds, overdue status, and restrictions.
+6. **E-book access** — authenticated patron from a trusted in-library network opens a short-lived streamed viewer session, with download/print disabled and a visible patron watermark.
+7. **Patron registration** — staff creates the account, sets initial credentials/activation, assigns category and expiry, and issues a QR card.
+8. **Kiosk session** — visitor authenticates via card/QR or staff-created guest session; agent locks the desktop into the session, counts down, accepts staff extensions, and resets for the next visitor. Local timeout still applies if the server is unreachable.
+9. **Notifications** — scheduled jobs generate reminders (H-1), overdue notices, and hold-ready notices using templates and rate limits.
+
+See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-design.md) for data models, scope boundaries, non-functional requirements, and testing strategy.
+
+---
+
+## Design Documentation
+
+- **System design (approved):** [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md)
+- **Implementation plans:** will be stored under `docs/superpowers/plans/` as they are written.
+- **License:** [`LICENSE`](LICENSE) (MIT)
+
+---
+
+## Roadmap
+
+| Milestone | Scope | Status |
+|---|---|---|
+| Research & Design | Feature research, stack selection, approved specification | Complete |
+| Core ILS Plan | Implementation plan for scaffold, core, catalog, patrons, circulation, fine settings, OPAC | In progress |
+| Core ILS MVP | Working Phase 1 core modules with automated tests | Planned |
+| Digital & Kiosk MVP | E-book streaming access control and kiosk dashboard/agent | Planned |
+| Operations & Deployment | Notifications, reports, backups, Docker Compose, monitoring | Planned |
+| Phase 2 | Booking, e-book lending, OAI-PMH, stock taking, PWA, advanced reports | Planned |
+| Phase 3 | Acquisitions, serials, MARC21/authority, Z39.50/SRU, SSO, SIP2, ERM | Planned |
+| Phase 4 | National program features (only if separately commissioned) | Not scoped |
+
+---
+
+## Installation and Deployment
+
+There is **no installable release yet**. The repository contains design documentation only.
+
+Planned deployment model:
+
+- Docker Compose on a local server: **Nginx → Gunicorn → Django**, with **PostgreSQL** and private persistent storage for digital files.
+- Daily PostgreSQL backups with a documented and tested restore procedure.
+- Environment-based configuration; no secrets committed to the repository.
+- LAN reachability for staff screens and kiosk agents; public OPAC exposure carefully reviewed before internet-facing deployment.
+
+Development setup instructions, environment variables, migration commands, test commands, and seed/demo data instructions will be added as soon as the project scaffold lands in the first implementation task.
+
+---
+
+## Open Source, Free to Use, and Built with AI
+
+LibSys is an **open-source project released under the MIT License**. Anyone may use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, subject to the license terms. It is intended to be free to use, self-host, and adapt — including by libraries with limited budgets.
+
+The project is **built with AI assistance**. Code, documentation, architecture notes, and tests may be generated or drafted with the help of AI tools and reviewed by human contributors. AI assistance makes the project faster to develop, but it does not guarantee correctness, security, legal compliance, or fitness for any particular purpose. Every deployment should be independently reviewed, tested, and maintained by the operator.
+
+What this means in practice:
+
+- You are free to use and modify LibSys at no charge under the MIT License.
+- You are responsible for how you deploy, configure, and operate it.
+- If you need legal, regulatory, privacy, copyright, or compliance advice for your library, consult qualified professionals in your jurisdiction.
+
+---
+
+## Contributing
+
+Contributions are welcome once the initial implementation scaffold exists.
+
+General expectations:
+
+- Open an issue to discuss significant changes before submitting large pull requests.
+- Follow the project's design documents and keep changes small, focused, and tested.
+- Include automated tests for non-trivial logic, especially circulation rules, fines, privacy, access control, and money handling.
+- Do not commit secrets, real patron data, production credentials, or personal data.
+- Keep user-facing text accessible and available for internationalization.
+- Respect the privacy-by-default design: reading history must not be exposed without opt-in.
+
+---
+
+## Security
+
+Security issues should be reported responsibly. Do not publish exploit details, credentials, or sensitive data in a public issue. Until a private security contact is formally published, use the repository's private maintainer contact channels where available.
+
+Never test against production data or real patron records. Use local, anonymized test fixtures only.
+
+---
+
+## License
+
+LibSys is licensed under the **MIT License**. See [`LICENSE`](LICENSE) for the full text.
+
+---
+
+## Legal Disclaimer and Limitation of Liability
+
+**Please read this section carefully before using LibSys.**
+
+LibSys is provided by its authors, maintainers, and contributors on an **"AS IS"** and **"AS AVAILABLE"** basis, **without warranties of any kind**, whether express, implied, or statutory, including but not limited to warranties of merchantability, fitness for a particular purpose, title, non-infringement, accuracy, completeness, security, or uninterrupted operation.
+
+To the maximum extent permitted by applicable law, the authors, maintainers, contributors, and copyright holders of LibSys shall **not be liable** for any claim, damages, losses, liabilities, costs, or expenses — whether direct, indirect, incidental, special, consequential, exemplary, or punitive — arising from or in connection with:
+
+- use, misuse, inability to use, or reliance on LibSys or its documentation;
+- errors, omissions, bugs, defects, or AI-generated inaccuracies in the software or documentation;
+- data loss, corruption, unauthorized access, service interruption, or security incidents;
+- failure of the software to comply with any law, regulation, standard, policy, or contractual obligation;
+- library operations, circulation decisions, fine assessments, blocking decisions, patron disputes, or financial records;
+- copyright, licensing, or intellectual property issues related to catalog records, metadata, imported data, e-books, digital files, or other content uploaded or managed by users;
+- personal data protection, privacy, retention, or disclosure obligations;
+- content available through public computers, kiosks, or internet browsing sessions;
+- access controls, e-book restrictions, watermarking, or technical protection measures, which can be bypassed and are not guaranteed to prevent copying or misuse;
+- procurement, deployment, configuration, integration, or maintenance performed by the library or any third party; or
+- any other use of the software.
+
+**LibSys is not a legal service and does not provide legal, compliance, privacy, tax, or regulatory advice.** The project's scope is technical software development only. Libraries, operators, and users are solely responsible for:
+
+- determining whether their use complies with applicable laws and regulations, including library and archive laws, copyright and licensing rules, personal data protection laws, child and visitor protection rules, accessibility requirements, records-retention rules, and e-book/digital-content licensing terms;
+- obtaining any permits, licenses, consents, and approvals required for their operations;
+- publishing their own privacy notices, terms of use, and policies for patrons and visitors;
+- securing their servers, networks, backups, credentials, e-book files, and patron data;
+- supervising public computer and kiosk usage and enforcing their institution's acceptable-use policies; and
+- consulting qualified legal counsel or other professionals for their specific circumstances.
+
+The MIT License contains the binding warranty disclaimer and limitation of liability for this project. This README's disclaimer explains the project's intent and does not replace or modify the license. Nothing in this README creates a partnership, joint venture, fiduciary relationship, or assumption of legal responsibility by the project's authors or contributors for any library's operations or compliance obligations.
+
+If any provision of this disclaimer is held unenforceable in a particular jurisdiction, the remaining provisions shall remain in effect to the fullest extent permitted by law.
+
+By using, copying, modifying, or distributing LibSys, you acknowledge that you have read and understood the license and this disclaimer.

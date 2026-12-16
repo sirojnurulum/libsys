@@ -1,0 +1,33 @@
+{% extends "staff/base.html" %}
+{% load rupiah %}
+{% block staff_title %}Pengaturan Denda — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Pengaturan Denda</h1>
+<p><a href="{% url 'fine_policy_create' %}" data-testid="fine-policy-create-link">Tambah kebijakan</a></p>
+<table>
+  <thead>
+    <tr>
+      <th>Kategori</th><th>Jenis koleksi</th><th>Lama pinjam</th>
+      <th>Denda/hari</th><th>Pengali</th><th>Tenggang</th><th>Maksimal</th>
+      <th>Ambang blokir</th><th>Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for policy in policies %}
+    <tr data-testid="fine-policy-row">
+      <td>{{ policy.get_patron_category_display }}</td>
+      <td>{{ policy.get_item_type_display }}</td>
+      <td>{{ policy.loan_days }} hari</td>
+      <td>{{ policy.fine_per_day_cents|rupiah }}</td>
+      <td>{{ policy.fine_multiplier }}×</td>
+      <td>{{ policy.fine_grace_days }} hari</td>
+      <td>{{ policy.fine_cap_cents|rupiah }}</td>
+      <td>{{ policy.block_fine_threshold_cents|rupiah }}</td>
+      <td><a href="{% url 'fine_policy_edit' policy.pk %}" data-testid="fine-policy-edit-link">Ubah</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9">Belum ada kebijakan denda.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
