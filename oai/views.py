@@ -352,7 +352,10 @@ def _list_records(request, root, now, params, *, verb: str, with_metadata: bool)
         if with_metadata:
             container.append(record_el)
         else:
-            container.append(record_el.find(f"{{{OAI_NS}}}header"))
+            # Header selalu dibuat oleh _record_element; pastikan tidak None.
+            header_el = record_el.find(f"{{{OAI_NS}}}header")
+            assert header_el is not None
+            container.append(header_el)
     if has_more:
         last = page_rows[-1]
         next_token = signing.dumps(

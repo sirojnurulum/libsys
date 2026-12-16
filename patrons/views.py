@@ -104,7 +104,7 @@ def staff_add_restriction(request, member_no: str):
         try:
             # Delegasi ke service circulation.add_restriction (validasi & audit log ada di sana)
             add_restriction(
-                patron_id=patron.id,
+                patron_id=patron.pk,
                 reason=form.cleaned_data["reason"],
                 actor=request.user,
                 expires_at=form.cleaned_data["expires_at"],

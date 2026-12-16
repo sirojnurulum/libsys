@@ -1,8 +1,13 @@
 # Model data inti modul akuisisi: vendor, pesanan pembelian, dan baris pesanan.
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
 
 
 # Vendor mitra pengadaan koleksi (toko buku, distributor, dsb).
@@ -32,6 +37,9 @@ class Vendor(models.Model):
 
 # Pesanan pembelian (purchase order) koleksi kepada satu vendor.
 class PurchaseOrder(models.Model):
+    # Reverse relation dari baris pesanan (dibuat Django, diketik untuk pyright).
+    lines: "RelatedManager[PurchaseOrderLine]"
+
     # Pilihan status siklus hidup pesanan pembelian.
     class Status(models.TextChoices):
         DRAFT = "draft", "Draf"
@@ -89,6 +97,10 @@ class PurchaseOrder(models.Model):
 
 # Satu baris judul dalam pesanan pembelian (jumlah, harga satuan, dan jumlah diterima).
 class PurchaseOrderLine(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi order dan bibliografi.
+    order_id: int
+    bib_id: int | None
+
     # Pesanan induk; baris ikut terhapus bila pesanan dihapus.
     order = models.ForeignKey(PurchaseOrder, related_name="lines", on_delete=models.CASCADE)
     # Bibliografi katalog terkait (opsional); diset null bila bibliografi dihapus.

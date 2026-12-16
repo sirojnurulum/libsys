@@ -46,7 +46,7 @@ class EbookForm(forms.ModelForm):
 
     # Validasi tambahan: konsistensi ekstensi, ukuran, dan header/magic file.
     def clean(self):
-        cleaned = super().clean()
+        cleaned = super().clean() or {}
         uploaded = cleaned.get("file")
         fmt = cleaned.get("format")
         # Hanya validasi isi file jika ada upload baru dan format dipilih.

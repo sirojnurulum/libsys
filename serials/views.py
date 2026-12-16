@@ -176,7 +176,7 @@ def staff_serial_issue_add(request, pk: int):
     else:
         # Tampilkan error validasi form pertama dalam Bahasa Indonesia.
         first_error = next(iter(form.errors.values()))[0]
-        messages.error(request, first_error)
+        messages.error(request, str(first_error))
     return _redirect_detail(subscription.pk)
 
 

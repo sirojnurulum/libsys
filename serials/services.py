@@ -258,7 +258,7 @@ def receive_issue(issue_id, *, actor, received_date=None) -> SerialIssue:
                 "subscription_id": issue.subscription_id,
                 "volume": issue.volume,
                 "issue_number": issue.issue_number,
-                "received_date": issue.received_date.isoformat(),
+                "received_date": clean_received.isoformat(),
             },
         )
     return issue

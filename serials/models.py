@@ -1,13 +1,21 @@
 # Model data modul serials: langganan terbitan berkala dan daftar terbitannya.
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
 
 # Langganan satu judul terbitan berkala (jurnal, majalah, surat kabar) dari vendor.
 class SerialSubscription(models.Model):
+    # Kolom FK dan reverse relation yang dibuat Django (diketik untuk pyright).
+    bib_id: int
+    issues: "RelatedManager[SerialIssue]"
+
     # Pilihan frekuensi terbit langganan.
     class Frequency(models.TextChoices):
         MONTHLY = "monthly", "Bulanan"
@@ -61,6 +69,9 @@ class SerialSubscription(models.Model):
 
 # Satu terbitan (issue) dari sebuah langganan terbitan berkala.
 class SerialIssue(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi subscription.
+    subscription_id: int
+
     # Pilihan status siklus hidup terbitan.
     class Status(models.TextChoices):
         EXPECTED = "expected", "Diharapkan"

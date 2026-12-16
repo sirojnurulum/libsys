@@ -5,6 +5,8 @@ from django.db import models
 
 class AuditLog(models.Model):
     """Catatan audit: siapa melakukan apa terhadap entitas mana dan kapan."""
+    # Atribut tampilan sementara untuk template (diisi dari metadata saat render).
+    metadata_json: str
     # Pelaku aksi; nullable dan SET_NULL agar log tetap ada meski user dihapus.
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL

@@ -1,7 +1,12 @@
 # Model data ERM (Electronic Resource Management): sumber daya elektronik dan data penggunaan.
+from typing import TYPE_CHECKING
+
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
 
 # Lama (hari) sebelum tanggal akhir lisensi dianggap akan berakhir.
 EXPIRING_WINDOW_DAYS = 30
@@ -9,6 +14,9 @@ EXPIRING_WINDOW_DAYS = 30
 
 # Sumber daya elektronik berlangganan (e-book, database, e-journal, situs web).
 class ErmResource(models.Model):
+    # Reverse relation dari data penggunaan (dibuat Django, diketik untuk pyright).
+    usage_records: "RelatedManager[EUsageRecord]"
+
     # Jenis sumber daya elektronik yang dikelola.
     class ResourceType(models.TextChoices):
         E_BOOK = "e_book", "E-Book"

@@ -58,6 +58,8 @@ def export_patrons_workbook() -> BytesIO:
     # Buat workbook Excel berisi seluruh data anggota dan kembalikan sebagai BytesIO (posisi di awal).
     wb = Workbook()
     ws = wb.active
+    # Workbook baru selalu punya sheet aktif; pastikan ke pemeriksa tipe.
+    assert ws is not None
     ws.title = "Anggota"  # nama sheet yang juga dicari saat impor
     # Baris header; safe_excel_cell mencegah formula injection pada nilai sel
     ws.append([safe_excel_cell(value) for value in PATRON_HEADERS])
@@ -99,6 +101,8 @@ def import_patrons_workbook(file, *, actor) -> PatronImportResult:
     wb = load_workbook(file, data_only=True)  # data_only=True -> baca nilai hasil formula, bukan rumusnya
     # Pakai sheet "Anggota" bila ada, jika tidak pakai sheet aktif
     ws = wb["Anggota"] if "Anggota" in wb.sheetnames else wb.active
+    # Sheet hasil pilihan harus ada sebelum nilainya dibaca.
+    assert ws is not None
     rows = list(ws.values)
     if not rows:
         raise ValueError("Berkas Excel kosong.")

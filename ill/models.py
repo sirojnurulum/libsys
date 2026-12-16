@@ -1,4 +1,6 @@
 # Model data modul Interlibrary Loan (ILL): permintaan pinjam koleksi antar perpustakaan.
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -63,6 +65,9 @@ class IllRequest(models.Model):
                 name="ill_due_date_requires_received",
             ),
         ]
+
+    if TYPE_CHECKING:
+        def get_status_display(self) -> str: ...
 
     def __str__(self):
         return f"ILL #{self.pk}: {self.title} ({self.get_status_display()})"

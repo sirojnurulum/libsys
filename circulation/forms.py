@@ -65,7 +65,7 @@ class FinePolicyForm(forms.ModelForm):
 
     def clean(self):
         # Validasi lintas-field tambahan sebelum form dianggap valid
-        cleaned = super().clean()
+        cleaned = super().clean() or {}
         # Pengali denda minimal 1 agar denda tidak nol/negatif
         if cleaned.get("fine_multiplier") is not None and cleaned["fine_multiplier"] < 1:
             self.add_error("fine_multiplier", "Pengali minimal 1.")
@@ -100,7 +100,7 @@ class FinePolicyForm(forms.ModelForm):
         instance.replacement_price_cents = self.cleaned_data["replacement_price_rupiah"] * 100
         if commit:
             instance.save()
-            self._save_m2m()  # simpan relasi many-to-many bila ada
+            self.save_m2m()  # simpan relasi many-to-many bila ada
         return instance
 
 

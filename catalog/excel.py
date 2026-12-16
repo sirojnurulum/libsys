@@ -92,6 +92,8 @@ def export_catalog_workbook() -> BytesIO:
     # Buat workbook Excel baru dengan satu sheet "Katalog".
     wb = Workbook()
     ws = wb.active
+    # Workbook baru selalu punya sheet aktif; pastikan ke pemeriksa tipe.
+    assert ws is not None
     ws.title = "Katalog"
     # Tulis baris header (setiap sel melalui safe_excel_cell untuk cegah formula injection).
     ws.append([safe_excel_cell(value) for value in CATALOG_HEADERS])
@@ -205,6 +207,8 @@ def import_catalog_workbook(file) -> CatalogImportResult:
     wb = load_workbook(file, data_only=True)
     # Gunakan sheet "Katalog" bila ada; jika tidak, sheet aktif.
     ws = wb["Katalog"] if "Katalog" in wb.sheetnames else wb.active
+    # Sheet hasil pilihan harus ada sebelum nilainya dibaca.
+    assert ws is not None
     # Baca seluruh nilai sel menjadi list of rows.
     rows = list(ws.values)
     # File tanpa baris sama sekali dianggap error.

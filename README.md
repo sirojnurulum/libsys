@@ -4,13 +4,13 @@
 
 It brings two systems together in one modular platform:
 
-- **Library management (ILS)** — catalog, copies, membership, circulation, fines, holds, reports, acquisitions, serials, reserves, interlibrary loan, and public OPAC.
-- **Digital library** — in-library e-book reading with access controls, no public download endpoints, and patron watermarking.
+- **Library management (ILS)** — catalog, copies, membership, circulation, fines, holds, reports, acquisitions, serials, reserves, interlibrary loan, ERM, SIP2 self-check, and public OPAC.
+- **Digital library** — in-library e-book reading with access controls, no public download endpoints, patron watermarking, and e-book lending licenses.
 
 LibSys is designed to run **on-premises** on a local server inside the library building, using a Docker Compose deployment, with no mandatory cloud dependency.
 
 > **Project status: working implementation in active hardening (pre-production).**
-> Core ILS, digital library, OAI-PMH, PWA offline OPAC, circulation completeness, hold/notification lifecycle, search/audit trail, acquisitions, serials, course reserves, and interlibrary loan are implemented and covered by automated tests (`pytest`, 300+ tests). Security hardening, CI, and production deployment configuration are in place. Review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
+> Core ILS, digital library, OAI-PMH, PWA offline OPAC, circulation completeness, hold/notification lifecycle, search/audit trail, acquisitions, serials, course reserves, interlibrary loan, ERM/eHoldings/eUsage, SIP2 self-check, i18n (Indonesian/English), and a Swiss-minimal cyan UI are implemented and covered by automated tests (447 regular tests + 4 Playwright E2E tests). Review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
 ---
 
@@ -18,10 +18,11 @@ LibSys is designed to run **on-premises** on a local server inside the library b
 
 - [Project Status](#project-status)
 - [Why LibSys](#why-libsys)
-- [Planned Features](#planned-features)
+- [Implemented Features](#implemented-features)
+- [Out of Scope and Removed Features](#out-of-scope-and-removed-features)
 - [Technology Stack](#technology-stack)
 - [Architecture](#architecture)
-- [Design Documentation](#design-documentation)
+- [Documentation](#documentation)
 - [Roadmap](#roadmap)
 - [Installation and Deployment](#installation-and-deployment)
 - [Open Source, Free to Use, and Built with AI](#open-source-free-to-use-and-built-with-ai)
@@ -34,33 +35,35 @@ LibSys is designed to run **on-premises** on a local server inside the library b
 
 ## Project Status
 
-**Current phase: Phase 1 core operations implemented in development (pre-production hardening).**
+**Current phase: Phase 1–3 core operations implemented, pre-production hardening.**
 
 What exists today:
 
-- [x] Product research and feature benchmarking against established ILS platforms.
-- [x] Approved system design: [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md).
+- [x] Product research and approved system design: [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md).
 - [x] MIT License.
 - [x] Core ILS: catalog, patrons, circulation, fines, holds, OPAC, reports, Excel import/export, QR labels, notifications, seed data.
-- [x] Circulation completeness (W1): hold expiry/renewal lifecycle, holiday handling, manual fine adjustments, and restriction/payment flows.
+- [x] Catalog completeness: staff CRUD for bibliographic records/items, Excel import, ISBN API import (Google Books/Open Library), cover upload, MARC21 import/export, authority control.
+- [x] Circulation completeness (W1): hold expiry/renewal lifecycle, holiday handling, manual fine adjustments, lost/damaged handling, and restriction/payment flows.
 - [x] Hold and notification lifecycle (W2): hold cancellation/expiry, customizable notification templates, daily notification rate limit, and systemd timer units.
-- [x] Search, facets, and audit log viewer (W4): PostgreSQL full-text/faceted OPAC and staff audit trail page.
-- [x] Digital e-books with in-library network access controls, private streaming, and e-book lending quotas.
-- [x] OAI-PMH/Dublin Core endpoint for metadata harvesting.
-- [x] PWA/offline read-only OPAC, stock taking, acquisitions, serials, course reserves, and ILL.
-- [x] Automated tests (`pytest`, 251+ tests), production Docker Compose configuration, security hardening, and CI.
+- [x] Search, facets, and audit log viewer (W4): PostgreSQL full-text/faceted OPAC with trigram fallback and staff audit trail page.
+- [x] Digital e-books with in-library network access controls, private streaming, e-book lending quotas/licenses, and upload size limit.
+- [x] OAI-PMH/Dublin Core endpoint for metadata harvesting (`/oai/`).
+- [x] PWA/offline read-only OPAC, stock taking, acquisitions, serials, course reserves, ILL, ERM/eHoldings/eUsage, and SIP2 self-check server.
+- [x] Reports/analytics dashboards, Excel/PDF export, scheduled exports with email and systemd timer.
+- [x] i18n Indonesian (default) and English with flag dropdown language switcher; Swiss-minimal cyan UI design system.
+- [x] Automated tests (447 regular tests + 4 E2E tests), production Docker Compose configuration, security hardening, and CI.
 - [ ] Production security review and TLS termination configured for your institution.
-- [ ] Remaining Phase 3 roadmap items (see Roadmap).
+- [ ] Remaining hardening items (see Roadmap).
 
-Implementation specifications and plans live under `docs/superpowers/`. The software is usable for development and internal evaluation; review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
+Implementation plans live under `docs/superpowers/plans/`. The software is usable for development and internal evaluation; review security, backup/restore, e-book licensing, and privacy requirements before serving real users.
 
 ---
 
 ## Why LibSys
 
-Many libraries operate with spreadsheets, disconnected spreadsheets, or legacy tools that do not cover modern needs. LibSys is designed around a few core ideas:
+Many libraries operate with spreadsheets or legacy tools that do not cover modern needs. LibSys is built around a few core ideas:
 
-1. **One integrated system.** Catalog, circulation, digital collections, and visitor computers share the same membership and catalog data.
+1. **One integrated system.** Catalog, circulation, digital collections, and self-check share the same membership and catalog data.
 2. **Correct rules first.** Loan policies and fines are data-driven and configurable by staff, not hardcoded across screens.
 3. **Public access with strong privacy.** The OPAC is open to the public, while reading history is private by default and retained only with the patron's opt-in.
 4. **On-premises and resilient.** The library keeps ownership of its data and can operate on a local network, even with intermittent internet access.
@@ -69,68 +72,60 @@ Many libraries operate with spreadsheets, disconnected spreadsheets, or legacy t
 Primary users:
 
 - **Library visitors and patrons** — search the catalog, manage their loans, and read in-library e-books.
-- **Librarians and catalogers** — manage bibliographic records, copies, and collections.
+- **Librarians and catalogers** — manage bibliographic records, copies, authorities, and collections.
 - **Circulation desk staff** — check items in and out, manage holds, fines, and patron accounts.
-- **Administrators** — configure policies, roles, fine rules, and system settings.
+- **Administrators** — configure policies, roles, fine rules, networks, and system settings.
 
 ---
 
-## Planned Features
+## Implemented Features
 
-The full product is delivered in phases, starting from a correct core rather than many half-built modules.
+### Core ILS
 
-### Phase 1 — Foundation (MVP)
+| Area | Capabilities |
+|---|---|
+| **Catalog** | Bibliographic records and physical copies, staff CRUD, Excel import/export, ISBN API import, cover upload, MARC21 import/export, authority control (names/subjects), QR/barcode labels, stock taking |
+| **Patrons** | Staff registration, membership categories, expiry dates, QR cards, import/export, member login (member number or email + password), manual restrictions with expiry/audit, fine settlement, private-by-default reading history with opt-in |
+| **Circulation** | Checkout, check-in, renewal, idempotent scan endpoints, data-driven `LoanPolicy`, holidays, lost/damaged item handling, manual fines, `Payment` recording (manual settlement), blocking rules, fine settings page, anonymization on return |
+| **Holds** | Title-level queue, shelf pickup window (`HOLD_SHELF_DAYS`), ready/expired/cancelled lifecycle, fulfillment at checkout, hold-ready notification |
+| **OPAC** | Public search with facets (author, subject, year, item type), availability, detail pages with cover, PostgreSQL FTS with `pg_trgm` typo fallback, patron account area, PWA/offline read-only OPAC |
+| **Search & audit** | Faceted OPAC, trigram fallback, staff audit log viewer (`/staf/audit-log/`) |
+| **Reports** | Dashboard, collection/circulation/overdue/fines/member/popular/location/monthly/active-member reports, Excel/PDF export, scheduled reports (`ReportSchedule`) emailed via `run_scheduled_exports` |
+| **Notifications** | Email templates, reminders (H-1), overdue, hold-ready, daily rate limit, delivery log page, optional WhatsApp gateway (`send_whatsapp_notifications`) |
+| **Acquisitions** | Vendors, purchase orders with line items and totals, ordering, receiving, cancellation |
+| **Serials** | Subscriptions, issue tracking, claims (`claim_serials`) |
+| **Course reserves** | Staff course management with shorter loan periods, public `/reserve/` listing |
+| **ILL** | Interlibrary loan request lifecycle: create, ship, receive, return, cancel |
+| **ERM** | Electronic resources (e-book, database, e-journal, website), licenses with expiry window, monthly eUsage records (searches, downloads, record views), public `/erm/` listing |
+| **SIP2 self-check** | TCP SIP2 server for self-check terminals: login `93`, checkout `11`, check-in `09`, renew `29`, patron status `63`, item status `17`; uses existing circulation domain rules |
 
-- **Catalog and copies**
-  - Bibliographic records with title, author, publisher, year, language, ISBN, subjects, DDC, summary, and cover.
-  - Physical copies with unique barcode, item type, location, condition, status, and optional replacement price.
-  - Excel import/export and PostgreSQL full-text search.
-- **Membership**
-  - Patrons registered by staff (no self-registration in Phase 1).
-  - Membership categories, expiry dates, QR cards, and member login using member number or email + password.
-  - Private-by-default reading history with explicit opt-in.
-- **Circulation**
-  - Checkout, check-in, renewal, holds/reservation queues, and holiday calendar.
-  - Idempotent scan endpoints so duplicate scans do not create duplicate transactions.
-  - Data-driven `LoanPolicy` per patron category and item type.
-  - **Staff fine settings page** for daily fine rate, multiplier, grace period, maximum fine cap, blocking thresholds, overdue-item limits, and default replacement price.
-  - Manual patron restrictions with reason, staff actor, expiry date, and audit trail.
-  - Current-staff-only visibility of active loans and outstanding obligations.
-  - Privacy anonymization: when a patron has not opted in and a returned loan has no unpaid fine, the loan's link to the patron is removed while preserving aggregate statistics.
-- **Public OPAC and patron account**
-  - Public search with facets, availability, and catalog detail pages.
-  - Patron account area to view active loans, renew, reserve, and view personal history only when opted in.
-- **Digital library**
-  - Staff upload and publish PDF/EPUB e-books.
-  - Private file storage — never served from a public URL.
-  - Browser-based streaming viewer with download/print controls disabled and patron watermarking.
-  - Access restricted to authenticated patrons on computers inside the library network (trusted CIDR ranges).
-- **Operations**
-  - Basic reports: circulation, collection, membership, overdue, fines, popular titles, with Excel/PDF export.
-  - Email notifications (scheduled reminders, overdue, hold-ready); optional WhatsApp gateway.
-  - Docker Compose deployment, database backups, structured logging, and error tracking.
+### Digital library
 
-### Phase 2 — Depth
+- Staff upload and publish PDF/EPUB e-books (size limit `EBOOK_MAX_UPLOAD_BYTES`, default 20 MB).
+- Private file storage — never served from a public URL; Nginx blocks `/private-media/`.
+- Browser-based streaming viewer with download/print controls disabled and patron watermarking.
+- Access restricted to authenticated patrons on computers inside configured library network CIDRs (**Staf → Jaringan**).
+- E-book lending with license/parallel-copy quotas, loan duration, borrow/return, and license management.
 
-- E-book lending with parallel-copy quotas, loan duration, and watermarking.
-- OAI-PMH/Dublin Core endpoint for a simple repository.
-- Stock taking with barcode scanners, ISBN lookup from Google Books/Open Library, printed barcode/QR labels.
-- PWA/offline read-only OPAC, advanced reports, scheduled exports, dashboards.
-- Optional online fine payment via hosted payment page.
+### Platform, UI, and integration
 
-### Phase 3 — Advanced ILS Parity
+- **OAI-PMH:** `/oai/` serves Dublin Core metadata from the public catalog.
+- **PWA/offline OPAC:** `/manifest.webmanifest`, `/sw.js`, `/offline/`.
+- **UI design system:** Swiss minimalism with cyan palette (`static/css/app.css`), shared tokens/components, flag-based language dropdown.
+- **i18n:** Indonesian and English (`LANGUAGES` `id`/`en`, default `id`), `LocaleMiddleware`, translations in `locale/*/LC_MESSAGES/django.po`/`.mo`, `/i18n/setlang/` (`set_language`).
+- **Health check:** `/healthz/` verifies application and database connectivity.
 
-- Acquisitions (vendors, budgets, purchase orders, receiving, invoices) and serials (subscriptions, check-in, claims).
-- Authority control, MARC21 import/export, Z39.50/SRU copy cataloging.
-- Interlibrary loan/resource sharing and course reserves where relevant.
-- SSO via OIDC/SAML/LDAP, SIP2/self-check, ERM/eHoldings/eUsage (COUNTER).
-- Multi-location branches and transit (future schema readiness).
+---
 
-### Phase 4 — National Program Features (separate decision required)
+## Out of Scope and Removed Features
 
-- Legal deposit, national bibliography, ISBN/ISSN/ISMN agency workflows, union catalog, digital preservation, and web archiving.
+Explicitly **not part of the current implementation** (unless separately commissioned and scoped):
 
-These are not part of the current implementation unless separately commissioned and scoped.
+- **Removed:** kiosk/PC control, kiosk agent, PC booking/waitlist, and the `Petugas Kiosk` role. Current roles: Admin, Pustakawan, Petugas Sirkulasi, Anggota.
+- **SSO** via OIDC/SAML/LDAP.
+- **Multi-location branches and transit** (future schema readiness only).
+- **Online payment gateway** — payments are recorded manually by staff via `Payment`.
+- **Phase 4 national program features** (legal deposit, national bibliography, ISBN/ISSN/ISMN agency workflows, union catalog, digital preservation, web archiving) — these require a separate mandate.
 
 ---
 
@@ -140,18 +135,19 @@ LibSys deliberately favors mature, boring, well-supported tools that are easy to
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | **Python 3.12+** | Widely available, strong library ecosystem |
-| Backend framework | **Django LTS** | Built-in auth, permissions, admin, migrations, ORM |
-| Database | **PostgreSQL** | Transactions, constraints, partial indexes, full-text search, `pg_trgm` |
-| UI | **Django Templates + HTMX + Alpine.js + Tailwind CSS** | Server-rendered, lightweight, no SPA build required for core workflows |
-| Staff backoffice | **Customized Django Admin + dedicated staff screens** | Fast coverage for CRUD; custom circulation and fine settings screens |
+| Language | **Python 3.13** (3.12+ compatible) | Strong library ecosystem |
+| Backend framework | **Django 5.2** | Built-in auth, permissions, admin, migrations, ORM, i18n |
+| Database | **PostgreSQL 16** | Transactions, constraints, partial indexes, full-text search, `pg_trgm` |
+| UI | **Django Templates + HTMX + Alpine.js + CSS design system** | Server-rendered, lightweight; Swiss minimal cyan palette |
+| Staff backoffice | **Customized Django Admin + dedicated staff screens** | Fast CRUD coverage; custom circulation and fine settings screens |
 | Search | **PostgreSQL FTS + trigram** | Meilisearch/Typesense deferred until measurements justify them |
-| Background work | **Management commands + cron/systemd timers** | Celery/Redis deferred until actually needed |
+| Background work | **Management commands + systemd timers** | Celery/Redis deferred until actually needed |
 | E-book viewer | **pdf.js / epub.js in browser** | Private file streaming; no public download endpoint |
-| File storage | **Local disk or S3-compatible storage** | Private by default |
+| File storage | **Private local volume** (`private_media`) | Never publicly served |
 | Deployment | **Docker Compose: Gunicorn + Nginx + PostgreSQL** | On-premises, local data ownership |
-| Tests and quality | **pytest, pytest-django, factory_boy, Hypothesis, Playwright, ruff, pyright/mypy** | Unit, property-based, E2E, lint, and type checks |
-| Primary UI language | **Bahasa Indonesia** | i18n-ready |
+| Key libraries | **openpyxl, qrcode, reportlab, Pillow, gunicorn, sentry-sdk (optional)** | Excel, QR, PDF, images, WSGI, error monitoring |
+| Tests and quality | **pytest, pytest-django, factory_boy, Hypothesis, Playwright, ruff, pyright** | Unit, property-based, E2E, lint; type checking setup in progress |
+| Primary UI language | **Bahasa Indonesia** (English available) | i18n via `locale/` |
 
 ---
 
@@ -163,17 +159,20 @@ LibSys is a **modular monolith**: one Django application with clear module bound
 
 | Module | Responsibility |
 |---|---|
-| `catalog` | Bibliographic records, copies/items, catalog search, import/export |
-| `patrons` | Patron records, categories, membership, cards, privacy preferences |
+| `catalog` | Bibliographic records, copies/items, catalog search, MARC21, authority, ISBN import, covers, stock taking, import/export |
+| `patrons` | Patron records, categories, membership, cards, restrictions, privacy preferences |
 | `circulation` | Loans, holds, fines, payments, loan policies, holiday calendar |
-| `digital` | E-books, digital collection access, streaming viewer, future lending |
+| `digital` | E-books, allowed networks, streaming viewer, lending licenses/loans |
 | `acquisitions` | Vendors, purchase orders, and receiving |
-| `serials` | Serial subscriptions and issue tracking |
+| `serials` | Serial subscriptions, issue tracking, claims |
 | `reserves` | Course reserves with shorter loan periods |
 | `ill` | Interlibrary loan requests |
+| `erm` | Electronic resources, licenses, eUsage records |
+| `sip2` | SIP2 self-check protocol and TCP server |
 | `notifications` | Email/WhatsApp templates, scheduled messages, delivery logs |
 | `reports` | Aggregate queries, Excel/PDF exports, scheduled reports |
-| `core` | Audit log, RBAC, system settings, shared job runner utilities |
+| `oai` | OAI-PMH Dublin Core endpoint |
+| `core` | Audit log, RBAC, system settings, staff login, PWA endpoints, health check |
 
 ### Key Design Principles
 
@@ -183,28 +182,29 @@ LibSys is a **modular monolith**: one Django application with clear module bound
 - **Time handling.** Store UTC; display `Asia/Jakarta`; due dates account for the library holiday calendar.
 - **Money handling.** Store integers in cents (rupiah), never floating point.
 - **Audit trail.** Critical staff actions and data changes are recorded in an audit log.
-- **Granular RBAC.** Roles include Admin, Librarian, Circulation Staff, and Patron, with explicit permissions such as `can_adjust_fines`.
+- **Granular RBAC.** Roles include Admin, Pustakawan, Petugas Sirkulasi, and Anggota, with explicit permissions such as `can_adjust_fines`.
 - **Privacy by default.** Reading history is not exposed unless the patron opts in; staff only see active loans and outstanding obligations.
 
 ### Core Workflows
 
-1. **Checkout** — validate active patron, lendable item, restrictions, and configured blocking rules (unpaid fine threshold or overdue-item limit), compute due date from policy + holidays, record loan, return quickly.
+1. **Checkout** — validate active patron, lendable item, restrictions, and configured blocking rules (unpaid fine threshold or overdue-item limit), compute due date from policy + holidays, record loan.
 2. **Check-in** — close loan, calculate late fine, activate next hold if any, handle lost/damaged status, and anonymize patron linkage for non-opt-in patrons when there is no unpaid fine.
-3. **Fine calculation** — `min(cap, max(0, overdue_days - grace_days) × daily_rate × multiplier)`, configured by staff through the fine settings page.
-4. **Holds** — title-level queue, shelf pickup window, notification, fulfillment at checkout.
+3. **Fine calculation** — `min(cap, max(0, overdue_days - grace_days) × daily_rate × multiplier)`, configured by staff through the fine settings page; staff can add manual fines and record payments.
+4. **Holds** — title-level queue, shelf pickup window, notification, fulfillment at checkout, expiry job.
 5. **Renewal** — check renewal limit, active holds, overdue status, and restrictions.
-6. **E-book access** — authenticated patron from a trusted in-library network opens a short-lived streamed viewer session, with download/print disabled and a visible patron watermark.
+6. **E-book access** — authenticated patron from a trusted in-library network opens a short-lived streamed viewer session, with download/print disabled and a visible patron watermark; lending licenses enforce quota and duration.
 7. **Patron registration** — staff creates the account, sets initial credentials/activation, assigns category and expiry, and issues a QR card.
-8. **Notifications** — scheduled jobs generate reminders (H-1), overdue notices, and hold-ready notices using templates and rate limits.
+8. **Notifications** — scheduled jobs generate reminders (H-1), overdue notices, and hold-ready notices using templates and rate limits; optional WhatsApp channel.
 
 See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-design.md) for data models, scope boundaries, non-functional requirements, and testing strategy.
 
 ---
 
-## Design Documentation
+## Documentation
 
-- **System design (approved):** [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md)
-- **Implementation plans:** will be stored under `docs/superpowers/plans/` as they are written.
+- **System design:** [`docs/superpowers/specs/2026-12-16-libsys-design.md`](docs/superpowers/specs/2026-12-16-libsys-design.md)
+- **Implementation plans:** [`docs/superpowers/plans/`](docs/superpowers/plans/) — historical plans for each workstream (core ILS, digital library, e-book lending, OAI-PMH, PWA OPAC, stock taking, operations, circulation/hold completeness, search/audit, catalog completeness, ISBN, MARC, acquisitions, serials, reserves, ILL, ERM, SIP2, WhatsApp, i18n, advanced reports, ops validation).
+- **Restore drill runbook:** [`scripts/restore_drill.md`](scripts/restore_drill.md)
 - **License:** [`LICENSE`](LICENSE) (MIT)
 
 ---
@@ -214,12 +214,13 @@ See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-desi
 | Milestone | Scope | Status |
 |---|---|---|
 | Research & Design | Feature research, stack selection, approved specification | Complete |
-| Core ILS Plan | Implementation plan for scaffold, core, catalog, patrons, circulation, fine settings, OPAC | In progress |
-| Core ILS MVP | Working Phase 1 core modules with automated tests | Planned |
-| Digital Library MVP | E-book streaming access control and lending | Implemented |
-| Operations & Deployment | Notifications, reports, backups, Docker Compose, monitoring | Planned |
-| Phase 2 | E-book lending, OAI-PMH, stock taking, PWA, advanced reports, serials, reserves, ILL | Implemented |
-| Phase 3 | Acquisitions, serials, MARC21/authority, Z39.50/SRU, SSO, SIP2, ERM | Planned |
+| Core ILS MVP | Core modules, catalog, patrons, circulation, OPAC, reports, exports | Implemented |
+| Digital Library | E-book streaming access control and lending licenses | Implemented |
+| Operations & Deployment | Notifications, reports, backups, Docker Compose, monitoring, load test, restore drill | Implemented |
+| Phase 2 | OAI-PMH, stock taking, PWA, advanced reports, serials, reserves, ILL | Implemented |
+| Phase 3 (non-SSO) | Acquisitions, MARC21/authority, SIP2 self-check, ERM/eHoldings/eUsage, i18n | Implemented |
+| Hardening | Type checking setup (Pyright), production security review, TLS per institution | In progress |
+| Out of scope | SSO (OIDC/SAML/LDAP), multi-location/transit, online payment gateway | Not planned |
 | Phase 4 | National program features (only if separately commissioned) | Not scoped |
 
 ---
@@ -228,29 +229,51 @@ See the [approved design document](docs/superpowers/specs/2026-12-16-libsys-desi
 
 ### Local development
 
-Requirements: Python 3.12+, Docker (for PostgreSQL), and `make` (or run the underlying commands manually).
+Requirements: Python 3.12+ (3.13 recommended), Docker (for PostgreSQL), and `make` (or run the underlying commands manually).
 
 ```bash
-cp .env.example .env
-make setup        # create .venv (Python 3.13) and install dependencies
+make setup        # create .venv (Python 3.13 via uv if available) and install requirements-dev.txt
 make db-up        # start PostgreSQL 16 via Docker Compose
 make migrate      # run migrations
 make roles        # create/update staff role groups
-make seed         # optional demo data (idempotent)
-make run          # http://localhost:8000
+make seed         # optional demo data (idempotent; runs migrate + roles + seed_demo)
+make run          # setup + db-up + migrate + roles, then http://localhost:8000
 ```
 
-Useful commands: `make test`, `make lint`, `make check`, `make superuser`. Development defaults use `DEBUG=1` and a local PostgreSQL container; do not use development defaults in production.
+Useful commands:
+
+```bash
+make test         # pytest (regular suite)
+make e2e          # Playwright smoke tests (Chrome channel required)
+make lint         # ruff check .
+make check        # Django system check
+make superuser    # create Django superuser
+make db-down      # stop PostgreSQL container
+```
+
+Development `make` targets run with `DEBUG=1` and a local PostgreSQL container. Copy `.env.example` to `.env` for the documented environment defaults; never use development defaults in production.
+
+### Tests, E2E, and load smoke test
+
+- **Regular suite:** `make test` runs `pytest -q` against PostgreSQL. Baseline: **447 regular tests**; the suite is warning-free under `-W error::DeprecationWarning`.
+- **E2E:** `make e2e` runs `pytest tests/e2e -m e2e -q` (4 tests) using Playwright (`playwright` dev dependency) with system Chrome (`channel="chrome"`, headless). Screenshots of failures are written to `playwright/screenshots/`. Install dev dependencies with `make setup` (or `pip install -r requirements-dev.txt`); Chrome must be installed.
+- **Load smoke test:** `scripts/load_test.py` (stdlib only) sends parallel GET requests and reports latency/failures:
+  ```bash
+  make load-test BASE_URL=http://127.0.0.1:8000 LOAD_REQUESTS=20 LOAD_CONCURRENCY=4
+  # or directly:
+  .venv/bin/python scripts/load_test.py --base-url http://127.0.0.1:8000 --path /katalog/ --requests 20 --concurrency 4
+  ```
+- **CI:** `.github/workflows/ci.yml` runs `ruff check .`, `python manage.py check`, `python manage.py makemigrations --check --dry-run`, and `pytest -q` against PostgreSQL 16 on pushes and pull requests. Pyright type checking configuration is being added (in progress); it is not yet a verified blocking CI step.
 
 ### Production (Docker Compose)
 
-The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** and private persistent volumes for static files and e-books. Nginx serves static files, proxies application requests to `web:8000`, forwards `X-Real-IP`/`X-Forwarded-For`/`X-Forwarded-Proto`, and explicitly blocks `/private-media/` (e-book files are only streamed through authenticated Django views).
+The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** and private persistent volumes for static files and e-books. Nginx serves static files, proxies application requests to `web:8000`, forwards `X-Real-IP`/`X-Forwarded-For`/`X-Forwarded-Proto`, and explicitly blocks `/private-media/` (e-book files are only streamed through authenticated Django views). Nginx also denies `/staf/` and `/admin/` for clients outside internal networks (localhost, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), rate-limits login endpoints, and adds security headers/HSTS. There are no `/api/` or kiosk routes.
 
 1. Copy the production environment template and set **strong, unique secrets**:
 
    ```bash
    cp .env.prod.example .env.prod
-   # edit .env.prod: SECRET_KEY, POSTGRES_PASSWORD, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS
+   # edit .env.prod: SECRET_KEY, POSTGRES_PASSWORD, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, SMTP
    chmod 600 .env.prod
    ```
 
@@ -261,20 +284,20 @@ The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** an
 2. Start the stack:
 
    ```bash
-   make prod-up      # docker compose -f docker-compose.prod.yml up -d --build
+   make prod-up      # docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
    ```
 
-   The `web` service runs migrations, `collectstatic`, then Gunicorn (`exec`, configurable with `GUNICORN_WORKERS`/`GUNICORN_THREADS`/`GUNICORN_TIMEOUT`). Check `/healthz/` once the stack is ready — it also verifies database connectivity. Nginx resolves `web` dynamically via Docker DNS; after rebuilding `web`, Nginx reconnects automatically, though restarting Nginx is safe if needed.
+   The `web` service runs migrations, `collectstatic`, then Gunicorn (`exec`, configurable with `GUNICORN_WORKERS`/`GUNICORN_THREADS`/`GUNICORN_TIMEOUT`). Check `/healthz/` once the stack is ready — it verifies application and database connectivity. Nginx resolves `web` dynamically via Docker DNS; after rebuilding `web`, Nginx reconnects automatically, though restarting Nginx is safe if needed.
 
 3. Backups: run `make backup` (or `scripts/backup_db.sh` from cron/systemd timer). It runs `pg_dump` inside the `db` container, writes a permissions-restricted (`600`) gzip file to `backups/` (directory `700`), verifies the archive with `gzip -t`, and keeps `RETENTION_DAYS` (default 14) days. The script never sources `.env.prod` as shell code, so strong passwords with special characters are safe.
 
-   Restore (destructive — overwrites the target database; always take a backup first):
+   Restore (destructive — overwrites the target database; always take a backup first, and only run manually as an authorized operator):
 
    ```bash
    scripts/restore_db.sh backups/libsys-YYYYMMDD-HHMMSS.sql.gz
    ```
 
-   The restore script verifies the gzip archive, asks for explicit confirmation, then streams the dump into `psql` with `ON_ERROR_STOP=1`. Run a backup/restore drill before go-live and periodically after that.
+   The restore script verifies the gzip archive, asks for explicit confirmation (type `YA`), then streams the dump into `psql` with `ON_ERROR_STOP=1`. Follow the full monthly runbook in [`scripts/restore_drill.md`](scripts/restore_drill.md) — it restores only to a disposable database/stack (`libsys_restore_drill`, project `libsys_drill`) and never against production data.
 
 4. Stop the stack with `make prod-down`. Logs and container health can be inspected with `docker compose -f docker-compose.prod.yml logs`.
 
@@ -282,20 +305,50 @@ The production stack is **Nginx → Gunicorn → Django** with **PostgreSQL** an
 
 ### Scheduled jobs, OAI-PMH, and runtime settings
 
-- **systemd timers:** example units live in `deploy/` — `libsys-notifications.timer`/`.service` (scheduled reminders, overdue, hold-ready notifications) and `libsys-expire-holds.timer`/`.service` (daily hold expiry). Install them on the host with `systemctl enable --now` and adjust paths/user to your deployment.
+- **systemd timers:** example units live in `deploy/` — `libsys-notifications.timer`/`.service` (`send_notifications`, hourly), `libsys-expire-holds.timer`/`.service` (`expire_holds`, daily), and `libsys-reports.timer`/`.service` (`run_scheduled_exports`, daily). Install them on the host with `systemctl enable --now` and adjust paths/user to your deployment.
+- **Other management commands:** `send_whatsapp_notifications`, `claim_serials`, and `sip2_server --host 127.0.0.1 --port 6001` (add `--check` to validate configuration without serving).
 - **OAI-PMH:** set `OAI_REPOSITORY_NAME`, `OAI_ADMIN_EMAIL`, and `OAI_PAGE_SIZE` in `.env`/`.env.prod` (or the shell environment). The endpoint is `/oai/` and serves Dublin Core metadata from the public catalog.
 - **Notifications:** `NOTIFICATION_DAILY_LIMIT` caps sends per recipient+kind per day (`0` disables the cap).
+- **WhatsApp (optional):** set `WHATSAPP_API_URL` (gateway endpoint) and `WHATSAPP_API_TOKEN` (optional bearer token); when the URL is empty, WhatsApp sending is skipped. Numbers are normalized to Indonesian `628...` format.
+- **SIP2 credentials:** `SIP2_LOGIN_USER` (default `sip2`) and `SIP2_LOGIN_PASSWORD` (default `sip2pass`); override both outside development.
+- **e-Book and hold limits:** `EBOOK_MAX_UPLOAD_BYTES` (default `20971520` = 20 MB) and `HOLD_SHELF_DAYS` (default `3`).
 - **Logging and login rate limit:** `LOG_LEVEL` accepts `DEBUG`, `INFO` (default), `WARNING`, `ERROR`, or `CRITICAL`; logs are written to console as `timestamp LEVEL logger message`. `LOGIN_RATE_LIMIT_ATTEMPTS` (default `20` per 300 seconds) controls Django-side failed-login throttling per IP+path in addition to the Nginx `limit_req` rule.
-- **Local example:** `.env.example` documents the development defaults for these variables; `.env.prod.example` is the safe production template.
+- **Monitoring (optional):** `SENTRY_DSN` (empty disables Sentry), `SENTRY_ENVIRONMENT` (default `development`), `SENTRY_TRACES_SAMPLE_RATE` (default `0.0`); invalid values fail safe to disabled/`0.0`.
+- **Local examples:** `.env.example` documents the development defaults; `.env.prod.example` is the safe production template.
 
-### Tests and CI
+### Environment variables
 
-- `make test` runs the Django test suite with PostgreSQL.
-- `make lint` runs `ruff check .`; `make check` runs Django system checks.
-- `manage.py makemigrations --check --dry-run` verifies no migrations are missing.
-- GitHub Actions workflow `.github/workflows/ci.yml` runs lint, Django checks, migration check, and tests against PostgreSQL 16 on pushes and pull requests.
-- Current baseline: 251+ automated tests.
-- Note: `pyright` is installed in dev dependencies, but Django dynamic attributes (`.objects`, query results) currently produce hundreds of basic-mode errors without stubs, so it is not yet a blocking CI step.
+All variables are read from the process environment (or `.env.prod` for Docker Compose); secrets must never be committed.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DEBUG` | `0` | `1` enables development mode |
+| `SECRET_KEY` | dev-only in `DEBUG=1`; required in production | Must be ≥50 chars, non-placeholder when `DEBUG=0` |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated allowed hosts |
+| `CSRF_TRUSTED_ORIGINS` | empty | Comma-separated trusted HTTPS origins |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `libsys` / `libsys` / `libsys` | Database connection |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | `localhost` / `5432` | Database host/port (`db` in Compose) |
+| `TRUSTED_PROXY_CIDRS` | `127.0.0.1/32,::1/128` | Trusted proxy ranges for client IP detection |
+| `TRUST_PROXY_SSL` | `0` | Trust `X-Forwarded-Proto: https` |
+| `SESSION_COOKIE_SECURE` / `CSRF_COOKIE_SECURE` | `0` | Secure cookie flags |
+| `SECURE_SSL_REDIRECT` | `0` | Force HTTPS redirect |
+| `LOG_LEVEL` | `INFO` | `DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL` |
+| `LOGIN_RATE_LIMIT_ATTEMPTS` | `20` | Failed logins per IP+path in 300 s before HTTP 429 |
+| `NOTIFICATION_DAILY_LIMIT` | `0` | Daily sends per recipient+kind (`0` = unlimited) |
+| `HOLD_SHELF_DAYS` | `3` | Days a ready hold stays on the pickup shelf |
+| `EBOOK_MAX_UPLOAD_BYTES` | `20971520` | Maximum e-book upload size (20 MB) |
+| `DEFAULT_FROM_EMAIL` | `libsys@localhost` | Default sender address |
+| `EMAIL_BACKEND` | `django.core.mail.backends.console.EmailBackend` | SMTP backend in production |
+| `EMAIL_HOST` / `EMAIL_PORT` | `localhost` / `25` | SMTP server |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | empty | SMTP credentials |
+| `EMAIL_USE_TLS` / `EMAIL_USE_SSL` | `0` | SMTP TLS/SSL flags |
+| `OAI_REPOSITORY_NAME` / `OAI_ADMIN_EMAIL` / `OAI_PAGE_SIZE` | `LibSys Library` / `admin@example.org` / `50` | OAI-PMH identity and page size |
+| `SENTRY_DSN` / `SENTRY_ENVIRONMENT` / `SENTRY_TRACES_SAMPLE_RATE` | empty / `development` / `0.0` | Optional error monitoring |
+| `WHATSAPP_API_URL` / `WHATSAPP_API_TOKEN` | empty | Optional WhatsApp gateway |
+| `SIP2_LOGIN_USER` / `SIP2_LOGIN_PASSWORD` | `sip2` / `sip2pass` | SIP2 terminal login (override outside dev) |
+| `GUNICORN_WORKERS` / `GUNICORN_THREADS` / `GUNICORN_TIMEOUT` | `3` / `4` / `120` | Gunicorn worker settings in Compose |
+| `ENV_FILE` / `COMPOSE_FILE` / `BACKUP_DIR` / `RETENTION_DAYS` | `.env.prod` / `docker-compose.prod.yml` / `backups` / `14` | Backup/restore script settings |
+| `BASE_URL` / `LOAD_REQUESTS` / `LOAD_CONCURRENCY` | `http://127.0.0.1:8000` / `20` / `4` | `make load-test` settings |
 
 ---
 
@@ -315,7 +368,7 @@ What this means in practice:
 
 ## Contributing
 
-Contributions are welcome once the initial implementation scaffold exists.
+Contributions are welcome.
 
 General expectations:
 
@@ -323,8 +376,9 @@ General expectations:
 - Follow the project's design documents and keep changes small, focused, and tested.
 - Include automated tests for non-trivial logic, especially circulation rules, fines, privacy, access control, and money handling.
 - Do not commit secrets, real patron data, production credentials, or personal data.
-- Keep user-facing text accessible and available for internationalization.
+- Keep user-facing text accessible and translated (Indonesian and English).
 - Respect the privacy-by-default design: reading history must not be exposed without opt-in.
+- Keep code comments in Indonesian consistent with the existing codebase style.
 
 ---
 
@@ -336,6 +390,7 @@ Built-in hardening in the application:
 
 - **Security headers** (`core.middleware.SecurityHeadersMiddleware`): defaults for `Content-Security-Policy` (`default-src 'self'`, `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data:`, `frame-src 'self'`, `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`), `X-Content-Type-Options: nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin`. Existing per-view headers (such as the e-book stream CSP) are preserved. Nginx adds equivalent headers plus HSTS at the edge.
 - **Login rate limiting** (`core.middleware.LoginRateLimitMiddleware`): failed POST logins on `/masuk/`, `/staf/login/`, and `/admin/login/` are counted per client IP + path in Django cache (300-second window); reaching `LOGIN_RATE_LIMIT_ATTEMPTS` (default 20) returns HTTP 429 with an Indonesian message, and a successful login (302) clears the counter. Nginx `limit_req_zone login_limit` provides a second layer.
+- **Internal network restriction** (`deploy/nginx.conf`): `/staf/` and `/admin/` return 403 for clients outside private/internal networks; `/private-media/` always returns 404.
 - **Password validators**: Django `MinimumLengthValidator` (minimum 8 characters), `CommonPasswordValidator`, and `NumericPasswordValidator` are enabled.
 - **Structured logging**: console logging configured with timestamp, level, logger name, and message; level controlled by `LOG_LEVEL` (default `INFO`, invalid values fail startup).
 - **Secrets and cookies**: production refuses empty/short/placeholder `SECRET_KEY`; TLS proxy, secure cookies, CSRF trusted origins, and trusted proxy CIDRs are environment-driven as documented above.

@@ -4,6 +4,7 @@ import json
 import re
 import urllib.error
 import urllib.request
+from email.message import Message
 
 # Header User-Agent dikirim agar layanan publik mengenali asal request.
 USER_AGENT = "LibSys-ISBN-Import/1.0 (+https://libsys.local)"
@@ -246,7 +247,7 @@ def _fetch_json(opener, url: str, timeout: int):
         # Sebagian respons palsu/klien bisa mengisi status >= 400 tanpa raise.
         status = getattr(response, "status", None)
         if isinstance(status, int) and status >= 400:
-            raise urllib.error.HTTPError(url, status, f"HTTP {status}", {}, None)
+            raise urllib.error.HTTPError(url, status, f"HTTP {status}", Message(), None)
         raw = response.read()
     if isinstance(raw, bytes):
         raw = raw.decode("utf-8")

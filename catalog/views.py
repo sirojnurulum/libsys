@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -254,7 +255,7 @@ def opac_cover(request, pk: int):
     except OSError as exc:
         raise Http404("Sampul tidak tersedia.") from exc
     # Hanya gunakan nama dasar berkas agar header Content-Disposition aman (tanpa path).
-    filename = os.path.basename(record.cover_file.name)
+    filename = os.path.basename(record.cover_file.name or "")
     content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     return FileResponse(handle, content_type=content_type, filename=filename)
 
@@ -513,7 +514,7 @@ from .models import Authority
 @require_http_methods(["GET", "POST"])
 def staff_marc_import(request):
     # Konteks awal template: menampilkan form impor MARC.
-    context = {"error": None, "result": None}
+    context: dict[str, Any] = {"error": None, "result": None}
     if request.method == "POST":
         # Ambil berkas unggahan field "file".
         upload = request.FILES.get("file")

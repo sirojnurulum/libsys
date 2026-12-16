@@ -1,11 +1,19 @@
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
 
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
 
 # Catatan bibliografi (judul buku, jurnal, dsb). Satu record bisa punya banyak Item.
 class BibliographicRecord(models.Model):
+    # Reverse relation dari eksemplar (dibuat Django, diketik untuk pyright).
+    items: "RelatedManager[Item]"
+
     # Metadata utama bibliografi.
     title = models.CharField(max_length=255)
     author = models.CharField(max_length=255, blank=True)
@@ -60,6 +68,9 @@ class BibliographicRecord(models.Model):
 
 # Eksemplar fisik koleksi (satu salinan buku/jurnal/multimedia dengan barcode unik).
 class Item(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi bib.
+    bib_id: int
+
     # Pilihan jenis item.
     class Type(models.TextChoices):
         BOOK = "book", "Buku"
@@ -97,12 +108,18 @@ class Item(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    if TYPE_CHECKING:
+        def get_status_display(self) -> str: ...
+
     def __str__(self):
         return self.barcode
 
 
 # Sesi stock opname (penghitungan fisik koleksi).
 class StocktakeSession(models.Model):
+    # Reverse relation dari entri stock opname (dibuat Django, diketik untuk pyright).
+    entries: "RelatedManager[StocktakeEntry]"
+
     # Status sesi: berjalan atau sudah selesai.
     class Status(models.TextChoices):
         OPEN = "open", "Berjalan"
@@ -145,6 +162,9 @@ class StocktakeSession(models.Model):
 
 # Satu baris hasil stock opname untuk satu barcode dalam satu sesi.
 class StocktakeEntry(models.Model):
+    # Kolom FK opsional yang dibuat Django untuk relasi item.
+    item_id: int | None
+
     # Sesi induk entry; entry ikut terhapus jika sesi dihapus.
     session = models.ForeignKey(
         StocktakeSession, related_name="entries", on_delete=models.CASCADE

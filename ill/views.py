@@ -126,7 +126,7 @@ def staff_ill_receive(request, pk: int):
     form = IllReceiveForm(request.POST)
     if not form.is_valid():
         first_error = next(iter(form.errors.values()))[0]
-        messages.error(request, first_error)
+        messages.error(request, str(first_error))
         return _redirect_detail(pk)
     try:
         mark_received(pk, actor=request.user, due_date=form.cleaned_data["due_date"])

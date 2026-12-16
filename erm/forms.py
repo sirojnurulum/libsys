@@ -7,6 +7,8 @@ from .models import ErmResource, EUsageRecord
 
 class ErmResourceForm(forms.ModelForm):
     # Form tambah/ubah sumber daya elektronik (eHoldings).
+    # Field URL akses eksplisit dengan assume_scheme https agar tidak memicu peringatan Django 6.
+    access_url = forms.URLField(label="URL akses", required=False, assume_scheme="https", widget=forms.URLInput())
     class Meta:
         model = ErmResource
         fields = [
@@ -126,7 +128,7 @@ class ErmResourceForm(forms.ModelForm):
         return (self.cleaned_data.get("license_name") or "").strip()
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         # Validasi urutan tahun cakupan bila keduanya diisi.
         start_year = cleaned_data.get("coverage_start_year")
         end_year = cleaned_data.get("coverage_end_year")

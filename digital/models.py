@@ -1,9 +1,13 @@
 import ipaddress
+from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
 
 
 # Validator untuk format CIDR jaringan (mis. 192.168.1.0/24).
@@ -35,6 +39,9 @@ class AllowedNetwork(models.Model):
 
 # Aset e-book digital (PDF/EPUB) yang diunggah staf.
 class EbookAsset(models.Model):
+    # Reverse relation dari peminjaman e-book (dibuat Django, diketik untuk pyright).
+    loans: "RelatedManager[EbookLoan]"
+
     # Kategori koleksi e-book.
     class Category(models.TextChoices):
         GENERAL = "umum", "Umum"
@@ -123,6 +130,10 @@ class EbookLicense(models.Model):
 
 # Peminjaman e-book oleh anggota; terbuka bila returned_at masih NULL.
 class EbookLoan(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi ebook dan patron.
+    ebook_id: int
+    patron_id: int | None
+
     # E-book yang dipinjam; protected agar riwayat pinjam tidak hilang.
     ebook = models.ForeignKey(
         EbookAsset, related_name="loans", on_delete=models.PROTECT

@@ -1,9 +1,17 @@
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
 
 class Patron(models.Model):
+    # Reverse relation dari restriksi anggota (dibuat Django, diketik untuk pyright).
+    restrictions: "RelatedManager[PatronRestriction]"
+
     # Data anggota perpustakaan. Terhubung 1-1 dengan akun User Django untuk login anggota.
     class Category(models.TextChoices):
         GENERAL = "general", "Umum"  # anggota umum
@@ -29,6 +37,9 @@ class Patron(models.Model):
             # Permission khusus untuk ekspor data anggota (Excel)
             ("can_export_patrons", "Can export patron data"),
         ]
+
+    if TYPE_CHECKING:
+        def get_category_display(self) -> str: ...
 
     def __str__(self):
         return f"{self.member_no} — {self.full_name}"

@@ -367,7 +367,7 @@ def ebook_stream(request, pk: int):
     except FileNotFoundError as exc:
         raise Http404 from exc
     # Nama file untuk header Content-Disposition (hanya basename, hindari path traversal).
-    filename = os.path.basename(asset.file.name)
+    filename = os.path.basename(asset.file.name or "")
     response = FileResponse(
         file_handle,
         content_type=content_type,

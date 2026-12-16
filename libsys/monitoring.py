@@ -9,7 +9,7 @@ import os  # Untuk membaca environment variable SENTRY_*.
 logger = logging.getLogger(__name__)
 
 
-def _parse_sample_rate(value) -> float:
+def _parse_sample_rate(value: float | str) -> float:
     """Ubah nilai sample rate menjadi float 0.0..1.0; nilai tidak valid -> 0.0."""
     try:
         rate = float(value)  # Terima float, int, atau string angka.
@@ -33,7 +33,11 @@ def _django_integrations() -> list:
 
 
 def configure_sentry(
-    *, dsn="", environment="development", traces_sample_rate=0.0, sdk_init=None
+    *,
+    dsn: str = "",
+    environment: str = "development",
+    traces_sample_rate: float | str = 0.0,
+    sdk_init=None,
 ) -> bool:
     """Konfigurasikan Sentry secara opsional; True bila SDK berhasil diinisialisasi."""
     # DSN kosong/blank berarti monitoring nonaktif: jangan panggil SDK sama sekali.
@@ -61,7 +65,9 @@ def configure_sentry(
             dsn=dsn,
             environment=environment,
             traces_sample_rate=rate,
-            send_default_pii=False,  # Jangan pernah mengirim data pribadi pengguna.
+            # Jangan pernah mengirim data pribadi pengguna. Parameter ini masih diterima SDK 2.x;
+            # stub sentry-sdk 3.x belum mendefinisikannya.
+            send_default_pii=False,  # type: ignore[call-arg]
             integrations=integrations,
         )
     except Exception as exc:  # noqa: BLE001

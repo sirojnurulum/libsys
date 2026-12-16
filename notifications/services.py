@@ -157,7 +157,7 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
                     body=body,
                     # Dedupe unik per pinjaman + tanggal jatuh tempo.
                     dedupe_key=_dedupe_key(
-                        channel, f"due_soon:{loan.id}:{loan.due_at.isoformat()}"
+                        channel, f"due_soon:{loan.pk}:{loan.due_at.isoformat()}"
                     ),
                     channel=channel,
                 )
@@ -182,7 +182,7 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
                     subject=subject,
                     body=body,
                     dedupe_key=_dedupe_key(
-                        channel, f"overdue:{loan.id}:{today.isoformat()}"
+                        channel, f"overdue:{loan.pk}:{today.isoformat()}"
                     ),
                     channel=channel,
                 )
@@ -235,7 +235,7 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
                 subject=subject,
                 body=body,
                 # Dedupe unik per hold (dikirim sekali saja).
-                dedupe_key=_dedupe_key(channel, f"hold_ready:{hold.id}"),
+                dedupe_key=_dedupe_key(channel, f"hold_ready:{hold.pk}"),
                 channel=channel,
             )
         )

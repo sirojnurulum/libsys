@@ -1,7 +1,12 @@
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
 
 from catalog.models import BibliographicRecord, Item
 from patrons.models import Patron
@@ -38,6 +43,10 @@ class LoanPolicy(models.Model):
         # Permission khusus untuk mengubah pengaturan denda
         permissions = [("can_adjust_fines", "Can adjust fine settings")]
 
+    if TYPE_CHECKING:
+        def get_patron_category_display(self) -> str: ...
+        def get_item_type_display(self) -> str: ...
+
     def __str__(self):
         return f"{self.get_patron_category_display()} / {self.get_item_type_display()}"
 
@@ -51,6 +60,12 @@ class Holiday(models.Model):
 
 
 class Loan(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi item dan patron.
+    item_id: int
+    patron_id: int | None
+    # Relasi balik dari model Fine (related_name="fines").
+    fines: "RelatedManager[Fine]"
+
     # Transaksi peminjaman satu eksemplar oleh satu anggota.
     item = models.ForeignKey(Item, related_name="loans", on_delete=models.PROTECT)  # eksemplar yang dipinjam; tidak boleh dihapus jika ada riwayat pinjam
     patron = models.ForeignKey(
@@ -85,6 +100,11 @@ class Loan(models.Model):
 
 
 class Hold(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi bib, patron, dan pickup_item.
+    bib_id: int
+    patron_id: int
+    pickup_item_id: int | None
+
     # Reservasi (hold) anggota atas sebuah judul (bib) agar mendapat giliran saat eksemplar tersedia.
     class Status(models.TextChoices):
         PENDING = "pending", "Menunggu"  # menunggu eksemplar tersedia
@@ -112,6 +132,10 @@ class Hold(models.Model):
 
 
 class Fine(models.Model):
+    # Kolom FK yang dibuat Django untuk relasi patron dan loan.
+    patron_id: int
+    loan_id: int | None
+
     # Denda yang dibebankan ke anggota (bisa terkait pinjaman tertentu atau manual).
     class Reason(models.TextChoices):
         LATE = "late", "Terlambat"  # denda keterlambatan pengembalian
@@ -132,6 +156,9 @@ class Fine(models.Model):
     def outstanding_cents(self) -> int:
         # Sisa denda yang belum dibayar: 0 jika sudah lunas, selain itu sebesar nominal denda
         return 0 if self.paid_at else self.amount_cents
+
+    if TYPE_CHECKING:
+        def get_reason_display(self) -> str: ...
 
     def __str__(self):
         return f"Fine {self.pk} {self.amount_cents}"

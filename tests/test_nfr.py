@@ -194,3 +194,9 @@ def test_readme_documents_security_and_operations():
         "systemd",
     ]:
         assert token in readme
+
+
+def test_playwright_debug_artifacts_ignored():
+    ignore = Path(".gitignore").read_text()
+    assert "playwright/*.yml" in ignore
+    assert "playwright/*.log" in ignore

@@ -5,4 +5,6 @@ factory_boy
 hypothesis
 ruff
 pyright
+django-stubs>=6.1,<7
+django-stubs-ext>=6.1,<7
 playwright>=1.50

@@ -125,7 +125,7 @@ def staff_course_reserve_add(request, course_pk: int):
         # Tampilkan seluruh pesan error form sebagai pesan flash Bahasa Indonesia.
         for field_errors in form.errors.values():
             for error in field_errors:
-                messages.error(request, error)
+                messages.error(request, str(error))
         return redirect("staff_course_detail", pk=course.pk)
     item = Item.objects.filter(barcode=form.cleaned_data["item_barcode"]).first()
     try:

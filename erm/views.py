@@ -221,7 +221,7 @@ def staff_erm_usage_add(request, pk: int):
     else:
         # Tampilkan error validasi form pertama dalam Bahasa Indonesia.
         first_error = next(iter(form.errors.values()))[0]
-        messages.error(request, first_error)
+        messages.error(request, str(first_error))
     return redirect("staff_erm_detail", pk=resource.pk)
 
 

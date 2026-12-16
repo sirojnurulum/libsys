@@ -68,7 +68,7 @@ def staff_checkout(request):
             try:
                 # Delegasikan seluruh logika bisnis ke service checkout_item
                 loan = checkout_item(
-                    item_id=item.id,
+                    item_id=item.pk,
                     member_no=member,
                     actor=request.user,
                     idempotency_key=idempotency_key,
@@ -118,7 +118,7 @@ def staff_checkin(request):
             try:
                 # Delegasikan logika pengembalian (termasuk hitung denda & reservasi berikutnya) ke service
                 result = checkin_item(
-                    item_id=item.id,
+                    item_id=item.pk,
                     actor=request.user,
                     idempotency_key=idempotency_key,
                     condition=return_condition,
@@ -220,7 +220,7 @@ def staff_add_manual_fine(request, member_no: str):
     try:
         # Delegasi ke service assess_manual_fine (validasi, lock anggota, audit fine.create)
         fine = assess_manual_fine(
-            patron_id=patron.id, amount_cents=amount_rupiah * 100, actor=request.user
+            patron_id=patron.pk, amount_cents=amount_rupiah * 100, actor=request.user
         )
     except CirculationError as exc:
         messages.error(request, _error_message(exc.code))

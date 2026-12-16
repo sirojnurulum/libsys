@@ -9,6 +9,33 @@ line-length = 100
 target-version = "py312"
 
 [tool.pyright]
+# Type checking aplikasi (tanpa migrasi & test) memakai django-stubs.
+include = [
+    "acquisitions",
+    "catalog",
+    "circulation",
+    "core",
+    "digital",
+    "erm",
+    "ill",
+    "libsys",
+    "notifications",
+    "oai",
+    "patrons",
+    "reports",
+    "reserves",
+    "serials",
+    "sip2",
+]
+exclude = [
+    "**/__pycache__",
+    "**/migrations",
+    ".venv",
+    "static",
+]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
 typeCheckingMode = "basic"
 
 [tool.ruff.lint]

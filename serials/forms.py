@@ -42,8 +42,11 @@ class SerialSubscriptionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Pilihan bibliografi diurutkan berdasarkan judul agar mudah dicari.
-        self.fields["bib"].queryset = BibliographicRecord.objects.order_by("title", "id")
-        self.fields["bib"].empty_label = "— Pilih bibliografi —"
+        # Pastikan field bertipe ModelChoiceField sebelum mengatur queryset/empty_label.
+        bib_field = self.fields["bib"]
+        assert isinstance(bib_field, forms.ModelChoiceField)
+        bib_field.queryset = BibliographicRecord.objects.order_by("title", "id")
+        bib_field.empty_label = "— Pilih bibliografi —"
         self.fields["end_date"].required = False
         if not self.instance.pk:
             # Default tanggal mulai = hari ini (waktu lokal) untuk data baru.
@@ -99,7 +102,7 @@ class SerialSubscriptionForm(forms.ModelForm):
         return (self.cleaned_data.get("issn") or "").strip()
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
         # Tanggal akhir bila diisi tidak boleh mendahului tanggal mulai.
@@ -143,7 +146,7 @@ class SerialIssueForm(forms.ModelForm):
             self.fields[name].widget.attrs["data-testid"] = testid
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         volume = (cleaned_data.get("volume") or "").strip()
         issue_number = (cleaned_data.get("issue_number") or "").strip()
         # Kedua field dinormalkan agar duplikat tidak lolos karena spasi.

@@ -22,6 +22,14 @@ class IsbnImportForm(forms.Form):
 
 # Form tambah/ubah catatan bibliografi (judul buku, jurnal, dsb).
 class BibliographicRecordForm(forms.ModelForm):
+    # Deklarasi eksplisit agar field URL tidak memicu peringatan skema default Django 6.
+    cover_url = forms.URLField(
+        label="URL Sampul",
+        required=False,
+        assume_scheme="https",
+        widget=forms.URLInput(attrs={"data-testid": "catalog-bib-cover-url-input"}),
+    )
+
     class Meta:
         model = BibliographicRecord
         # Field yang boleh diisi staf lewat form; metadata & search_vector dikelola sistem.

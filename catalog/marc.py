@@ -1,6 +1,7 @@
 # Utilitas MARC21 ISO 2709 untuk impor/ekspor bibliografi (stdlib saja).
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 # Karakter kontrol format ISO 2709.
 FIELD_TERMINATOR = 0x1E
@@ -139,7 +140,7 @@ def encode_marc(record: MarcRecord) -> bytes:
     entries: list[tuple[str, bytes]] = []
     control_items = list(record.control_fields.items())
     data_items = [(tag, ind1, ind2, subs) for tag, ind1, ind2, subs in record.data_fields]
-    combined: list[tuple[str, int, object]] = []
+    combined: list[tuple[str, int, tuple[str, Any]]] = []
     for index, (tag, value) in enumerate(control_items):
         combined.append((tag, index, ("control", value)))
     offset_index = len(control_items)
@@ -292,7 +293,7 @@ def to_bib_fields(record: MarcRecord) -> dict:
 
 
 # Ambil nilai field dari instance model maupun mapping/dict.
-def _bib_value(bib, name: str, default=""):
+def _bib_value(bib, name: str, default: Any = ""):
     if isinstance(bib, dict):
         return bib.get(name, default)
     if hasattr(bib, "get") and not hasattr(bib, name):

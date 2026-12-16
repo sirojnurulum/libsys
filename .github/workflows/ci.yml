@@ -36,13 +36,20 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+          cache-dependency-path: requirements*.txt
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        # Pyright di pyproject memakai venv .venv, jadi CI juga memakai venv yang sama.
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements-dev.txt
       - name: Lint
-        run: ruff check .
+        run: .venv/bin/ruff check .
+      - name: Type check (Pyright)
+        run: .venv/bin/pyright
       - name: Django system check
-        run: python manage.py check
+        run: .venv/bin/python manage.py check
       - name: Migration check
-        run: python manage.py makemigrations --check --dry-run
+        run: .venv/bin/python manage.py makemigrations --check --dry-run
       - name: Test
-        run: pytest -q
+        run: .venv/bin/pytest -q

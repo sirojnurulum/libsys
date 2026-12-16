@@ -66,8 +66,11 @@ class PurchaseOrderForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Vendor boleh kosong di form lalu divalidasi sebagai error wajib pilih.
-        self.fields["vendor"].queryset = Vendor.objects.order_by("name", "id")
-        self.fields["vendor"].empty_label = "— Pilih vendor —"
+        # Pastikan field bertipe ModelChoiceField sebelum mengatur queryset/empty_label.
+        vendor_field = self.fields["vendor"]
+        assert isinstance(vendor_field, forms.ModelChoiceField)
+        vendor_field.queryset = Vendor.objects.order_by("name", "id")
+        vendor_field.empty_label = "— Pilih vendor —"
         self.fields["order_date"].required = False
         self.fields["expected_date"].required = False
         if not self.instance.pk:

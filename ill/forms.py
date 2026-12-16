@@ -29,7 +29,10 @@ class IllRequestForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Pilihan anggota hanya anggota aktif; validasi lanjutan (kedaluwarsa/restriksi) di service.
-        self.fields["patron"].queryset = Patron.objects.filter(is_active=True).order_by(
+        # Pastikan field bertipe ModelChoiceField sebelum mengatur queryset.
+        patron_field = self.fields["patron"]
+        assert isinstance(patron_field, forms.ModelChoiceField)
+        patron_field.queryset = Patron.objects.filter(is_active=True).order_by(
             "member_no", "id"
         )
         # Pesan validasi Bahasa Indonesia.

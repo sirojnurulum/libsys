@@ -97,6 +97,7 @@ def staff_audit_log(request):
     entries = list(entries_qs[:100])
     # Sertakan representasi JSON metadata (di-escape otomatis oleh template).
     for entry in entries:
+        # Isi atribut tampilan sementara untuk template.
         entry.metadata_json = json.dumps(entry.metadata, ensure_ascii=False)
     # Render template; sediakan alias logs agar konsisten dengan halaman log lain.
     return render(

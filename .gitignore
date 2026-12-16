@@ -12,3 +12,5 @@ private_media/
 backups/
 playwright/screenshots/
 playwright/test-results/
+playwright/*.yml
+playwright/*.log

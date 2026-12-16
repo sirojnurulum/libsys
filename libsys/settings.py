@@ -262,3 +262,4 @@ configure_sentry(
     environment=SENTRY_ENVIRONMENT,
     traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
 )
+

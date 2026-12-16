@@ -24,6 +24,8 @@ def export_xlsx(spec) -> BytesIO:
     # Buat workbook baru dan pakai sheet aktif.
     wb = Workbook()
     ws = wb.active
+    # Workbook baru selalu punya sheet aktif; pastikan ke pemeriksa tipe.
+    assert ws is not None
     # Nama sheet laporan.
     ws.title = "Laporan"
     # Baris pertama: header kolom.
@@ -37,7 +39,10 @@ def export_xlsx(spec) -> BytesIO:
     # Hitung lebar kolom optimal (maks panjang teks + 2, dibatasi 60).
     for column_cells in ws.columns:
         max_len = max((len(str(c.value)) if c.value is not None else 0) for c in column_cells)
-        ws.column_dimensions[get_column_letter(column_cells[0].column)].width = min(max_len + 2, 60)
+        # Kolom sel pertama harus punya indeks numerik sebelum dihitung lebarnya.
+        col_idx = column_cells[0].column
+        assert col_idx is not None
+        ws.column_dimensions[get_column_letter(col_idx)].width = min(max_len + 2, 60)
     # Simpan workbook ke buffer memori.
     buffer = BytesIO()
     wb.save(buffer)
@@ -63,7 +68,9 @@ def export_pdf(spec) -> BytesIO:
     # Spacer sebelum tabel.
     elements.append(Spacer(1, 12))
     # Baris header tabel (tebal, style Small).
-    table_data = [[Paragraph(f"<b>{escape(str(h))}</b>", styles["Small"]) for h in spec.headers]]
+    table_data: list[list[Paragraph | str]] = [
+        [Paragraph(f"<b>{escape(str(h))}</b>", styles["Small"]) for h in spec.headers]
+    ]
     # Isi baris tabel dari spec.rows.
     if spec.rows:
         for row in spec.rows:

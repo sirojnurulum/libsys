@@ -115,7 +115,13 @@ def _koleksi() -> ReportSpec:
     ).order_by("title", "id")
     # Susun baris [judul, pengarang, tahun, total, tersedia] (fallback "-").
     rows = [
-        [r.title, r.author or "-", r.publication_year or "-", r.total_items, r.available_items]
+        [
+            r.title,
+            r.author or "-",
+            r.publication_year or "-",
+            r.total_items,  # pyright: ignore[reportAttributeAccessIssue]
+            r.available_items,  # pyright: ignore[reportAttributeAccessIssue]
+        ]
         for r in records
     ]
     # Kembalikan spesifikasi laporan koleksi.
@@ -409,8 +415,8 @@ def _anggota_aktif() -> ReportSpec:
             patron.member_no,
             patron.full_name,
             patron.get_category_display(),
-            patron.open_loans,
-            patron.overdue_loans,
+            patron.open_loans,  # pyright: ignore[reportAttributeAccessIssue]
+            patron.overdue_loans,  # pyright: ignore[reportAttributeAccessIssue]
         ]
         for patron in patrons
     ]

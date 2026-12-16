@@ -1,4 +1,6 @@
 # Import validasi email untuk memeriksa daftar penerima laporan terjadwal.
+from typing import TYPE_CHECKING
+
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
@@ -62,6 +64,9 @@ class ReportSchedule(models.Model):
         # Label Indonesia untuk admin.
         verbose_name = "Jadwal Laporan"
         verbose_name_plural = "Jadwal Laporan"
+
+    if TYPE_CHECKING:
+        def get_frequency_display(self) -> str: ...
 
     def __str__(self):
         return f"{self.name} ({self.report_slug}, {self.frequency})"

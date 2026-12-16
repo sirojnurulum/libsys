@@ -6,7 +6,7 @@ from qrcode.image.svg import SvgPathImage
 def svg_for(value: str) -> bytes:
     """Buat gambar QR code SVG (format bytes) dari sebuah string nilai."""
     # Konfigurasi QR: border 2 modul dan koreksi error level M.
-    qr = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    qr = qrcode.QRCode(border=2, error_correction=qrcode.ERROR_CORRECT_M)
     # Masukkan data yang akan di-encode ke QR.
     qr.add_data(value)
     # Hitung ukuran/susun matriks QR secara otomatis mengikuti panjang data.

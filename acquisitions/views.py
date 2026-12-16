@@ -222,7 +222,7 @@ def staff_po_line_add(request, pk: int):
     else:
         # Tampilkan error validasi form pertama dalam Bahasa Indonesia.
         first_error = next(iter(form.errors.values()))[0]
-        messages.error(request, first_error)
+        messages.error(request, str(first_error))
     return _redirect_po_detail(order.pk)
 
 
