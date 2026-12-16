@@ -1,21 +1,22 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman impor judul katalog otomatis berdasarkan ISBN (Open Library / Google Books). #}
-{% block staff_title %}Impor Katalog via ISBN — LibSys{% endblock %}
+{% block staff_title %}{% translate "Impor Katalog via ISBN — LibSys" %}{% endblock %}
 {# Judul tab browser khusus halaman impor ISBN. #}
 {% block staff_content %}
 {# Isi utama halaman impor ISBN. #}
-<h1>Impor Katalog via ISBN</h1>
+<h1>{% translate "Impor Katalog via ISBN" %}</h1>
 {# Form input ISBN; data-testid input dipasang lewat widget IsbnImportForm. #}
 <form method="post" action="{% url 'staff_isbn_import' %}">
   {% csrf_token %}
   {# Token CSRF wajib Django. #}
   <p>
-    <label for="{{ form.isbn.id_for_label }}">ISBN</label>
+    <label for="{{ form.isbn.id_for_label }}">{% translate "ISBN" %}</label>
     {# Label input ISBN. #}
     {{ form.isbn }}
     {# Input teks ISBN dengan data-testid isbn-import-input. #}
   </p>
-  <button type="submit" data-testid="isbn-import-submit-button">Cari &amp; Impor</button>
+  <button type="submit" data-testid="isbn-import-submit-button">{% translate "Cari & Impor" %}</button>
   {# Tombol submit untuk mencari metadata lalu menyimpan judul baru. #}
 </form>
 {% if error %}
@@ -25,10 +26,10 @@
 <section data-testid="isbn-import-result"{% if not result %} hidden{% endif %}>
   {# Blok hasil pencarian; hanya tampil berisi data bila view mengirim result. #}
   {% if result %}
-  <h2>Hasil Pencarian</h2>
+  <h2>{% translate "Hasil Pencarian" %}</h2>
   <p>{{ result.title }}</p>
   {% endif %}
 </section>
-<p><a href="{% url 'staff_catalog_index' %}" data-testid="isbn-import-back-link">Kembali ke Katalog</a></p>
+<p><a href="{% url 'staff_catalog_index' %}" data-testid="isbn-import-back-link">{% translate "Kembali ke Katalog" %}</a></p>
 {# Tautan kembali ke halaman katalog staf. #}
 {% endblock %}

@@ -1,21 +1,22 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar mata kuliah (course reserve) untuk staf. #}
-{% block staff_title %}Cadangan Mata Kuliah — LibSys{% endblock %}
+{% block staff_title %}{% translate "Cadangan Mata Kuliah — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar mata kuliah. #}
-<h1>Cadangan Mata Kuliah</h1>
+<h1>{% translate "Cadangan Mata Kuliah" %}</h1>
 {# Judul halaman. #}
 <p>
   {% if perms.reserves.add_course %}
-  <a href="{% url 'staff_course_create' %}" data-testid="reserve-course-add-link">Tambah Mata Kuliah</a>
+  <a href="{% url 'staff_course_create' %}" data-testid="reserve-course-add-link">{% translate "Tambah Mata Kuliah" %}</a>
   {# Tautan ke form tambah mata kuliah baru; hanya tampil bagi staf berizin tambah course. #}
   {% endif %}
 </p>
 <table>
   {# Tabel daftar seluruh mata kuliah, urut nama. #}
   <thead>
-    <tr><th>Kode</th><th>Nama</th><th>Dosen</th><th>Program Studi</th><th>Semester</th><th>Status</th><th>Eksemplar</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Kode" %}</th><th>{% translate "Nama" %}</th><th>{% translate "Dosen" %}</th><th>{% translate "Program Studi" %}</th><th>{% translate "Semester" %}</th><th>{% translate "Status" %}</th><th>{% translate "Eksemplar" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan data mata kuliah. #}
   </thead>
   <tbody>
@@ -32,19 +33,19 @@
       {# Program studi. #}
       <td>{{ course.semester }}</td>
       {# Semester berjalan. #}
-      <td>{% if course.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      <td>{% if course.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</td>
       {# Status aktif/nonaktif mata kuliah. #}
       <td>{{ course.reserves.all|length }}</td>
       {# Jumlah eksemplar yang tercadang pada mata kuliah ini. #}
       <td>
         {% if perms.reserves.change_course %}
-        <a href="{% url 'staff_course_edit' course.pk %}" data-testid="reserve-course-edit-link">Ubah</a>
+        <a href="{% url 'staff_course_edit' course.pk %}" data-testid="reserve-course-edit-link">{% translate "Ubah" %}</a>
         {# Tautan menuju form ubah mata kuliah; perlu izin ubah course. #}
         {% endif %}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="8">Belum ada mata kuliah.</td></tr>
+    <tr><td colspan="8">{% translate "Belum ada mata kuliah." %}</td></tr>
     {# Baris fallback saat daftar mata kuliah masih kosong. #}
     {% endfor %}
   </tbody>

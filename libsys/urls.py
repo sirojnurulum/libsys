@@ -2,7 +2,7 @@
 # Import panel admin Django dan LogoutView bawaan untuk keluar anggota.
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
-from django.urls import path
+from django.urls import include, path
 
 # Import view stock opname dari app catalog.
 from catalog.stocktake_views import (
@@ -178,6 +178,8 @@ from reserves.urls_extra import urlpatterns as reserves_extra_urlpatterns
 from serials.urls_extra import urlpatterns as serials_extra_urlpatterns
 
 urlpatterns += [
+    # Endpoint bawaan Django untuk mengganti bahasa (set_language).
+    path("i18n/", include("django.conf.urls.i18n")),
     *acquisitions_extra_urlpatterns,
     *serials_extra_urlpatterns,
     *reserves_extra_urlpatterns,

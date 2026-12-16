@@ -1,40 +1,41 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman detail anggota: info keanggotaan, pinjaman aktif, denda belum lunas, dan restriksi. #}
 {% load rupiah %}
 {# Memuat filter template "rupiah" untuk memformat nominal sen menjadi Rupiah. #}
-{% block staff_title %}Anggota {{ patron.member_no }} — LibSys{% endblock %}
+{% block staff_title %}{% translate "Anggota" %} {{ patron.member_no }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser menyertakan nomor anggota. #}
 {% block staff_content %}
 {# Isi utama halaman detail anggota. #}
 <h1>{{ patron.full_name }} <small>({{ patron.member_no }})</small></h1>
 {# Nama lengkap anggota dengan nomor anggota dalam ukuran kecil. #}
-  <p><a href="{% url 'staff_patron_card' patron.member_no %}" data-testid="patron-card-link">Cetak Kartu QR</a></p>
+  <p><a href="{% url 'staff_patron_card' patron.member_no %}" data-testid="patron-card-link">{% translate "Cetak Kartu QR" %}</a></p>
   {# Tautan untuk membuka halaman kartu anggota (cetak kartu QR). #}
-<p>Kategori: {{ patron.get_category_display }} · Masa berlaku: {{ patron.membership_expires_at }} · Status: {% if patron.is_active %}Aktif{% else %}Nonaktif{% endif %}</p>
+<p>{% translate "Kategori:" %} {{ patron.get_category_display }} {% translate "· Masa berlaku:" %} {{ patron.membership_expires_at }} {% translate "· Status:" %} {% if patron.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</p>
 {# Ringkasan keanggotaan: kategori, tanggal kedaluwarsa, status aktif/nonaktif. #}
-<p>Riwayat pribadi: {% if patron.history_retention_opt_in %}Disimpan (opt-in){% else %}Tidak disimpan{% endif %}</p>
+<p>{% translate "Riwayat pribadi:" %} {% if patron.history_retention_opt_in %}{% translate "Disimpan (opt-in)" %}{% else %}{% translate "Tidak disimpan" %}{% endif %}</p>
 {# Status persetujuan penyimpanan riwayat pribadi anggota (opt-in). #}
 
 <section aria-labelledby="loans-heading">
   {# Bagian pinjaman aktif; aria-labelledby mengaitkan judul sebagai label aksesibilitas. #}
-  <h2 id="loans-heading">Pinjaman Aktif</h2>
+  <h2 id="loans-heading">{% translate "Pinjaman Aktif" %}</h2>
   {# Judul bagian. #}
   {% if active_loans %}
   {# Jika anggota sedang meminjam sesuatu, tampilkan daftar pinjaman. #}
   <ul>
     {% for loan in active_loans %}
     {# Loop setiap pinjaman aktif anggota. #}
-    <li>{{ loan.item.bib.title }} — {{ loan.item.barcode }} — jatuh tempo {{ loan.due_at }}</li>
+    <li>{{ loan.item.bib.title }} — {{ loan.item.barcode }} {% translate "— jatuh tempo" %} {{ loan.due_at }}</li>
     {# Judul koleksi, barcode eksemplar, dan tanggal jatuh tempo pinjaman. #}
     {% endfor %}
   </ul>
-  {% else %}<p>Tidak ada pinjaman aktif.</p>{% endif %}
+  {% else %}<p>{% translate "Tidak ada pinjaman aktif." %}</p>{% endif %}
   {# Kondisi saat anggota tidak punya pinjaman aktif. #}
 </section>
 
 <section aria-labelledby="fines-heading">
   {# Bagian denda belum lunas; aria-labelledby mengaitkan judul sebagai label aksesibilitas. #}
-  <h2 id="fines-heading">Denda Belum Lunas</h2>
+  <h2 id="fines-heading">{% translate "Denda Belum Lunas" %}</h2>
   {# Judul bagian. #}
   {% if outstanding_fines %}
   {# Jika ada denda yang belum dibayar, tampilkan daftarnya. #}
@@ -48,32 +49,32 @@
         {# Form POST untuk melunasi denda ini (butuh nomor anggota & pk denda). #}
         {% csrf_token %}
         {# Token CSRF. #}
-        <button type="submit" data-testid="settle-fine-button" aria-label="Lunasi denda {{ fine.pk }}">Lunasi</button>
+        <button type="submit" data-testid="settle-fine-button" aria-label="{% blocktranslate with pk=fine.pk %}Lunasi denda {{ pk }}{% endblocktranslate %}">{% translate "Lunasi" %}</button>
         {# Tombol submit pelunasan; aria-label unik per denda. #}
       </form>
     </li>
     {% endfor %}
   </ul>
-  {% else %}<p>Tidak ada denda belum lunas.</p>{% endif %}
+  {% else %}<p>{% translate "Tidak ada denda belum lunas." %}</p>{% endif %}
   {# Kondisi saat tidak ada denda belum lunas. #}
   <form method="post" action="{% url 'staff_add_manual_fine' patron.member_no %}">
     {# Form POST untuk menambahkan denda manual pada anggota ini. #}
     {% csrf_token %}
     {# Token CSRF. #}
     <p>
-      <label for="manual-fine-amount">Nominal denda manual (Rp)</label>
+      <label for="manual-fine-amount">{% translate "Nominal denda manual (Rp)" %}</label>
       {# Label nominal denda manual dalam rupiah bulat. #}
       <input id="manual-fine-amount" name="amount_rupiah" type="number" min="1" step="1" required data-testid="manual-fine-amount-input">
       {# Input nominal rupiah bulat (wajib, minimal 1). #}
     </p>
-    <button type="submit" data-testid="manual-fine-submit-button">Tambah denda manual</button>
+    <button type="submit" data-testid="manual-fine-submit-button">{% translate "Tambah denda manual" %}</button>
     {# Tombol submit untuk menyimpan denda manual. #}
   </form>
 </section>
 
 <section aria-labelledby="restrictions-heading">
   {# Bagian restriksi aktif anggota; aria-labelledby mengaitkan judul sebagai label aksesibilitas. #}
-  <h2 id="restrictions-heading">Restriksi Aktif</h2>
+  <h2 id="restrictions-heading">{% translate "Restriksi Aktif" %}</h2>
   {# Judul bagian. #}
   {% if active_restrictions %}
   {# Jika ada restriksi aktif (mis. blokir pinjam), tampilkan daftarnya. #}
@@ -81,19 +82,19 @@
     {% for restriction in active_restrictions %}
     {# Loop setiap restriksi aktif. #}
     <li>
-      {{ restriction.reason }}{% if restriction.expires_at %} (sampai {{ restriction.expires_at }}){% endif %}
+      {{ restriction.reason }}{% if restriction.expires_at %} {% translate "(sampai" %} {{ restriction.expires_at }}){% endif %}
       {# Alasan restriksi dan tanggal berakhirnya bila ada. #}
       <form method="post" action="{% url 'staff_revoke_restriction' patron.member_no restriction.pk %}">
         {# Form POST untuk mencabut restriksi ini. #}
         {% csrf_token %}
         {# Token CSRF. #}
-        <button type="submit" data-testid="restriction-revoke-button" aria-label="Cabut restriksi {{ restriction.pk }}">Cabut</button>
+        <button type="submit" data-testid="restriction-revoke-button" aria-label="{% blocktranslate with pk=restriction.pk %}Cabut restriksi {{ pk }}{% endblocktranslate %}">{% translate "Cabut" %}</button>
         {# Tombol submit pencabutan restriksi; aria-label unik per restriksi. #}
       </form>
     </li>
     {% endfor %}
   </ul>
-  {% else %}<p>Tidak ada restriksi aktif.</p>{% endif %}
+  {% else %}<p>{% translate "Tidak ada restriksi aktif." %}</p>{% endif %}
   {# Kondisi saat tidak ada restriksi aktif. #}
   <form method="post" action="{% url 'staff_add_restriction' patron.member_no %}">
     {# Form POST untuk menambah restriksi baru pada anggota ini. #}
@@ -101,7 +102,7 @@
     {# Token CSRF. #}
     {{ restriction_form.as_p }}
     {# Render otomatis field form restriksi (mis. alasan, tanggal berakhir). #}
-    <button type="submit" data-testid="restriction-submit-button">Tambah restriksi</button>
+    <button type="submit" data-testid="restriction-submit-button">{% translate "Tambah restriksi" %}</button>
     {# Tombol submit untuk menyimpan restriksi baru. #}
   </form>
 </section>

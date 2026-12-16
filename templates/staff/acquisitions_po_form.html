@@ -1,6 +1,7 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman form buat/ubah pesanan pembelian. #}
-{% block staff_title %}{{ heading }} — LibSys{% endblock %}
+{% block staff_title %}{{ heading }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser mengikuti heading dari view. #}
 {% block staff_content %}
 {# Isi utama form pesanan pembelian. #}
@@ -15,9 +16,9 @@
   {% csrf_token %}
   {{ form.as_p }}
   {# Render otomatis field form pesanan lengkap dengan label & pesan error. #}
-  <button type="submit" data-testid="acquisition-po-submit-button">Simpan</button>
+  <button type="submit" data-testid="acquisition-po-submit-button">{% translate "Simpan" %}</button>
   {# Tombol submit untuk menyimpan pesanan. #}
-  <a href="{{ back_url }}">Kembali</a>
+  <a href="{{ back_url }}">{% translate "Kembali" context "navigasi kembali" %}</a>
   {# Tautan kembali ke daftar/detail pesanan. #}
 </form>
 {% endblock %}

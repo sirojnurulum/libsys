@@ -1,13 +1,14 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar authority dan form tambah heading baru. #}
-{% block staff_title %}Authority — LibSys{% endblock %}
+{% block staff_title %}{% translate "Authority — LibSys" %}{% endblock %}
 {# Judul tab browser halaman authority. #}
 {% block staff_content %}
 {# Isi utama halaman kendali authority. #}
-<h1>Kendali Authority</h1>
+<h1>{% translate "Kendali Authority" %}</h1>
 {# Judul halaman daftar authority. #}
 <section data-testid="authority-form-section">
-  <h2>Tambah Authority</h2>
+  <h2>{% translate "Tambah Authority" %}</h2>
   {# Subjudul form tambah authority. #}
   <form method="post" action="{% url 'staff_authority_list' %}">
     {# Form POST ke halaman daftar untuk membuat authority baru. #}
@@ -15,12 +16,12 @@
     {# Token CSRF wajib Django. #}
     {{ form.as_p }}
     {# Render field heading, jenis, lihat juga, dan sumber dengan label Indonesia. #}
-    <button type="submit" data-testid="authority-save-button">Simpan</button>
+    <button type="submit" data-testid="authority-save-button">{% translate "Simpan" %}</button>
     {# Tombol simpan authority. #}
   </form>
 </section>
 <section data-testid="authority-list">
-  <h2>Daftar Authority</h2>
+  <h2>{% translate "Daftar Authority" %}</h2>
   {# Subjudul daftar authority tersimpan. #}
   {% for authority in authorities %}
   <article data-testid="authority-row">
@@ -28,20 +29,20 @@
     <span>{{ authority.get_heading_type_display }}</span>
     {% if authority.source %}<span>{{ authority.source }}</span>{% endif %}
     {% if authority.see_also %}<p>{{ authority.see_also }}</p>{% endif %}
-    <a href="{% url 'staff_authority_edit' authority.pk %}" data-testid="authority-edit-link">Ubah</a>
+    <a href="{% url 'staff_authority_edit' authority.pk %}" data-testid="authority-edit-link">{% translate "Ubah" %}</a>
     {# Tautan ke form edit authority. #}
     <form method="post" action="{% url 'staff_authority_delete' authority.pk %}">
       {# Form hapus authority via POST. #}
       {% csrf_token %}
-      <button type="submit" data-testid="authority-delete-button">Hapus</button>
+      <button type="submit" data-testid="authority-delete-button">{% translate "Hapus" %}</button>
       {# Tombol hapus authority. #}
     </form>
   </article>
   {% empty %}
-  <p data-testid="authority-empty">Belum ada data authority.</p>
+  <p data-testid="authority-empty">{% translate "Belum ada data authority." %}</p>
   {# Pesan bila daftar authority masih kosong. #}
   {% endfor %}
 </section>
-<p><a href="{% url 'staff_catalog_index' %}">Kembali ke Katalog</a></p>
+<p><a href="{% url 'staff_catalog_index' %}">{% translate "Kembali ke Katalog" %}</a></p>
 {# Tautan kembali ke katalog staf. #}
 {% endblock %}

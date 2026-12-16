@@ -1,5 +1,6 @@
+{% load i18n %}
 {# Navigasi tambahan modul ERM (eHoldings); tautan tampil sesuai permission. #}
 {% if perms.erm.view_ermresource %}
 {# Menu Sumber Daya ERM: hanya untuk staf yang boleh melihat data sumber daya elektronik. #}
-<a href="{% url 'staff_erm_list' %}" data-testid="erm-nav-resources">Sumber Daya ERM</a>
+<a href="{% url 'staff_erm_list' %}" data-testid="erm-nav-resources">{% translate "Sumber Daya ERM" %}</a>
 {% endif %}

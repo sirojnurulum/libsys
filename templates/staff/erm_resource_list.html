@@ -1,52 +1,53 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar sumber daya ERM (eHoldings) untuk staf. #}
-{% block staff_title %}Sumber Daya ERM — LibSys{% endblock %}
+{% block staff_title %}{% translate "Sumber Daya ERM — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar sumber daya ERM. #}
-<h1>Sumber Daya ERM</h1>
+<h1>{% translate "Sumber Daya ERM" %}</h1>
 {# Judul halaman. #}
 <p>
-  <a href="{% url 'staff_erm_create' %}" data-testid="erm-resource-add-link">Tambah Sumber Daya</a>
+  <a href="{% url 'staff_erm_create' %}" data-testid="erm-resource-add-link">{% translate "Tambah Sumber Daya" %}</a>
   {# Tautan menuju form tambah sumber daya elektronik baru. #}
 </p>
 
 <form method="get" action="{% url 'staff_erm_list' %}" role="search">
   {# Form filter GET: parameter tercantum di URL agar bisa dibagikan/di-bookmark. #}
-  <label for="erm-filter-search-input">Cari judul, penyedia, atau identifier</label>
+  <label for="erm-filter-search-input">{% translate "Cari judul, penyedia, atau identifier" %}</label>
   <input id="erm-filter-search-input" type="search" name="q" value="{{ query }}" data-testid="erm-filter-search-input">
   {# Input kata kunci pencarian. #}
-  <label for="erm-filter-resource-type-select">Jenis sumber daya</label>
+  <label for="erm-filter-resource-type-select">{% translate "Jenis sumber daya" %}</label>
   <select id="erm-filter-resource-type-select" name="resource_type" data-testid="erm-filter-resource-type-select">
     {# Filter jenis sumber daya; opsi kosong = semua jenis. #}
-    <option value="">Semua jenis</option>
+    <option value="">{% translate "Semua jenis" %}</option>
     {% for value, label in resource_types %}
     <option value="{{ value }}" {% if value == selected_resource_type %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
-  <label for="erm-filter-active-select">Status aktif</label>
+  <label for="erm-filter-active-select">{% translate "Status aktif" %}</label>
   <select id="erm-filter-active-select" name="is_active" data-testid="erm-filter-active-select">
     {# Filter status aktif; opsi kosong = semua status. #}
-    <option value="">Semua status</option>
-    <option value="1" {% if selected_is_active == "1" %}selected{% endif %}>Aktif</option>
-    <option value="0" {% if selected_is_active == "0" %}selected{% endif %}>Nonaktif</option>
+    <option value="">{% translate "Semua status" %}</option>
+    <option value="1" {% if selected_is_active == "1" %}selected{% endif %}>{% translate "Aktif" %}</option>
+    <option value="0" {% if selected_is_active == "0" %}selected{% endif %}>{% translate "Nonaktif" %}</option>
   </select>
-  <label for="erm-filter-license-status-select">Status lisensi</label>
+  <label for="erm-filter-license-status-select">{% translate "Status lisensi" %}</label>
   <select id="erm-filter-license-status-select" name="license_status" data-testid="erm-filter-license-status-select">
     {# Filter status lisensi tersimpan; opsi kosong = semua status. #}
-    <option value="">Semua status</option>
+    <option value="">{% translate "Semua status" %}</option>
     {% for value, label in license_statuses %}
     <option value="{{ value }}" {% if value == selected_license_status %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
-  <button type="submit" data-testid="erm-filter-submit-button">Terapkan Filter</button>
+  <button type="submit" data-testid="erm-filter-submit-button">{% translate "Terapkan Filter" %}</button>
   {# Tombol submit filter. #}
 </form>
 
 <table>
   {# Tabel daftar sumber daya elektronik. #}
   <thead>
-    <tr><th>Judul</th><th>Penyedia</th><th>Jenis</th><th>Identifier</th><th>Status Lisensi</th><th>Aktif</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Judul" %}</th><th>{% translate "Penyedia" %}</th><th>{% translate "Jenis" %}</th><th>{% translate "Identifier" %}</th><th>{% translate "Status Lisensi" %}</th><th>{% translate "Aktif" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan sumber daya. #}
   </thead>
   <tbody>
@@ -63,16 +64,16 @@
       {# Identifier (ISSN/ISBN/URL) bila diisi. #}
       <td data-testid="erm-resource-license-state">{{ resource.license_state_display }}</td>
       {# Status lisensi efektif (derivasi dari tanggal akhir). #}
-      <td>{% if resource.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      <td>{% if resource.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</td>
       {# Penanda aktif/nonaktif sumber daya. #}
       <td>
-        <a href="{% url 'staff_erm_detail' resource.pk %}" data-testid="erm-resource-detail-link">Detail</a>
-        <a href="{% url 'staff_erm_edit' resource.pk %}" data-testid="erm-resource-edit-link">Ubah</a>
+        <a href="{% url 'staff_erm_detail' resource.pk %}" data-testid="erm-resource-detail-link">{% translate "Detail" %}</a>
+        <a href="{% url 'staff_erm_edit' resource.pk %}" data-testid="erm-resource-edit-link">{% translate "Ubah" %}</a>
         {# Tautan detail dan ubah sumber daya. #}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="7">Belum ada sumber daya ERM.</td></tr>
+    <tr><td colspan="7">{% translate "Belum ada sumber daya ERM." %}</td></tr>
     {# Baris fallback saat daftar kosong atau filter tidak cocok. #}
     {% endfor %}
   </tbody>

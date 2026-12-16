@@ -1,15 +1,16 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman log notifikasi: riwayat notifikasi yang dikirim ke anggota. #}
-{% block staff_title %}Log Notifikasi — LibSys{% endblock %}
+{% block staff_title %}{% translate "Log Notifikasi — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman log notifikasi. #}
-<h1>Log Notifikasi</h1>
+<h1>{% translate "Log Notifikasi" %}</h1>
 {# Judul halaman. #}
 <table data-testid="notification-log-table">
   {# Tabel riwayat notifikasi. #}
   <thead>
-    <tr><th>Waktu</th><th>Jenis</th><th>Kanal</th><th>Penerima</th><th>Subjek</th><th>Status</th><th>Percobaan</th></tr>
+    <tr><th>{% translate "Waktu" %}</th><th>{% translate "Jenis" %}</th><th>{% translate "Kanal" %}</th><th>{% translate "Penerima" %}</th><th>{% translate "Subjek" %}</th><th>{% translate "Status" %}</th><th>{% translate "Percobaan" %}</th></tr>
     {# Header kolom: waktu kirim, jenis notifikasi, kanal, penerima, subjek, status pengiriman, jumlah percobaan. #}
   </thead>
   <tbody>
@@ -32,7 +33,7 @@
         {# Berapa kali pengiriman dicoba. #}
       </tr>
     {% empty %}
-      <tr><td colspan="7">Belum ada notifikasi.</td></tr>
+      <tr><td colspan="7">{% translate "Belum ada notifikasi." %}</td></tr>
       {# Baris fallback saat log kosong. #}
     {% endfor %}
   </tbody>

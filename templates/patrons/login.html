@@ -1,21 +1,18 @@
 {% extends "base.html" %}
-{# Halaman login ANGGOTA perpustakaan (berbeda dari login staf di templates/registration/login.html). #}
-{# Judul tab browser #}
-{% block title %}Masuk Anggota — LibSys{% endblock %}
-{# Mulai blok konten yang mengisi area <main> pada base.html #}
+{% load i18n %}
+{# Halaman login ANGGOTA perpustakaan. #}
+{% block title %}{% translate "Masuk Anggota — LibSys" %}{% endblock %}
 {% block content %}
-{# Judul utama halaman login anggota #}
-<h1>Masuk Anggota</h1>
-{# Form login anggota: dikirim via POST ke URL bernama member_login #}
-<form method="post" action="{% url 'member_login' %}">
-  {# Token CSRF wajib untuk form POST #}
-  {% csrf_token %}
-  {# Menampilkan seluruh field form login (nomor anggota/username & password) sebagai paragraf #}
-  {{ form.as_p }}
-  {# Tombol submit login; data-testid untuk pengujian otomatis #}
-  <button type="submit" data-testid="member-login-submit-button">Masuk</button>
-</form>
-{# Informasi bahwa pendaftaran anggota dilakukan oleh petugas, bukan self-register #}
-<p>Belum punya akun? Hubungi petugas perpustakaan untuk pendaftaran.</p>
-{# Akhir blok konten #}
+<section class="auth-shell">
+  <div class="auth-card">
+    <p class="eyebrow">LibSys</p>
+    <h1>{% translate "Masuk Anggota" %}</h1>
+    <form method="post" action="{% url 'member_login' %}">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary btn-block" data-testid="member-login-submit-button">{% translate "Masuk" %}</button>
+    </form>
+    <p class="muted">{% translate "Belum punya akun? Hubungi petugas perpustakaan untuk pendaftaran." %}</p>
+  </div>
+</section>
 {% endblock %}

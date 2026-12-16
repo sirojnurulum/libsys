@@ -1,10 +1,11 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman impor katalog format MARC21 (.mrc) untuk staf. #}
-{% block staff_title %}Impor Katalog MARC21 — LibSys{% endblock %}
+{% block staff_title %}{% translate "Impor Katalog MARC21 — LibSys" %}{% endblock %}
 {# Judul tab browser khusus halaman impor MARC21. #}
 {% block staff_content %}
 {# Isi utama halaman impor MARC21. #}
-<h1>Impor Katalog MARC21</h1>
+<h1>{% translate "Impor Katalog MARC21" %}</h1>
 {# Judul halaman impor MARC21. #}
 {% if error %}
 {# Pesan error bila berkas tidak dipilih atau format MARC tidak valid. #}
@@ -15,21 +16,21 @@
   {% csrf_token %}
   {# Token CSRF wajib Django. #}
   <p>
-    <label for="marc-import-file">Berkas MARC (.mrc)</label>
+    <label for="marc-import-file">{% translate "Berkas MARC (.mrc)" %}</label>
     {# Label input unggah berkas MARC. #}
     <input id="marc-import-file" type="file" name="file" accept=".mrc,.marc" required data-testid="marc-import-file-input">
     {# Input file MARC21 dengan data-testid kontrak. #}
   </p>
-  <button type="submit" data-testid="marc-import-submit-button">Impor MARC</button>
+  <button type="submit" data-testid="marc-import-submit-button">{% translate "Impor MARC" %}</button>
   {# Tombol submit untuk memulai impor MARC21. #}
 </form>
 {% if result %}
 {# Blok ringkasan hasil impor MARC. #}
 <section data-testid="marc-import-result">
-  <h2>Hasil Impor</h2>
+  <h2>{% translate "Hasil Impor" %}</h2>
   {# Judul panel hasil impor. #}
   <p>
-    Judul baru: {{ result.created }}, Dilewati: {{ result.skipped }}
+    {% translate "Judul baru:" %} {{ result.created }}{% translate ", Dilewati:" %} {{ result.skipped }}
     {# Jumlah judul yang dibuat dan record yang dilewati. #}
   </p>
   {% if result.errors %}
@@ -41,9 +42,9 @@
 </section>
 {% endif %}
 <p>
-  <a href="{% url 'staff_marc_export' %}" data-testid="marc-export-link">Ekspor Katalog MARC21</a>
+  <a href="{% url 'staff_marc_export' %}" data-testid="marc-export-link">{% translate "Ekspor Katalog MARC21" %}</a>
   {# Tautan unduh seluruh katalog dalam format .mrc. #}
 </p>
-<p><a href="{% url 'staff_catalog_index' %}" data-testid="marc-import-back-link">Kembali ke Katalog</a></p>
+<p><a href="{% url 'staff_catalog_index' %}" data-testid="marc-import-back-link">{% translate "Kembali ke Katalog" %}</a></p>
 {# Tautan kembali ke halaman katalog staf. #}
 {% endblock %}

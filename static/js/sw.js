@@ -1,5 +1,5 @@
 // Service worker PWA LibSys: hanya meng-cache konten publik yang aman untuk offline.
-const CACHE_NAME = "libsys-public-v2";
+const CACHE_NAME = "libsys-public-v6";
 const OFFLINE_URL = "/offline/";
 const PRECACHE_URLS = [
   "/offline/",

@@ -1,19 +1,20 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar vendor pengadaan koleksi. #}
-{% block staff_title %}Vendor Pengadaan — LibSys{% endblock %}
+{% block staff_title %}{% translate "Vendor Pengadaan — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar vendor. #}
-<h1>Vendor Pengadaan</h1>
+<h1>{% translate "Vendor Pengadaan" %}</h1>
 {# Judul halaman. #}
 <p>
-  <a href="{% url 'staff_vendor_create' %}" data-testid="acquisition-vendor-add-link">Tambah Vendor</a>
+  <a href="{% url 'staff_vendor_create' %}" data-testid="acquisition-vendor-add-link">{% translate "Tambah Vendor" %}</a>
   {# Tautan menuju form tambah vendor baru. #}
 </p>
 <table>
   {# Tabel daftar seluruh vendor, urut nama. #}
   <thead>
-    <tr><th>Nama</th><th>Narahubung</th><th>Email</th><th>Telepon</th><th>Status</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Nama" %}</th><th>{% translate "Narahubung" %}</th><th>{% translate "Email" %}</th><th>{% translate "Telepon" %}</th><th>{% translate "Status" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan data vendor. #}
   </thead>
   <tbody>
@@ -28,15 +29,15 @@
       {# Email vendor. #}
       <td>{{ vendor.phone }}</td>
       {# Telepon vendor. #}
-      <td>{% if vendor.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      <td>{% if vendor.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</td>
       {# Status aktif/nonaktif vendor. #}
       <td>
-        <a href="{% url 'staff_vendor_edit' vendor.pk %}" data-testid="acquisition-vendor-edit-link">Ubah</a>
+        <a href="{% url 'staff_vendor_edit' vendor.pk %}" data-testid="acquisition-vendor-edit-link">{% translate "Ubah" %}</a>
         {# Tautan menuju form ubah vendor ini. #}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="6">Belum ada vendor.</td></tr>
+    <tr><td colspan="6">{% translate "Belum ada vendor." %}</td></tr>
     {# Baris fallback saat daftar vendor masih kosong. #}
     {% endfor %}
   </tbody>

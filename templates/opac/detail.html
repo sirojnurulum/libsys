@@ -1,54 +1,41 @@
 {% extends "patrons/base.html" %}
-{# Halaman detail bibliografi (record) dari katalog OPAC publik. #}
-{# Judul tab browser memakai judul buku yang sedang dilihat #}
-{% block title %}{{ record.title }} — LibSys{% endblock %}
-{# Isi halaman dimasukkan ke block patron_content pada patrons/base.html (setelah header navigasi & pesan) #}
+{% load i18n %}
+{# Halaman detail bibliografi (record) OPAC publik. #}
+{% block title %}{{ record.title }} {% translate "— LibSys" %}{% endblock %}
 {% block patron_content %}
-{# Tautan kembali ke halaman hasil pencarian katalog #}
-<p><a href="{% url 'opac_search' %}">Kembali ke katalog</a></p>
-{# Tampilkan gambar sampul hanya jika record memiliki berkas sampul yang diunggah #}
-{% if record.cover_file %}
-<img data-testid="opac-cover-image" src="{% url 'opac_cover' record.pk %}" alt="Sampul {{ record.title }}">
-{% endif %}
-{# Judul utama = judul bibliografi #}
-<h1>{{ record.title }}</h1>
-{# Daftar atribut bibliografi; tiap baris hanya tampil bila datanya tersedia #}
-<dl>
-  {# Pengarang #}
-  {% if record.author %}<dt>Pengarang</dt><dd>{{ record.author }}</dd>{% endif %}
-  {# Penerbit #}
-  {% if record.publisher %}<dt>Penerbit</dt><dd>{{ record.publisher }}</dd>{% endif %}
-  {# Tahun terbit #}
-  {% if record.publication_year %}<dt>Tahun</dt><dd>{{ record.publication_year }}</dd>{% endif %}
-  {# Nomor ISBN #}
-  {% if record.isbn %}<dt>ISBN</dt><dd>{{ record.isbn }}</dd>{% endif %}
-  {# Subjek/kata kunci bibliografi #}
-  {% if record.subjects %}<dt>Subjek</dt><dd>{{ record.subjects }}</dd>{% endif %}
-  {# Ringkasan/abstrak buku #}
-  {% if record.summary %}<dt>Ringkasan</dt><dd>{{ record.summary }}</dd>{% endif %}
-</dl>
-
-{# Tombol reservasi hanya tampil jika pengguna berhak/berkondisi can_reserve dari view #}
-{% if can_reserve %}
-{# Form POST untuk membuat reservasi (hold) pada record ini; URL opac_reserve menerima primary key record #}
-<form method="post" action="{% url 'opac_reserve' record.pk %}">
-  {# Token CSRF wajib #}
-  {% csrf_token %}
-  {# Tombol submit reservasi; data-testid untuk pengujian otomatis #}
-  <button type="submit" data-testid="opac-reserve-button">Reservasi</button>
-</form>
-{% endif %}
-
-{# Bagian daftar eksemplar fisik yang tersedia untuk bibliografi ini #}
-<h2>Eksemplar</h2>
-<ul>
-  {# Loop setiap eksemplar; menampilkan status (display) dan kode lokasi bila ada #}
-  {% for item in items %}
-    <li>{{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}</li>
-  {# Jika daftar eksemplar kosong #}
-  {% empty %}
-    <li>Belum ada eksemplar.</li>
-  {% endfor %}
-</ul>
-{# Akhir blok konten #}
+<p><a class="back-link" href="{% url 'opac_search' %}">{% translate "Kembali ke katalog" %}</a></p>
+<section class="detail-card">
+  {% if record.cover_file %}
+    <div class="detail-cover">
+      <img data-testid="opac-cover-image" src="{% url 'opac_cover' record.pk %}" alt="{% blocktranslate with title=record.title %}Sampul {{ title }}{% endblocktranslate %}">
+    </div>
+  {% endif %}
+  <div class="detail-body">
+    <h1>{{ record.title }}</h1>
+    <dl class="meta-grid">
+      {% if record.author %}<dt>{% translate "Pengarang" %}</dt><dd>{{ record.author }}</dd>{% endif %}
+      {% if record.publisher %}<dt>{% translate "Penerbit" %}</dt><dd>{{ record.publisher }}</dd>{% endif %}
+      {% if record.publication_year %}<dt>{% translate "Tahun" %}</dt><dd>{{ record.publication_year }}</dd>{% endif %}
+      {% if record.isbn %}<dt>{% translate "ISBN" %}</dt><dd>{{ record.isbn }}</dd>{% endif %}
+      {% if record.subjects %}<dt>{% translate "Subjek" %}</dt><dd>{{ record.subjects }}</dd>{% endif %}
+      {% if record.summary %}<dt>{% translate "Ringkasan" %}</dt><dd>{{ record.summary }}</dd>{% endif %}
+    </dl>
+    {% if can_reserve %}
+      <form method="post" action="{% url 'opac_reserve' record.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" data-testid="opac-reserve-button">{% translate "Reservasi" %}</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+<section class="card">
+  <h2>{% translate "Eksemplar" %}</h2>
+  <ul class="item-list">
+    {% for item in items %}
+      <li><span class="badge {% if item.status == 'available' %}badge-success{% else %}badge-muted{% endif %}">{{ item.get_status_display }}</span>{% if item.location_code %} <span class="muted">{{ item.location_code }}</span>{% endif %}</li>
+    {% empty %}
+      <li>{% translate "Belum ada eksemplar." %}</li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

@@ -1,12 +1,13 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Form tambah/ubah eksemplar fisik (item) untuk satu judul katalog. #}
-{% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} Eksemplar — LibSys{% endblock %}
+{% block staff_title %}{% if is_create %}{% translate "Tambah" %}{% else %}{% translate "Ubah" %}{% endif %} {% translate "Eksemplar — LibSys" %}{% endblock %}
 {# Judul tab browser menyesuaikan mode (Tambah jika is_create, selain itu Ubah). #}
 {% block staff_content %}
 {# Isi utama halaman form eksemplar. #}
-<h1>{% if is_create %}Tambah Eksemplar{% else %}Ubah Eksemplar{% endif %}</h1>
+<h1>{% if is_create %}{% translate "Tambah Eksemplar" %}{% else %}{% translate "Ubah Eksemplar" %}{% endif %}</h1>
 {# Judul halaman menyesuaikan mode create/edit. #}
-<p>Judul: {{ bib.title }}</p>
+<p>{% translate "Judul:" %} {{ bib.title }}</p>
 {# Nama bibliografi induk tempat eksemplar ini terdaftar. #}
 <form method="post">
   {# Form POST untuk menyimpan data eksemplar. #}
@@ -14,9 +15,9 @@
   {# Token CSRF wajib Django. #}
   {{ form.as_p }}
   {# Render otomatis semua field form eksemplar dengan label Indonesia & pesan error. #}
-  <button type="submit" data-testid="catalog-item-save-button">Simpan</button>
+  <button type="submit" data-testid="catalog-item-save-button">{% translate "Simpan" %}</button>
   {# Tombol simpan data eksemplar. #}
 </form>
-<p><a href="{% url 'staff_catalog_index' %}">Kembali ke katalog staf</a></p>
+<p><a href="{% url 'staff_catalog_index' %}">{% translate "Kembali ke katalog staf" %}</a></p>
 {# Tautan kembali ke halaman daftar katalog staf. #}
 {% endblock %}

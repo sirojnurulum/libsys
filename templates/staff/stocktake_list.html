@@ -1,17 +1,18 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar sesi stock opname beserta status dan tautan detailnya. #}
-{% block staff_title %}Stock Opname — LibSys{% endblock %}
+{% block staff_title %}{% translate "Stock Opname — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar stock opname. #}
-<h1>Stock Opname</h1>
+<h1>{% translate "Stock Opname" %}</h1>
 {# Judul halaman. #}
-<p><a href="{% url 'staff_stocktake_create' %}" data-testid="stocktake-create-link">Buat Sesi Stock Opname</a></p>
+<p><a href="{% url 'staff_stocktake_create' %}" data-testid="stocktake-create-link">{% translate "Buat Sesi Stock Opname" %}</a></p>
 {# Tautan ke form pembuatan sesi stock opname baru. #}
 <table data-testid="stocktake-list-table">
   {# Tabel daftar sesi stock opname. #}
   <thead>
-    <tr><th>Nama</th><th>Lokasi</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Nama" %}</th><th>{% translate "Lokasi" %}</th><th>{% translate "Status" %}</th><th>{% translate "Dibuat" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom: nama sesi, lokasi cakupan, status, waktu dibuat, aksi. #}
   </thead>
   <tbody>
@@ -20,17 +21,17 @@
       <tr>
         <td>{{ session.name }}</td>
         {# Nama sesi. #}
-        <td>{{ session.location_code|default:"Semua lokasi" }}</td>
+        <td>{{ session.location_code|default:_("Semua lokasi") }}</td>
         {# Kode lokasi sesi; tampil "Semua lokasi" jika kosong. #}
         <td>{{ session.get_status_display }}</td>
         {# Status sesi dalam label terbaca. #}
         <td>{{ session.created_at }}</td>
         {# Waktu sesi dibuat. #}
-        <td><a href="{% url 'staff_stocktake_detail' session.pk %}" data-testid="stocktake-detail-link">Detail</a></td>
+        <td><a href="{% url 'staff_stocktake_detail' session.pk %}" data-testid="stocktake-detail-link">{% translate "Detail" %}</a></td>
         {# Tautan ke halaman detail sesi untuk scan & melihat hasil. #}
       </tr>
     {% empty %}
-      <tr><td colspan="5">Belum ada sesi stock opname.</td></tr>
+      <tr><td colspan="5">{% translate "Belum ada sesi stock opname." %}</td></tr>
       {# Baris fallback saat daftar sesi kosong. #}
     {% endfor %}
   </tbody>

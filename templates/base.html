@@ -1,24 +1,63 @@
-{% load static %}<!DOCTYPE html>
-{# Template dasar (layout induk) seluruh halaman LibSys. Template lain mewarisi file ini lewat {% extends "base.html" %} dan mengisi block title & content. #}
-<html lang="id">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{# Template dasar (layout induk) seluruh halaman LibSys. #}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
-  {# Encoding & viewport agar halaman tampil benar di desktop maupun perangkat mobile #}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1f2937">
+  <meta name="theme-color" content="#0891b2">
   <link rel="manifest" href="/manifest.webmanifest">
-  {# Judul tab browser; dapat ditimpa oleh template anak melalui block title #}
   <title>{% block title %}LibSys{% endblock %}</title>
-  {# Memuat stylesheet utama aplikasi dari folder static/css/app.css #}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'icons/favicon.svg' %}">
 </head>
 <body>
   {# Banner status offline yang dikendalikan static/js/app.js. #}
-  <div id="offline-banner" data-testid="offline-banner" role="status" aria-live="polite" hidden>Anda sedang offline.</div>
-  {# Tautan aksesibilitas: langsung melompat ke konten utama, disembunyikan sampai difokus keyboard #}
-  <a class="skip-link" href="#main">Lewati ke konten</a>
-  {# Area konten utama; semua halaman anak mengisi block content di sini #}
-  <main id="main">
+  <div id="offline-banner" data-testid="offline-banner" role="status" aria-live="polite" hidden>{% translate "Anda sedang offline." %}</div>
+  {# Tautan aksesibilitas: langsung melompat ke konten utama. #}
+  <a class="skip-link" href="#main">{% translate "Lewati ke konten" %}</a>
+  {# Topbar aplikasi: brand + pemilih bahasa. #}
+  <header class="app-topbar">
+    <div class="container app-topbar-inner">
+      <a class="app-brand" href="{% url 'opac_search' %}">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>LibSys</span>
+      </a>
+      {# Pemilih bahasa berbasis bendera: klik bendera membuka daftar bahasa, lalu pilih bendera bahasa tujuan. #}
+      <form method="post" action="{% url 'set_language' %}" class="language-switcher">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% get_available_languages as LANGUAGES %}
+        {% get_language_info_list for LANGUAGES as languages %}
+        <details class="lang-dropdown">
+          <summary class="lang-trigger" data-testid="language-switch-trigger" aria-label="{% translate 'Ganti bahasa' %}">
+            {% if LANGUAGE_CODE == "id" %}
+              <img class="lang-flag" src="{% static 'icons/flag-id.svg' %}" alt="" width="24" height="16">
+            {% else %}
+              <img class="lang-flag" src="{% static 'icons/flag-en.svg' %}" alt="" width="24" height="16">
+            {% endif %}
+            <span class="lang-code">{{ LANGUAGE_CODE|upper }}</span>
+            <svg class="lang-chevron" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="lang-menu" role="menu">
+            {% for language in languages %}
+              <button type="submit" name="language" value="{{ language.code }}" class="lang-option{% if language.code == LANGUAGE_CODE %} is-active{% endif %}" data-testid="language-option-{{ language.code }}" lang="{{ language.code }}" role="menuitem">
+                {% if language.code == "id" %}
+                  <img class="lang-flag" src="{% static 'icons/flag-id.svg' %}" alt="" width="24" height="16">
+                {% else %}
+                  <img class="lang-flag" src="{% static 'icons/flag-en.svg' %}" alt="" width="24" height="16">
+                {% endif %}
+                <span class="lang-name">{{ language.name_local }}</span>
+                {% if language.code == LANGUAGE_CODE %}
+                  <svg class="lang-check" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {% endif %}
+              </button>
+            {% endfor %}
+          </div>
+        </details>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="app-main">
     {% block content %}{% endblock %}
   </main>
   <script src="/static/js/app.js" defer></script>

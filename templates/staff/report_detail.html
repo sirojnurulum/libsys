@@ -1,33 +1,34 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman detail laporan: filter tanggal, ringkasan, tabel data, dan tautan ekspor. #}
-{% block staff_title %}{{ report.title }} — LibSys{% endblock %}
+{% block staff_title %}{{ report.title }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser mengikuti judul laporan. #}
 {% block staff_content %}
 {# Isi utama halaman detail laporan. #}
 <h1>{{ report.title }}</h1>
 {# Judul laporan dari view. #}
-<p><a href="{% url 'report_dashboard' %}">Kembali ke daftar laporan</a></p>
+<p><a href="{% url 'report_dashboard' %}">{% translate "Kembali ke daftar laporan" %}</a></p>
 {# Tautan kembali ke dashboard daftar laporan. #}
 {% if report.date_filter %}
 {# Filter rentang tanggal hanya tampil untuk laporan yang mendukung rentang tanggal. #}
 <form method="get">
   {# Form GET agar filter tanggal tercantum di URL dan bisa dipakai untuk ekspor. #}
-  <label for="report-start-input">Dari tanggal</label>
+  <label for="report-start-input">{% translate "Dari tanggal" %}</label>
   {# Label input tanggal mulai. #}
   <input id="report-start-input" type="date" name="start" value="{{ request.GET.start }}" data-testid="report-start-input">
   {# Input tanggal mulai; value mempertahankan filter yang sedang aktif. #}
-  <label for="report-end-input">Sampai tanggal</label>
+  <label for="report-end-input">{% translate "Sampai tanggal" %}</label>
   {# Label input tanggal akhir. #}
   <input id="report-end-input" type="date" name="end" value="{{ request.GET.end }}" data-testid="report-end-input">
   {# Input tanggal akhir; value mempertahankan filter yang sedang aktif. #}
-  <button type="submit" data-testid="report-filter-submit-button">Terapkan</button>
+  <button type="submit" data-testid="report-filter-submit-button">{% translate "Terapkan" %}</button>
   {# Tombol submit untuk menerapkan filter tanggal. #}
 </form>
 {% endif %}
 <p>
-  <a href="{% url 'report_export' report.slug %}?format=xlsx&start={{ request.GET.start }}&end={{ request.GET.end }}" data-testid="report-export-xlsx">Ekspor Excel</a>
+  <a href="{% url 'report_export' report.slug %}?format=xlsx&start={{ request.GET.start }}&end={{ request.GET.end }}" data-testid="report-export-xlsx">{% translate "Ekspor Excel" %}</a>
   {# Tautan ekspor laporan ke Excel; membawa parameter format=xlsx serta filter tanggal yang aktif. #}
-  <a href="{% url 'report_export' report.slug %}?format=pdf&start={{ request.GET.start }}&end={{ request.GET.end }}" data-testid="report-export-pdf">Ekspor PDF</a>
+  <a href="{% url 'report_export' report.slug %}?format=pdf&start={{ request.GET.start }}&end={{ request.GET.end }}" data-testid="report-export-pdf">{% translate "Ekspor PDF" %}</a>
   {# Tautan ekspor laporan ke PDF; membawa parameter format=pdf serta filter tanggal yang aktif. #}
 </p>
 {% for line in report.summary %}<p>{{ line }}</p>{% endfor %}
@@ -43,7 +44,7 @@
       <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
       {# Loop isi baris: setiap sel dicetak sebagai <td>. #}
     {% empty %}
-      <tr><td colspan="{{ report.headers|length }}">Tidak ada data.</td></tr>
+      <tr><td colspan="{{ report.headers|length }}">{% translate "Tidak ada data." %}</td></tr>
       {# Baris fallback saat tidak ada data; colspan menyesuaikan jumlah kolom. #}
     {% endfor %}
   </tbody>

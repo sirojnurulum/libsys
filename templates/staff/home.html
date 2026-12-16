@@ -1,11 +1,12 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman beranda panel staf; mewarisi navigasi & layout dari staff/base.html. #}
-{% block staff_title %}Beranda Staf — LibSys{% endblock %}
+{% block staff_title %}{% translate "Beranda Staf — LibSys" %}{% endblock %}
 {# Judul tab browser untuk halaman beranda. #}
 {% block staff_content %}
 {# Isi utama halaman beranda staf. #}
-<h1>Beranda Staf</h1>
+<h1>{% translate "Beranda Staf" %}</h1>
 {# Judul halaman. #}
-<p>Selamat datang di panel staf LibSys.</p>
+<p>{% translate "Selamat datang di panel staf LibSys." %}</p>
 {# Sapaan singkat; petugas memilih menu di navigasi atas untuk mulai bekerja. #}
 {% endblock %}

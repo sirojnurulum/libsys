@@ -1,25 +1,26 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar langganan terbitan berkala. #}
-{% block staff_title %}Langganan Terbitan — LibSys{% endblock %}
+{% block staff_title %}{% translate "Langganan Terbitan — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar langganan terbitan. #}
-<h1>Langganan Terbitan</h1>
+<h1>{% translate "Langganan Terbitan" %}</h1>
 {# Judul halaman. #}
 <p>
-  <a href="{% url 'staff_serial_create' %}" data-testid="serial-subscription-add-link">Tambah Langganan</a>
+  <a href="{% url 'staff_serial_create' %}" data-testid="serial-subscription-add-link">{% translate "Tambah Langganan" %}</a>
   {# Tautan menuju form tambah langganan terbitan baru. #}
 </p>
 <form method="post" action="{% url 'staff_serial_claim_all' %}">
   {# Form POST untuk menandai semua terbitan terlambat sebagai klaim. #}
   {% csrf_token %}
-  <button type="submit" data-testid="serial-claim-button">Klaim Terbitan Terlambat</button>
+  <button type="submit" data-testid="serial-claim-button">{% translate "Klaim Terbitan Terlambat" %}</button>
   {# Tombol menjalankan klaim terbitan yang melewati batas hari klaim. #}
 </form>
 <table>
   {# Tabel daftar seluruh langganan terbitan, terbaru lebih dulu. #}
   <thead>
-    <tr><th>Judul</th><th>Vendor</th><th>ISSN</th><th>Frekuensi</th><th>Mulai</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Judul" %}</th><th>{% translate "Vendor" %}</th><th>{% translate "ISSN" %}</th><th>{% translate "Frekuensi" %}</th><th>{% translate "Mulai" %}</th><th>{% translate "Akhir" %}</th><th>{% translate "Status" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan langganan terbitan. #}
   </thead>
   <tbody>
@@ -40,15 +41,15 @@
       {# Tanggal mulai berlangganan. #}
       <td>{% if subscription.end_date %}{{ subscription.end_date }}{% else %}—{% endif %}</td>
       {# Tanggal akhir langganan (opsional). #}
-      <td>{% if subscription.is_active %}Aktif{% else %}Nonaktif{% endif %}</td>
+      <td>{% if subscription.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</td>
       {# Status aktif/nonaktif langganan. #}
       <td>
-        <a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">Ubah</a>
+        <a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">{% translate "Ubah" %}</a>
         {# Tautan menuju form ubah langganan ini. #}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="8">Belum ada langganan terbitan.</td></tr>
+    <tr><td colspan="8">{% translate "Belum ada langganan terbitan." %}</td></tr>
     {# Baris fallback saat daftar langganan masih kosong. #}
     {% endfor %}
   </tbody>

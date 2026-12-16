@@ -1,16 +1,17 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar & kelola aset e-book (tambah, ubah, hapus). #}
-{% block staff_title %}E-Book — LibSys{% endblock %}
+{% block staff_title %}{% translate "E-Book — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar e-book. #}
-<h1>Kelola E-Book</h1>
+<h1>{% translate "Kelola E-Book" %}</h1>
 {# Judul halaman. #}
-<p><a href="{% url 'staff_ebook_create' %}" data-testid="ebook-add-link">Tambah E-Book</a></p>
+<p><a href="{% url 'staff_ebook_create' %}" data-testid="ebook-add-link">{% translate "Tambah E-Book" %}</a></p>
 {# Tautan ke form tambah e-book baru. #}
 <table data-testid="ebook-list-table">
   {# Tabel daftar e-book. #}
-  <thead><tr><th>Judul</th><th>Pengarang</th><th>Format</th><th>Kategori</th><th>Terbit</th><th>Aksi</th></tr></thead>
+  <thead><tr><th>{% translate "Judul" %}</th><th>{% translate "Pengarang" %}</th><th>{% translate "Format" %}</th><th>{% translate "Kategori" %}</th><th>{% translate "Terbit" %}</th><th>{% translate "Aksi" %}</th></tr></thead>
   {# Header kolom: judul, pengarang, format, kategori, status terbit, aksi. #}
   <tbody>
     {% for ebook in ebooks %}
@@ -24,23 +25,23 @@
         {# Label format yang mudah dibaca (mis. PDF/EPUB). #}
         <td>{{ ebook.get_category_display }}</td>
         {# Label kategori e-book. #}
-        <td>{% if ebook.is_published %}Ya{% else %}Belum{% endif %}</td>
+        <td>{% if ebook.is_published %}{% translate "Ya" %}{% else %}{% translate "Belum" %}{% endif %}</td>
         {# Status publikasi: "Ya" jika sudah terbit, "Belum" jika belum. #}
         <td>
-          <a href="{% url 'staff_ebook_license' ebook.pk %}" data-testid="ebook-license-link-{{ ebook.pk }}">Lisensi</a>
-        <a href="{% url 'staff_ebook_edit' ebook.pk %}" data-testid="ebook-edit-link">Ubah</a>
+          <a href="{% url 'staff_ebook_license' ebook.pk %}" data-testid="ebook-license-link-{{ ebook.pk }}">{% translate "Lisensi" %}</a>
+        <a href="{% url 'staff_ebook_edit' ebook.pk %}" data-testid="ebook-edit-link">{% translate "Ubah" %}</a>
           {# Tautan ke form edit e-book berdasarkan primary key. #}
           <form method="post" action="{% url 'staff_ebook_delete' ebook.pk %}" style="display:inline">
             {# Form POST inline untuk menghapus e-book (pakai POST, bukan GET, demi keamanan CSRF). #}
             {% csrf_token %}
             {# Token CSRF untuk aksi hapus. #}
-            <button type="submit" data-testid="ebook-delete-button">Hapus</button>
+            <button type="submit" data-testid="ebook-delete-button">{% translate "Hapus" %}</button>
             {# Tombol konfirmasi hapus e-book. #}
           </form>
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="6">Belum ada e-book.</td></tr>
+      <tr><td colspan="6">{% translate "Belum ada e-book." %}</td></tr>
       {# Baris fallback saat daftar e-book kosong. #}
     {% endfor %}
   </tbody>

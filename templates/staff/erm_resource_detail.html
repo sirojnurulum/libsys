@@ -1,6 +1,7 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman detail sumber daya ERM: informasi lisensi, data penggunaan, ringkasan total, dan form tambah. #}
-{% block staff_title %}{{ resource.title }} — LibSys{% endblock %}
+{% block staff_title %}{{ resource.title }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser memuat judul sumber daya. #}
 {% block staff_content %}
 {# Isi utama halaman detail sumber daya ERM. #}
@@ -8,61 +9,61 @@
 {# Judul halaman. #}
 <dl>
   {# Ringkasan metadata sumber daya. #}
-  <dt>Penyedia</dt><dd>{{ resource.provider|default:"—" }}</dd>
+  <dt>{% translate "Penyedia" %}</dt><dd>{{ resource.provider|default:"—" }}</dd>
   {# Nama penyedia. #}
-  <dt>Jenis sumber daya</dt><dd>{{ resource.get_resource_type_display }}</dd>
+  <dt>{% translate "Jenis sumber daya" %}</dt><dd>{{ resource.get_resource_type_display }}</dd>
   {# Jenis sumber daya dalam Bahasa Indonesia. #}
-  <dt>Identifier</dt><dd>{{ resource.identifier|default:"—" }}</dd>
+  <dt>{% translate "Identifier" %}</dt><dd>{{ resource.identifier|default:"—" }}</dd>
   {# Identifier (ISSN/ISBN/URL). #}
-  <dt>URL akses</dt>
+  <dt>{% translate "URL akses" %}</dt>
   <dd>{% if resource.access_url %}<a href="{{ resource.access_url }}" target="_blank" rel="noopener noreferrer">{{ resource.access_url }}</a>{% else %}—{% endif %}</dd>
   {# URL akses sumber daya bila diisi. #}
-  <dt>Cakupan tahun</dt>
+  <dt>{% translate "Cakupan tahun" %}</dt>
   <dd>{% if resource.coverage_start_year or resource.coverage_end_year %}{{ resource.coverage_start_year|default:"—" }}–{{ resource.coverage_end_year|default:"—" }}{% else %}—{% endif %}</dd>
   {# Rentang tahun cakupan koleksi. #}
-  <dt>Nama lisensi</dt><dd>{{ resource.license_name|default:"—" }}</dd>
+  <dt>{% translate "Nama lisensi" %}</dt><dd>{{ resource.license_name|default:"—" }}</dd>
   {# Nama lisensi. #}
-  <dt>Tanggal lisensi</dt>
-  <dd>{% if resource.license_start_date or resource.license_end_date %}{{ resource.license_start_date|default:"—" }} s.d. {{ resource.license_end_date|default:"—" }}{% else %}—{% endif %}</dd>
+  <dt>{% translate "Tanggal lisensi" %}</dt>
+  <dd>{% if resource.license_start_date or resource.license_end_date %}{{ resource.license_start_date|default:"—" }} {% translate "s.d." %} {{ resource.license_end_date|default:"—" }}{% else %}—{% endif %}</dd>
   {# Rentang tanggal lisensi. #}
-  <dt>Status lisensi</dt>
+  <dt>{% translate "Status lisensi" %}</dt>
   <dd data-testid="erm-resource-license-state">{{ resource.license_state_display }}</dd>
   {# Status lisensi efektif (derivasi dari tanggal akhir). #}
-  <dt>Biaya tahunan (sen)</dt><dd data-testid="erm-resource-annual-cost">{{ resource.annual_cost_cents }}</dd>
+  <dt>{% translate "Biaya tahunan (sen)" %}</dt><dd data-testid="erm-resource-annual-cost">{{ resource.annual_cost_cents }}</dd>
   {# Biaya langganan tahunan dalam sen. #}
-  <dt>Aktif</dt><dd>{% if resource.is_active %}Aktif{% else %}Nonaktif{% endif %}</dd>
+  <dt>{% translate "Aktif" %}</dt><dd>{% if resource.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</dd>
   {# Penanda aktif/nonaktif sumber daya. #}
-  <dt>Catatan</dt><dd>{{ resource.notes|default:"—" }}</dd>
+  <dt>{% translate "Catatan" %}</dt><dd>{{ resource.notes|default:"—" }}</dd>
   {# Catatan tambahan. #}
 </dl>
 
 <p>
-  <a href="{% url 'staff_erm_edit' resource.pk %}" data-testid="erm-resource-edit-link">Ubah Sumber Daya</a>
+  <a href="{% url 'staff_erm_edit' resource.pk %}" data-testid="erm-resource-edit-link">{% translate "Ubah Sumber Daya" %}</a>
   {# Tautan menuju form ubah sumber daya. #}
 </p>
 <form method="post" action="{% url 'staff_erm_delete' resource.pk %}" style="display:inline">
   {# Form POST untuk menghapus sumber daya (beserta data penggunaannya). #}
   {% csrf_token %}
-  <button type="submit" data-testid="erm-resource-delete-button">Hapus Sumber Daya</button>
+  <button type="submit" data-testid="erm-resource-delete-button">{% translate "Hapus Sumber Daya" %}</button>
   {# Tombol hapus sumber daya. #}
 </form>
 
-<h2>Ringkasan Penggunaan</h2>
+<h2>{% translate "Ringkasan Penggunaan" %}</h2>
 {# Judul bagian ringkasan total penggunaan. #}
 <ul data-testid="erm-usage-summary">
   {# Ringkasan total per metrik + total keseluruhan. #}
-  <li>Pencarian: <span data-testid="erm-usage-total-searches">{{ usage_summary.searches }}</span></li>
-  <li>Unduhan Teks Lengkap: <span data-testid="erm-usage-total-full-text-downloads">{{ usage_summary.full_text_downloads }}</span></li>
-  <li>Tampilan Rekaman: <span data-testid="erm-usage-total-record-views">{{ usage_summary.record_views }}</span></li>
-  <li>Total: <span data-testid="erm-usage-total-all">{{ usage_summary.total }}</span></li>
+  <li>{% translate "Pencarian:" %} <span data-testid="erm-usage-total-searches">{{ usage_summary.searches }}</span></li>
+  <li>{% translate "Unduhan Teks Lengkap:" %} <span data-testid="erm-usage-total-full-text-downloads">{{ usage_summary.full_text_downloads }}</span></li>
+  <li>{% translate "Tampilan Rekaman:" %} <span data-testid="erm-usage-total-record-views">{{ usage_summary.record_views }}</span></li>
+  <li>{% translate "Total:" %} <span data-testid="erm-usage-total-all">{{ usage_summary.total }}</span></li>
 </ul>
 
-<h2>Data Penggunaan</h2>
+<h2>{% translate "Data Penggunaan" %}</h2>
 {# Judul bagian tabel data penggunaan bulanan. #}
 <table>
   {# Tabel data penggunaan per tahun, bulan, dan metrik. #}
   <thead>
-    <tr><th>Tahun</th><th>Bulan</th><th>Metrik</th><th>Nilai</th></tr>
+    <tr><th>{% translate "Tahun" %}</th><th>{% translate "Bulan" %}</th><th>{% translate "Metrik" %}</th><th>{% translate "Nilai" %}</th></tr>
     {# Header kolom data penggunaan. #}
   </thead>
   <tbody>
@@ -79,7 +80,7 @@
       {# Nilai penggunaan. #}
     </tr>
     {% empty %}
-    <tr><td colspan="4">Belum ada data penggunaan.</td></tr>
+    <tr><td colspan="4">{% translate "Belum ada data penggunaan." %}</td></tr>
     {# Baris fallback saat belum ada data penggunaan. #}
     {% endfor %}
   </tbody>
@@ -87,18 +88,18 @@
 
 {% if can_add_usage %}
 {# Form tambah data penggunaan hanya tampil bila staf punya izin tambah usage record. #}
-<h2>Tambah Data Penggunaan</h2>
+<h2>{% translate "Tambah Data Penggunaan" %}</h2>
 {# Judul bagian form tambah data penggunaan. #}
 <form method="post" action="{% url 'staff_erm_usage_add' resource.pk %}">
   {# Form POST ke endpoint tambah data penggunaan (upsert per periode & metrik). #}
   {% csrf_token %}
   {{ usage_form.as_p }}
   {# Render otomatis field form penggunaan (tahun, bulan, metrik, nilai). #}
-  <button type="submit" data-testid="erm-usage-add-button">Simpan Penggunaan</button>
+  <button type="submit" data-testid="erm-usage-add-button">{% translate "Simpan Penggunaan" %}</button>
   {# Tombol submit data penggunaan. #}
 </form>
 {% endif %}
 
-<p><a href="{% url 'staff_erm_list' %}">Kembali ke Daftar Sumber Daya ERM</a></p>
+<p><a href="{% url 'staff_erm_list' %}">{% translate "Kembali ke Daftar Sumber Daya ERM" %}</a></p>
 {# Tautan kembali ke daftar sumber daya ERM. #}
 {% endblock %}

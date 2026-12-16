@@ -1,6 +1,7 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman impor Excel generik (dipakai untuk impor katalog maupun anggota). #}
-{% block staff_title %}{{ heading }} — LibSys{% endblock %}
+{% block staff_title %}{{ heading }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser mengikuti "heading" dari view. #}
 {% block staff_content %}
 {# Isi utama halaman impor. #}
@@ -13,26 +14,26 @@
   {% csrf_token %}
   {# Token CSRF wajib Django. #}
   <p>
-    <label for="import-file">Berkas Excel (.xlsx)</label>
+    <label for="import-file">{% translate "Berkas Excel (.xlsx)" %}</label>
     {# Label input unggah berkas Excel. #}
     <input id="import-file" type="file" name="file" accept=".xlsx" required data-testid="import-file-input">
     {# Input file yang hanya menerima .xlsx dan wajib diisi. #}
   </p>
-  <button type="submit" data-testid="import-submit-button">Impor</button>
+  <button type="submit" data-testid="import-submit-button">{% translate "Impor" %}</button>
   {# Tombol submit untuk memulai proses impor. #}
 </form>
 {% if result %}
 {# Blok hasil impor, hanya tampil setelah proses impor berjalan. #}
 <section data-testid="import-result">
   {# Panel ringkasan hasil impor. #}
-  <h2>Hasil Impor</h2>
+  <h2>{% translate "Hasil Impor" %}</h2>
   {# Judul panel hasil. #}
   <p>
     {{ created_label }}: {{ result.created }}
     {# Jumlah data baru yang berhasil dibuat, label mengikuti jenis impor. #}
-    {% if show_items %}, Eksemplar baru: {{ result.items }}{% endif %}
+    {% if show_items %}{% translate ", Eksemplar baru:" %} {{ result.items }}{% endif %}
     {# Untuk impor katalog (show_items true), tampilkan juga jumlah eksemplar baru. #}
-    , Dilewati: {{ result.skipped }}
+    {% translate ", Dilewati:" %} {{ result.skipped }}
     {# Jumlah baris yang dilewati (mis. duplikat atau tidak valid). #}
   </p>
   {% if result.errors %}
@@ -44,6 +45,6 @@
   {% endif %}
 </section>
 {% endif %}
-<p><a href="{{ back_url }}">Kembali</a></p>
+<p><a href="{{ back_url }}">{% translate "Kembali" context "navigasi kembali" %}</a></p>
 {# Tautan kembali ke halaman asal (katalog atau daftar anggota) sesuai back_url. #}
 {% endblock %}

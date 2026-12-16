@@ -1,11 +1,12 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman formulir pendaftaran anggota baru yang dilihat/diisi petugas (staf). #}
 {# Judul tab browser untuk layout staf #}
-{% block staff_title %}Daftar Anggota — LibSys{% endblock %}
+{% block staff_title %}{% translate "Daftar Anggota — LibSys" %}{% endblock %}
 {# Isi halaman dimasukkan ke block staff_content pada staff/base.html #}
 {% block staff_content %}
 {# Judul utama halaman pendaftaran anggota #}
-<h1>Pendaftaran Anggota</h1>
+<h1>{% translate "Pendaftaran Anggota" %}</h1>
 {# Form pendaftaran anggota; action kosong berarti POST ke URL halaman ini sendiri #}
 <form method="post">
   {# Token CSRF wajib untuk form POST #}
@@ -13,7 +14,7 @@
   {# Menampilkan seluruh field form pendaftaran (data anggota) sebagai paragraf #}
   {{ form.as_p }}
   {# Tombol submit pendaftaran; data-testid untuk pengujian otomatis #}
-  <button type="submit" data-testid="patron-register-submit-button">Daftarkan</button>
+  <button type="submit" data-testid="patron-register-submit-button">{% translate "Daftarkan" %}</button>
 </form>
 {# Akhir blok konten #}
 {% endblock %}

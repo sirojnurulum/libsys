@@ -1,10 +1,11 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Form tambah/ubah aset e-book; dipakai untuk mode create maupun edit. #}
-{% block staff_title %}{% if is_create %}Tambah{% else %}Ubah{% endif %} E-Book — LibSys{% endblock %}
+{% block staff_title %}{% if is_create %}{% translate "Tambah" %}{% else %}{% translate "Ubah" %}{% endif %} {% translate "E-Book — LibSys" %}{% endblock %}
 {# Judul tab browser menyesuaikan mode (Tambah jika is_create, selain itu Ubah). #}
 {% block staff_content %}
 {# Isi utama halaman form e-book. #}
-<h1>{% if is_create %}Tambah E-Book{% else %}Ubah E-Book{% endif %}</h1>
+<h1>{% if is_create %}{% translate "Tambah E-Book" %}{% else %}{% translate "Ubah E-Book" %}{% endif %}</h1>
 {# Judul halaman menyesuaikan mode create/edit. #}
 <form method="post" enctype="multipart/form-data">
   {# Form POST dengan multipart karena e-book bisa menyertakan unggahan berkas (cover/file). #}
@@ -12,9 +13,9 @@
   {# Token CSRF wajib Django. #}
   {{ form.as_p }}
   {# Render otomatis semua field Django Form sebagai paragraf <p>. #}
-  <button type="submit" data-testid="ebook-submit-button">Simpan</button>
+  <button type="submit" data-testid="ebook-submit-button">{% translate "Simpan" %}</button>
   {# Tombol simpan data e-book. #}
 </form>
-<p><a href="{% url 'staff_ebook_list' %}">Kembali ke daftar e-book</a></p>
+<p><a href="{% url 'staff_ebook_list' %}">{% translate "Kembali ke daftar e-book" %}</a></p>
 {# Tautan kembali ke halaman daftar e-book. #}
 {% endblock %}

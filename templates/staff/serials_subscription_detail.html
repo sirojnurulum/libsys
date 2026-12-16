@@ -1,6 +1,7 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman detail langganan terbitan: ringkasan, daftar terbitan, form tambah, dan aksi terbitan. #}
-{% block staff_title %}Langganan {{ subscription.bib.title }} — LibSys{% endblock %}
+{% block staff_title %}{% translate "Langganan" %} {{ subscription.bib.title }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser memuat judul bibliografi langganan. #}
 {% block staff_content %}
 {# Isi utama halaman detail langganan terbitan. #}
@@ -8,33 +9,33 @@
 {# Judul halaman. #}
 <dl>
   {# Ringkasan data langganan terbitan. #}
-  <dt>Vendor</dt><dd>{{ subscription.vendor_name|default:"—" }}</dd>
+  <dt>{% translate "Vendor" %}</dt><dd>{{ subscription.vendor_name|default:"—" }}</dd>
   {# Nama vendor penyedia terbitan. #}
-  <dt>ISSN</dt><dd>{{ subscription.issn|default:"—" }}</dd>
+  <dt>{% translate "ISSN" %}</dt><dd>{{ subscription.issn|default:"—" }}</dd>
   {# ISSN terbitan bila diisi. #}
-  <dt>Frekuensi</dt><dd data-testid="serial-subscription-frequency">{{ subscription.get_frequency_display }}</dd>
+  <dt>{% translate "Frekuensi" %}</dt><dd data-testid="serial-subscription-frequency">{{ subscription.get_frequency_display }}</dd>
   {# Frekuensi terbit dalam Bahasa Indonesia. #}
-  <dt>Tanggal mulai</dt><dd>{{ subscription.start_date }}</dd>
+  <dt>{% translate "Tanggal mulai" %}</dt><dd>{{ subscription.start_date }}</dd>
   {# Tanggal mulai berlangganan. #}
-  <dt>Tanggal akhir</dt><dd>{% if subscription.end_date %}{{ subscription.end_date }}{% else %}—{% endif %}</dd>
+  <dt>{% translate "Tanggal akhir" %}</dt><dd>{% if subscription.end_date %}{{ subscription.end_date }}{% else %}—{% endif %}</dd>
   {# Tanggal akhir langganan (opsional). #}
-  <dt>Batas klaim</dt><dd>{{ subscription.claim_after_days }} hari</dd>
+  <dt>{% translate "Batas klaim" %}</dt><dd>{{ subscription.claim_after_days }} {% translate "hari" %}</dd>
   {# Jumlah hari setelah tanggal perkiraan sebelum terbitan dianggap terlambat. #}
-  <dt>Status</dt><dd>{% if subscription.is_active %}Aktif{% else %}Nonaktif{% endif %}</dd>
+  <dt>{% translate "Status" %}</dt><dd>{% if subscription.is_active %}{% translate "Aktif" %}{% else %}{% translate "Nonaktif" %}{% endif %}</dd>
   {# Status aktif/nonaktif langganan. #}
-  <dt>Catatan</dt><dd>{{ subscription.notes|default:"—" }}</dd>
+  <dt>{% translate "Catatan" %}</dt><dd>{{ subscription.notes|default:"—" }}</dd>
   {# Catatan tambahan langganan. #}
 </dl>
 
-<p><a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">Ubah Langganan</a></p>
+<p><a href="{% url 'staff_serial_edit' subscription.pk %}" data-testid="serial-subscription-edit-link">{% translate "Ubah Langganan" %}</a></p>
 {# Tautan menuju form ubah langganan ini. #}
 
-<h2>Terbitan</h2>
+<h2>{% translate "Terbitan" %}</h2>
 {# Judul bagian daftar terbitan langganan. #}
 <table>
   {# Tabel daftar terbitan beserta status dan aksi siklus hidupnya. #}
   <thead>
-    <tr><th>Volume</th><th>Nomor</th><th>Perkiraan</th><th>Diterima</th><th>Status</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Volume" %}</th><th>{% translate "Nomor" %}</th><th>{% translate "Perkiraan" %}</th><th>{% translate "Diterima" %}</th><th>{% translate "Status" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom terbitan. #}
   </thead>
   <tbody>
@@ -57,13 +58,13 @@
         <form method="post" action="{% url 'staff_serial_issue_receive' issue.pk %}" style="display:inline">
           {# Form POST untuk menandai terbitan sudah diterima. #}
           {% csrf_token %}
-          <button type="submit" data-testid="serial-issue-receive-button" aria-label="Terima terbitan {{ issue.volume }} {{ issue.issue_number }}">Terima</button>
+          <button type="submit" data-testid="serial-issue-receive-button" aria-label="{% blocktranslate with volume=issue.volume number=issue.issue_number %}Terima terbitan {{ volume }} {{ number }}{% endblocktranslate %}">{% translate "Terima" %}</button>
           {# Tombol terima terbitan. #}
         </form>
         <form method="post" action="{% url 'staff_serial_issue_skip' issue.pk %}" style="display:inline">
           {# Form POST untuk melewati terbitan. #}
           {% csrf_token %}
-          <button type="submit" data-testid="serial-issue-skip-button" aria-label="Lewati terbitan {{ issue.volume }} {{ issue.issue_number }}">Lewati</button>
+          <button type="submit" data-testid="serial-issue-skip-button" aria-label="{% blocktranslate with volume=issue.volume number=issue.issue_number %}Lewati terbitan {{ volume }} {{ number }}{% endblocktranslate %}">{% translate "Lewati" %}</button>
           {# Tombol lewati terbitan. #}
         </form>
         {% else %}
@@ -72,23 +73,23 @@
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="6">Belum ada terbitan.</td></tr>
+    <tr><td colspan="6">{% translate "Belum ada terbitan." %}</td></tr>
     {# Baris fallback saat langganan belum punya terbitan. #}
     {% endfor %}
   </tbody>
 </table>
 
-<h2>Tambah Terbitan</h2>
+<h2>{% translate "Tambah Terbitan" %}</h2>
 {# Judul bagian form tambah terbitan. #}
 <form method="post" action="{% url 'staff_serial_issue_add' subscription.pk %}">
   {# Form POST ke endpoint tambah terbitan langganan. #}
   {% csrf_token %}
   {{ issue_form.as_p }}
   {# Render otomatis field form terbitan (volume, nomor, tanggal perkiraan, catatan). #}
-  <button type="submit" data-testid="serial-issue-add-button">Tambah Terbitan</button>
+  <button type="submit" data-testid="serial-issue-add-button">{% translate "Tambah Terbitan" %}</button>
   {# Tombol submit tambah terbitan. #}
 </form>
 
-<p><a href="{{ back_url }}">Kembali ke Daftar Langganan</a></p>
+<p><a href="{{ back_url }}">{% translate "Kembali ke Daftar Langganan" %}</a></p>
 {# Tautan kembali ke daftar langganan terbitan. #}
 {% endblock %}

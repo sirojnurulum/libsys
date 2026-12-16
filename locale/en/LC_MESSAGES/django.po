@@ -1,0 +1,1333 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: LibSys\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "(berlaku sampai"
+msgstr "(valid until"
+
+msgid "(sampai"
+msgstr "(until"
+
+msgid ", Dilewati:"
+msgstr ", Skipped:"
+
+msgid ", Eksemplar baru:"
+msgstr ", New copies:"
+
+msgid "Akhir"
+msgstr "End"
+
+msgid "Akses sumber daya"
+msgstr "Access resource"
+
+msgid "Aksi"
+msgstr "Actions"
+
+msgid "Aktif"
+msgstr "Active"
+
+msgid "Akun Saya"
+msgstr "My Account"
+
+msgid "Akun Saya — LibSys"
+msgstr "My Account — LibSys"
+
+msgid "Ambang blokir"
+msgstr "Block threshold"
+
+msgid "Anda meminjam e-book ini sampai"
+msgstr "You are borrowing this e-book until"
+
+msgid "Anda sedang offline"
+msgstr "You are offline"
+
+msgid "Anda sedang offline."
+msgstr "You are offline."
+
+msgid "Anggota"
+msgstr "Patron"
+
+msgid "Anggota aktif:"
+msgstr "Active patrons:"
+
+msgid "Audit Log"
+msgstr "Audit Log"
+
+msgid "Audit Log — LibSys"
+msgstr "Audit Log — LibSys"
+
+msgid "Authority"
+msgstr "Authority"
+
+msgid "Authority — LibSys"
+msgstr "Authority — LibSys"
+
+msgid "Baca"
+msgstr "Read"
+
+msgid "Baca E-book"
+msgstr "Read E-Book"
+
+msgid "Bahasa"
+msgstr "Language"
+
+msgid "Baik"
+msgstr "Good"
+
+msgid "Barcode"
+msgstr "Barcode"
+
+msgid "Barcode eksemplar"
+msgstr "Item barcode"
+
+msgid "Barcode:"
+msgstr "Barcode:"
+
+msgid "Baris Pesanan"
+msgstr "Order Lines"
+
+msgid "Batal"
+msgstr "Cancel"
+
+msgid "Batalkan"
+msgstr "Cancel"
+
+msgid "Batas klaim"
+msgstr "Claim threshold"
+
+msgid "Belum"
+msgstr "Not yet"
+
+msgid "Belum Terpindai"
+msgstr "Not Yet Scanned"
+
+msgid "Belum ada baris pesanan."
+msgstr "No order lines yet."
+
+msgid "Belum ada data authority."
+msgstr "No authority data yet."
+
+msgid "Belum ada data penggunaan."
+msgstr "No usage data yet."
+
+msgid "Belum ada e-book yang diterbitkan."
+msgstr "No e-books published yet."
+
+msgid "Belum ada e-book."
+msgstr "No e-books yet."
+
+msgid "Belum ada eksemplar cadangan."
+msgstr "No reserved copies yet."
+
+msgid "Belum ada eksemplar."
+msgstr "No copies yet."
+
+msgid "Belum ada entri audit."
+msgstr "No audit entries yet."
+
+msgid "Belum ada hari libur."
+msgstr "No holidays yet."
+
+msgid "Belum ada jadwal laporan."
+msgstr "No report schedules yet."
+
+msgid "Belum ada jaringan yang diizinkan."
+msgstr "No allowed networks yet."
+
+msgid "Belum ada judul katalog."
+msgstr "No catalog titles yet."
+
+msgid "Belum ada kebijakan denda."
+msgstr "No fine policies yet."
+
+msgid "Belum ada langganan terbitan."
+msgstr "No serial subscriptions yet."
+
+msgid "Belum ada mata kuliah dengan cadangan aktif."
+msgstr "No courses with active reserves yet."
+
+msgid "Belum ada mata kuliah."
+msgstr "No courses yet."
+
+msgid "Belum ada notifikasi."
+msgstr "No notifications yet."
+
+msgid "Belum ada permintaan ILL."
+msgstr "No ILL requests yet."
+
+msgid "Belum ada pesanan pembelian."
+msgstr "No purchase orders yet."
+
+msgid "Belum ada riwayat."
+msgstr "No history yet."
+
+msgid "Belum ada sesi stock opname."
+msgstr "No stocktake sessions yet."
+
+msgid "Belum ada sumber daya ERM."
+msgstr "No ERM resources yet."
+
+msgid "Belum ada sumber daya elektronik aktif."
+msgstr "No active electronic resources yet."
+
+msgid "Belum ada terbitan."
+msgstr "No issues yet."
+
+msgid "Belum ada vendor."
+msgstr "No vendors yet."
+
+msgid "Belum punya akun? Hubungi petugas perpustakaan untuk pendaftaran."
+msgstr "Don't have an account? Contact library staff to register."
+
+msgid "Beranda Staf"
+msgstr "Staff Home"
+
+msgid "Beranda Staf — LibSys"
+msgstr "Staff Home — LibSys"
+
+msgid "Berikutnya"
+msgstr "Next"
+
+msgid "Berkas Excel (.xlsx)"
+msgstr "Excel file (.xlsx)"
+
+msgid "Berkas MARC (.mrc)"
+msgstr "MARC file (.mrc)"
+
+msgid "Biaya tahunan (sen)"
+msgstr "Annual cost (cents)"
+
+msgid "Buat Permintaan ILL"
+msgstr "Create ILL Request"
+
+msgid "Buat Pesanan"
+msgstr "Create Order"
+
+msgid "Buat Sesi Stock Opname"
+msgstr "Create Stocktake Session"
+
+msgid "Buat Stock Opname — LibSys"
+msgstr "Create Stocktake — LibSys"
+
+msgid "Bulan"
+msgstr "Month"
+
+msgid "CIDR"
+msgstr "CIDR"
+
+msgid "Cabut"
+msgstr "Revoke"
+
+msgid "Cabut restriksi %(pk)s"
+msgstr "Revoke restriction %(pk)s"
+
+msgid "Cadangan Mata Kuliah"
+msgstr "Course Reserves"
+
+msgid "Cadangan Mata Kuliah — LibSys"
+msgstr "Course Reserves — LibSys"
+
+msgid "Cakupan tahun"
+msgstr "Year coverage"
+
+msgid "Cari"
+msgstr "Search"
+
+msgid "Cari & Impor"
+msgstr "Search & Import"
+
+msgid "Cari judul, pengarang, subjek, atau ISBN"
+msgstr "Search title, author, subject, or ISBN"
+
+msgid "Cari judul, penyedia, atau identifier"
+msgstr "Search title, provider, or identifier"
+
+msgid "Catat Scan"
+msgstr "Record Scan"
+
+msgid "Catatan"
+msgstr "Notes"
+
+msgid "Cetak Kartu QR"
+msgstr "Print QR Card"
+
+msgid "Coba buka Katalog"
+msgstr "Try opening the Catalog"
+
+msgid "Daftar Anggota"
+msgstr "Register Patron"
+
+msgid "Daftar Anggota — LibSys"
+msgstr "Register Patron — LibSys"
+
+msgid "Daftar Authority"
+msgstr "Authority List"
+
+msgid "Daftar Ekspektasi"
+msgstr "Expected List"
+
+msgid "Daftar Laporan"
+msgstr "Report List"
+
+msgid "Daftar eksemplar fisik yang dicadangkan untuk mata kuliah aktif."
+msgstr "List of physical copies reserved for active courses."
+
+msgid "Daftar sumber daya elektronik aktif yang dapat diakses pemustaka."
+msgstr "List of active electronic resources accessible to library users."
+
+msgid "Daftarkan"
+msgstr "Register"
+
+msgid "Dari tanggal"
+msgstr "From date"
+
+msgid "Data Penggunaan"
+msgstr "Usage Data"
+
+msgid "Denda"
+msgstr "Fine"
+
+msgid "Denda Belum Lunas"
+msgstr "Outstanding Fines"
+
+msgid "Denda belum lunas:"
+msgstr "Unpaid fines:"
+
+msgid "Denda/hari"
+msgstr "Fine/day"
+
+msgid "Denda:"
+msgstr "Fine:"
+
+msgid "Detail"
+msgstr "Detail"
+
+msgid "Dibuat"
+msgstr "Created"
+
+msgid "Dikembalikan pada"
+msgstr "Returned at"
+
+msgid "Dikirim pada"
+msgstr "Shipped at"
+
+msgid "Diminta pada"
+msgstr "Requested at"
+
+msgid "Disimpan (opt-in)"
+msgstr "Stored (opt-in)"
+
+msgid "Ditambah Oleh"
+msgstr "Added By"
+
+msgid "Diterima"
+msgstr "Received"
+
+msgid "Diterima pada"
+msgstr "Received at"
+
+msgid "Dosen"
+msgstr "Lecturer"
+
+msgid "Dosen pengampu"
+msgstr "Lecturer"
+
+msgid "Dosen:"
+msgstr "Lecturer:"
+
+msgid "E-Book"
+msgstr "E-Books"
+
+msgid "E-Book Dipinjam"
+msgstr "Borrowed E-Books"
+
+msgid "E-Book — LibSys"
+msgstr "E-Books — LibSys"
+
+msgid "E-book hanya dapat dibaca dari alamat IP pada jaringan aktif di bawah ini."
+msgstr "E-books can only be read from IP addresses on an active network below."
+
+msgid "E-book hanya dapat dibaca dari komputer di dalam perpustakaan dan tidak dapat diunduh."
+msgstr "E-books can only be read from computers inside the library and cannot be downloaded."
+
+msgid "Eksemplar"
+msgstr "Copies"
+
+msgid "Eksemplar Cadangan"
+msgstr "Reserved Copies"
+
+msgid "Eksemplar di Luar Cakupan Lokasi"
+msgstr "Copies Outside Location Scope"
+
+msgid "Eksemplar — LibSys"
+msgstr "Copies — LibSys"
+
+msgid "Eksemplar:"
+msgstr "Copies:"
+
+msgid "Ekspektasi terpindai:"
+msgstr "Scanned expected:"
+
+msgid "Ekspektasi:"
+msgstr "Expected:"
+
+msgid "Ekspor Anggota"
+msgstr "Export Patrons"
+
+msgid "Ekspor Excel"
+msgstr "Export Excel"
+
+msgid "Ekspor Katalog MARC21"
+msgstr "Export MARC21 Catalog"
+
+msgid "Ekspor PDF"
+msgstr "Export PDF"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Entitas"
+msgstr "Entity"
+
+msgid "Filter aksi"
+msgstr "Action filter"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Frekuensi"
+msgstr "Frequency"
+
+msgid "Ganti bahasa"
+msgstr "Switch language"
+
+msgid "Halaman %(number)s dari %(total)s"
+msgstr "Page %(number)s of %(total)s"
+
+msgid "Halaman hasil"
+msgstr "Results pages"
+
+msgid "Hanya tersedia"
+msgstr "Available only"
+
+msgid "Hapus"
+msgstr "Delete"
+
+msgid "Hapus Eksemplar"
+msgstr "Delete Copy"
+
+msgid "Hapus Judul"
+msgstr "Delete Title"
+
+msgid "Hapus Sumber Daya"
+msgstr "Delete Resource"
+
+msgid "Hapus baris %(title)s"
+msgstr "Delete line %(title)s"
+
+msgid "Hapus hari libur %(name)s"
+msgstr "Delete holiday %(name)s"
+
+msgid "Harga Satuan (sen)"
+msgstr "Unit Price (cents)"
+
+msgid "Hari Libur"
+msgstr "Holidays"
+
+msgid "Hari Libur — LibSys"
+msgstr "Holidays — LibSys"
+
+msgid "Hasil Impor"
+msgstr "Import Results"
+
+msgid "Hasil Pencarian"
+msgstr "Search Results"
+
+msgid "Hasil untuk:"
+msgstr "Results for:"
+
+msgid "Hilang"
+msgstr "Lost"
+
+msgid "ISBN"
+msgstr "ISBN"
+
+msgid "ISSN"
+msgstr "ISSN"
+
+msgid "Identifier"
+msgstr "Identifier"
+
+msgid "Impor"
+msgstr "Import"
+
+msgid "Impor Anggota"
+msgstr "Import Patrons"
+
+msgid "Impor Excel"
+msgstr "Import Excel"
+
+msgid "Impor ISBN"
+msgstr "Import ISBN"
+
+msgid "Impor Katalog MARC21"
+msgstr "Import MARC21 Catalog"
+
+msgid "Impor Katalog MARC21 — LibSys"
+msgstr "Import MARC21 Catalog — LibSys"
+
+msgid "Impor Katalog via ISBN"
+msgstr "Import Catalog via ISBN"
+
+msgid "Impor Katalog via ISBN — LibSys"
+msgstr "Import Catalog via ISBN — LibSys"
+
+msgid "Impor MARC"
+msgstr "Import MARC"
+
+msgid "Jadwal Laporan"
+msgstr "Report Schedules"
+
+msgid "Jaringan"
+msgstr "Networks"
+
+msgid "Jaringan Dalam Perpustakaan"
+msgstr "Library Networks"
+
+msgid "Jaringan Perpustakaan — LibSys"
+msgstr "Library Networks — LibSys"
+
+msgid "Jatuh tempo"
+msgstr "Due date"
+
+msgid "Jatuh tempo:"
+msgstr "Due date:"
+
+msgid "Jenis"
+msgstr "Type"
+
+msgid "Jenis koleksi"
+msgstr "Collection type"
+
+msgid "Jenis sumber daya"
+msgstr "Resource type"
+
+msgid "Judul"
+msgstr "Title"
+
+msgid "Judul baru:"
+msgstr "New titles:"
+
+msgid "Judul — LibSys"
+msgstr "Title — LibSys"
+
+msgid "Judul:"
+msgstr "Titles:"
+
+msgid "Jumlah"
+msgstr "Quantity"
+
+msgid "Kanal"
+msgstr "Channel"
+
+msgid "Kartu Anggota"
+msgstr "Patron Card"
+
+msgid "Katalog"
+msgstr "Catalog"
+
+msgid "Katalog Perpustakaan"
+msgstr "Library Catalog"
+
+msgid "Katalog Staf"
+msgstr "Staff Catalog"
+
+msgid "Katalog Staf — LibSys"
+msgstr "Staff Catalog — LibSys"
+
+msgid "Katalog — LibSys"
+msgstr "Catalog — LibSys"
+
+msgid "Kategori"
+msgstr "Category"
+
+msgid "Kategori:"
+msgstr "Category:"
+
+msgid "Kebijakan Denda"
+msgstr "Fine Policy"
+
+msgid "Kebijakan Denda — LibSys"
+msgstr "Fine Policy — LibSys"
+
+msgid "Kelola E-Book"
+msgstr "Manage E-Books"
+
+msgid "Keluar"
+msgstr "Log out"
+
+msgid "Kembali"
+msgstr "Check-in"
+
+msgid "Kembali ke Daftar Langganan"
+msgstr "Back to Subscription List"
+
+msgid "Kembali ke Daftar Permintaan ILL"
+msgstr "Back to ILL Request List"
+
+msgid "Kembali ke Daftar Pesanan"
+msgstr "Back to Order List"
+
+msgid "Kembali ke Daftar Sumber Daya ERM"
+msgstr "Back to ERM Resource List"
+
+msgid "Kembali ke Katalog"
+msgstr "Back to Catalog"
+
+msgid "Kembali ke daftar"
+msgstr "Back to list"
+
+msgid "Kembali ke daftar authority"
+msgstr "Back to authority list"
+
+msgid "Kembali ke daftar e-book"
+msgstr "Back to e-book list"
+
+msgid "Kembali ke daftar jaringan"
+msgstr "Back to network list"
+
+msgid "Kembali ke daftar laporan"
+msgstr "Back to report list"
+
+msgid "Kembali ke daftar stock opname"
+msgstr "Back to stocktake list"
+
+msgid "Kembali ke detail anggota"
+msgstr "Back to patron detail"
+
+msgid "Kembali ke detail e-book"
+msgstr "Back to e-book detail"
+
+msgid "Kembali ke katalog"
+msgstr "Back to catalog"
+
+msgid "Kembali ke katalog staf"
+msgstr "Back to staff catalog"
+
+msgid "Kembalikan"
+msgstr "Return"
+
+msgid "Kembalikan E-book"
+msgstr "Return E-Book"
+
+msgid "Kendali Authority"
+msgstr "Authority Control"
+
+msgid "Ketersediaan: %(count)s eksemplar"
+msgstr "Availability: %(count)s copies"
+
+msgid "Klaim Terbitan Terlambat"
+msgstr "Claim Overdue Issues"
+
+msgid "Kode"
+msgstr "Code"
+
+msgid "Kode lokasi (opsional, kosongkan untuk semua)"
+msgstr "Location code (optional, leave empty for all)"
+
+msgid "Koleksi E-Book"
+msgstr "E-Book Collection"
+
+msgid "Kondisi saat kembali"
+msgstr "Condition on return"
+
+msgid "Koneksi internet tidak tersedia. Halaman katalog yang pernah dikunjungi mungkin masih dapat dibuka dari cache."
+msgstr "Internet connection is unavailable. Previously visited catalog pages may still open from cache."
+
+msgid "Label"
+msgstr "Label"
+
+msgid "Label Eksemplar"
+msgstr "Copy Label"
+
+msgid "Lama Pinjam"
+msgstr "Loan Period"
+
+msgid "Lama pinjam"
+msgstr "Loan period"
+
+msgid "Langganan"
+msgstr "Subscription"
+
+msgid "Langganan Terbitan"
+msgstr "Serial Subscriptions"
+
+msgid "Langganan Terbitan — LibSys"
+msgstr "Serial Subscriptions — LibSys"
+
+msgid "Laporan"
+msgstr "Reports"
+
+msgid "Laporan — LibSys"
+msgstr "Reports — LibSys"
+
+msgid "Lewati"
+msgstr "Skip"
+
+msgid "Lewati ke konten"
+msgstr "Skip to content"
+
+msgid "Lewati terbitan %(volume)s %(number)s"
+msgstr "Skip issue %(volume)s %(number)s"
+
+msgid "Lisensi"
+msgstr "License"
+
+msgid "Lisensi E-Book — LibSys"
+msgstr "E-Book License — LibSys"
+
+msgid "Lisensi E-Book:"
+msgstr "E-Book License:"
+
+msgid "Lisensi e-book sedang tidak aktif."
+msgstr "E-book license is currently inactive."
+
+msgid "Lisensi:"
+msgstr "License:"
+
+msgid "Log Notifikasi"
+msgstr "Notification Log"
+
+msgid "Log Notifikasi — LibSys"
+msgstr "Notification Log — LibSys"
+
+msgid "Lokasi"
+msgstr "Location"
+
+msgid "Lokasi:"
+msgstr "Location:"
+
+msgid "Lunasi"
+msgstr "Settle"
+
+msgid "Lunasi denda %(pk)s"
+msgstr "Settle fine %(pk)s"
+
+msgid "Maksimal"
+msgstr "Maximum"
+
+msgid "Masa berlaku:"
+msgstr "Valid until:"
+
+msgid "Masuk"
+msgstr "Log in"
+
+msgid "Masuk Anggota"
+msgstr "Member Login"
+
+msgid "Masuk Anggota — LibSys"
+msgstr "Member Login — LibSys"
+
+msgid "Masuk Staf LibSys"
+msgstr "LibSys Staff Login"
+
+msgid "Masuk Staf — LibSys"
+msgstr "Staff Login — LibSys"
+
+msgid "Metadata"
+msgstr "Metadata"
+
+msgid "Metrik"
+msgstr "Metric"
+
+msgid "Mulai"
+msgstr "Start"
+
+msgid "Mulai Stock Opname"
+msgstr "Start Stocktake"
+
+msgid "Nama"
+msgstr "Name"
+
+msgid "Nama lisensi"
+msgstr "License name"
+
+msgid "Nama sesi"
+msgstr "Session name"
+
+msgid "Narahubung"
+msgstr "Contact person"
+
+msgid "Navigasi katalog"
+msgstr "Catalog navigation"
+
+msgid "Navigasi staf"
+msgstr "Staff navigation"
+
+msgid "Nilai"
+msgstr "Value"
+
+msgid "Nominal denda manual (Rp)"
+msgstr "Manual fine amount (IDR)"
+
+msgid "Nomor"
+msgstr "Number"
+
+msgid "Nomor anggota"
+msgstr "Member number"
+
+msgid "Nomor anggota:"
+msgstr "Member number:"
+
+msgid "Nonaktif"
+msgstr "Inactive"
+
+msgid "Notifikasi"
+msgstr "Notifications"
+
+msgid "Offline — LibSys"
+msgstr "Offline — LibSys"
+
+msgid "Pelaku"
+msgstr "Actor"
+
+msgid "Pencarian:"
+msgstr "Searches:"
+
+msgid "Pendaftaran Anggota"
+msgstr "Patron Registration"
+
+msgid "Penerbit"
+msgstr "Publisher"
+
+msgid "Penerima"
+msgstr "Recipient"
+
+msgid "Pengali"
+msgstr "Multiplier"
+
+msgid "Pengarang"
+msgstr "Author"
+
+msgid "Pengaturan Denda"
+msgstr "Fine Settings"
+
+msgid "Pengaturan Denda — LibSys"
+msgstr "Fine Settings — LibSys"
+
+msgid "Pengembalian Koleksi"
+msgstr "Item Check-in"
+
+msgid "Penulis"
+msgstr "Author"
+
+msgid "Penyedia"
+msgstr "Provider"
+
+msgid "Penyedia:"
+msgstr "Provider:"
+
+msgid "Percobaan"
+msgstr "Attempts"
+
+msgid "Perkiraan"
+msgstr "Expected"
+
+msgid "Perkiraan tiba"
+msgstr "Expected arrival"
+
+msgid "Permintaan ILL"
+msgstr "ILL Requests"
+
+msgid "Permintaan ILL #%(pk)s — LibSys"
+msgstr "ILL Request #%(pk)s — LibSys"
+
+msgid "Permintaan ILL — LibSys"
+msgstr "ILL Requests — LibSys"
+
+msgid "Perpanjang"
+msgstr "Renew"
+
+msgid "Perpustakaan penyedia"
+msgstr "Lending library"
+
+msgid "Pesan"
+msgstr "Order"
+
+msgid "Pesanan %(number)s"
+msgstr "Order %(number)s"
+
+msgid "Pesanan %(number)s — LibSys"
+msgstr "Order %(number)s — LibSys"
+
+msgid "Pesanan Pembelian"
+msgstr "Purchase Orders"
+
+msgid "Pesanan Pembelian — LibSys"
+msgstr "Purchase Orders — LibSys"
+
+msgid "Pinjam"
+msgstr "Checkout"
+
+msgid "Pinjam E-book"
+msgstr "Borrow E-Book"
+
+msgid "Pinjam Koleksi"
+msgstr "Checkout Item"
+
+msgid "Pinjaman 5 Bulan Terakhir"
+msgstr "Loans in Last 5 Months"
+
+msgid "Pinjaman Aktif"
+msgstr "Active Loans"
+
+msgid "Pinjaman aktif:"
+msgstr "Active loans:"
+
+msgid "Program Studi"
+msgstr "Study Program"
+
+msgid "Program studi"
+msgstr "Study program"
+
+msgid "QR eksemplar %(barcode)s"
+msgstr "Copy QR %(barcode)s"
+
+msgid "QR kartu anggota %(member_no)s"
+msgstr "Patron card QR %(member_no)s"
+
+msgid "Reservasi"
+msgstr "Reserve"
+
+msgid "Restriksi Aktif"
+msgstr "Active Restrictions"
+
+msgid "Ringkasan"
+msgstr "Summary"
+
+msgid "Ringkasan Penggunaan"
+msgstr "Usage Summary"
+
+msgid "Riwayat Pinjam"
+msgstr "Loan History"
+
+msgid "Riwayat pribadi:"
+msgstr "Personal history:"
+
+msgid "Riwayat tidak disimpan karena Anda tidak mengaktifkan penyimpanan riwayat."
+msgstr "History is not stored because you have not enabled history retention."
+
+msgid "Rusak"
+msgstr "Damaged"
+
+msgid "Sampai tanggal"
+msgstr "To date"
+
+msgid "Sampul %(title)s"
+msgstr "Cover %(title)s"
+
+msgid "Scan barcode eksemplar"
+msgstr "Scan item barcode"
+
+msgid "Sebelumnya"
+msgstr "Previous"
+
+msgid "Selamat datang di panel staf LibSys."
+msgstr "Welcome to the LibSys staff panel."
+
+msgid "Selesai."
+msgstr "Done."
+
+msgid "Selesaikan Stock Opname"
+msgstr "Complete Stocktake"
+
+msgid "Selesaikan stock opname? Tindakan ini final."
+msgstr "Complete stocktake? This action is final."
+
+msgid "Semester"
+msgstr "Semester"
+
+msgid "Semua"
+msgstr "All"
+
+msgid "Semua bahasa"
+msgstr "All languages"
+
+msgid "Semua jenis"
+msgstr "All types"
+
+msgid "Semua pengarang"
+msgstr "All authors"
+
+msgid "Semua status"
+msgstr "All statuses"
+
+msgid "Semua subjek"
+msgstr "All subjects"
+
+msgid "Semua tahun"
+msgstr "All years"
+
+msgid "Simpan"
+msgstr "Save"
+
+msgid "Simpan Lisensi"
+msgstr "Save License"
+
+msgid "Simpan Penggunaan"
+msgstr "Save Usage"
+
+msgid "Sirkulasi Kembali — LibSys"
+msgstr "Circulation Check-in — LibSys"
+
+msgid "Sirkulasi Pinjam — LibSys"
+msgstr "Circulation Checkout — LibSys"
+
+msgid "Staf — LibSys"
+msgstr "Staff — LibSys"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Status Lisensi"
+msgstr "License Status"
+
+msgid "Status aktif"
+msgstr "Active status"
+
+msgid "Status lisensi"
+msgstr "License status"
+
+msgid "Stock Opname"
+msgstr "Stocktake"
+
+msgid "Stock Opname — LibSys"
+msgstr "Stocktake — LibSys"
+
+msgid "Stock opname selesai pada"
+msgstr "Stocktake completed on"
+
+msgid "Subjek"
+msgstr "Subject"
+
+msgid "Subtotal (sen)"
+msgstr "Subtotal (cents)"
+
+msgid "Sumber Daya ERM"
+msgstr "ERM Resources"
+
+msgid "Sumber Daya ERM — LibSys"
+msgstr "ERM Resources — LibSys"
+
+msgid "Sumber Daya Elektronik"
+msgstr "Electronic Resources"
+
+msgid "Sumber Daya Elektronik — LibSys"
+msgstr "Electronic Resources — LibSys"
+
+msgid "Tahun"
+msgstr "Year"
+
+msgid "Tahun terbit"
+msgstr "Publication year"
+
+msgid "Tambah"
+msgstr "Add"
+
+msgid "Tambah Authority"
+msgstr "Add Authority"
+
+msgid "Tambah Baris"
+msgstr "Add Line"
+
+msgid "Tambah Data Penggunaan"
+msgstr "Add Usage Data"
+
+msgid "Tambah E-Book"
+msgstr "Add E-Book"
+
+msgid "Tambah Eksemplar"
+msgstr "Add Copy"
+
+msgid "Tambah Eksemplar Cadangan"
+msgstr "Add Reserved Copy"
+
+msgid "Tambah Hari Libur"
+msgstr "Add Holiday"
+
+msgid "Tambah Jaringan"
+msgstr "Add Network"
+
+msgid "Tambah Jaringan — LibSys"
+msgstr "Add Network — LibSys"
+
+msgid "Tambah Judul"
+msgstr "Add Title"
+
+msgid "Tambah Judul Katalog"
+msgstr "Add Catalog Title"
+
+msgid "Tambah Langganan"
+msgstr "Add Subscription"
+
+msgid "Tambah Mata Kuliah"
+msgstr "Add Course"
+
+msgid "Tambah Sumber Daya"
+msgstr "Add Resource"
+
+msgid "Tambah Terbitan"
+msgstr "Add Issue"
+
+msgid "Tambah Vendor"
+msgstr "Add Vendor"
+
+msgid "Tambah denda manual"
+msgstr "Add manual fine"
+
+msgid "Tambah kebijakan"
+msgstr "Add policy"
+
+msgid "Tambah restriksi"
+msgstr "Add restriction"
+
+msgid "Tampilan Rekaman:"
+msgstr "Record Views:"
+
+msgid "Tandai Dikembalikan"
+msgstr "Mark Returned"
+
+msgid "Tandai Dikirim"
+msgstr "Mark Shipped"
+
+msgid "Tandai Diterima"
+msgstr "Mark Received"
+
+msgid "Tanggal"
+msgstr "Date"
+
+msgid "Tanggal Jatuh Tempo"
+msgstr "Due Date"
+
+msgid "Tanggal Pesan"
+msgstr "Order Date"
+
+msgid "Tanggal akhir"
+msgstr "End date"
+
+msgid "Tanggal jatuh tempo"
+msgstr "Due date"
+
+msgid "Tanggal lisensi"
+msgstr "License date"
+
+msgid "Tanggal mulai"
+msgstr "Start date"
+
+msgid "Tanggal pesan"
+msgstr "Order date"
+
+msgid "Telepon"
+msgstr "Phone"
+
+msgid "Tenggang"
+msgstr "Grace"
+
+msgid "Terapkan"
+msgstr "Apply"
+
+msgid "Terapkan Filter"
+msgstr "Apply Filter"
+
+msgid "Terbit"
+msgstr "Published"
+
+msgid "Terbitan"
+msgstr "Issues"
+
+msgid "Terima"
+msgstr "Receive"
+
+msgid "Terima Pesanan"
+msgstr "Receive Order"
+
+msgid "Terima terbitan %(volume)s %(number)s"
+msgstr "Receive issue %(volume)s %(number)s"
+
+msgid "Terlambat:"
+msgstr "Overdue:"
+
+msgid "Tersedia:"
+msgstr "Available:"
+
+msgid "Tidak"
+msgstr "No"
+
+msgid "Tidak Ditemukan"
+msgstr "Not Found"
+
+msgid "Tidak Terduga"
+msgstr "Unexpected"
+
+msgid "Tidak ada data."
+msgstr "No data."
+
+msgid "Tidak ada denda belum lunas."
+msgstr "No outstanding fines."
+
+msgid "Tidak ada denda."
+msgstr "No fines."
+
+msgid "Tidak ada e-book yang dipinjam."
+msgstr "No e-books borrowed."
+
+msgid "Tidak ada eksemplar dalam snapshot."
+msgstr "No copies in snapshot."
+
+msgid "Tidak ada koleksi yang ditemukan."
+msgstr "No items found."
+
+msgid "Tidak ada pinjaman aktif."
+msgstr "No active loans."
+
+msgid "Tidak ada reservasi aktif."
+msgstr "No active reserves."
+
+msgid "Tidak ada restriksi aktif."
+msgstr "No active restrictions."
+
+msgid "Tidak ada teks yang dapat ditampilkan."
+msgstr "No text available to display."
+
+msgid "Tidak ada temuan tidak terduga."
+msgstr "No unexpected findings."
+
+msgid "Tidak ada yang hilang."
+msgstr "Nothing missing."
+
+msgid "Tidak disimpan"
+msgstr "Not stored"
+
+msgid "Tidak ditemukan:"
+msgstr "Missing:"
+
+msgid "Tidak terduga:"
+msgstr "Unexpected:"
+
+msgid "Total (sen)"
+msgstr "Total (cents)"
+
+msgid "Total terpindai:"
+msgstr "Total scanned:"
+
+msgid "Total:"
+msgstr "Total:"
+
+msgid "URL akses"
+msgstr "Access URL"
+
+msgid "Ubah"
+msgstr "Edit"
+
+msgid "Ubah Authority"
+msgstr "Edit Authority"
+
+msgid "Ubah E-Book"
+msgstr "Edit E-Book"
+
+msgid "Ubah Eksemplar"
+msgstr "Edit Copy"
+
+msgid "Ubah Judul"
+msgstr "Edit Title"
+
+msgid "Ubah Judul Katalog"
+msgstr "Edit Catalog Title"
+
+msgid "Ubah Langganan"
+msgstr "Edit Subscription"
+
+msgid "Ubah Mata Kuliah"
+msgstr "Edit Course"
+
+msgid "Ubah Pesanan"
+msgstr "Edit Order"
+
+msgid "Ubah Sumber Daya"
+msgstr "Edit Resource"
+
+msgid "Unduhan Teks Lengkap:"
+msgstr "Full Text Downloads:"
+
+msgid "Vendor"
+msgstr "Vendor"
+
+msgid "Vendor Pengadaan"
+msgstr "Acquisition Vendor"
+
+msgid "Vendor Pengadaan — LibSys"
+msgstr "Acquisition Vendors — LibSys"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "WIB"
+msgstr "WIB"
+
+msgid "WIB."
+msgstr "WIB."
+
+msgid "Waktu"
+msgstr "Time"
+
+msgid "Ya"
+msgstr "Yes"
+
+msgid "hari"
+msgstr "days"
+
+msgid "s.d."
+msgstr "to"
+
+msgid "salinan paralel · masa pinjam"
+msgstr "parallel copies · loan period"
+
+msgid "· Masa berlaku:"
+msgstr "· Valid until:"
+
+msgid "· Status:"
+msgstr "· Status:"
+
+msgid "— Cadangan Mata Kuliah — LibSys"
+msgstr "— Course Reserves — LibSys"
+
+msgid "— Identifier:"
+msgstr "— Identifier:"
+
+msgid "— Jenis:"
+msgstr "— Type:"
+
+msgid "— Lama pinjam"
+msgstr "— Loan period"
+
+msgid "— LibSys"
+msgstr "— LibSys"
+
+msgid "— dikembalikan"
+msgstr "— returned"
+
+msgid "— jatuh tempo"
+msgstr "— due"
+
+msgid "— terakhir:"
+msgstr "— last:"
+
+msgid "— terpindai"
+msgstr "— scanned"
+
+msgctxt "navigasi kembali"
+msgid "Kembali"
+msgstr "Back"

@@ -116,6 +116,8 @@ MIDDLEWARE = [
     "core.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",  # Header keamanan (SSL, HSTS, dll).
     "django.contrib.sessions.middleware.SessionMiddleware",  # Memuat sesi user.
+    # Menentukan bahasa aktif dari cookie/sesi/header Accept-Language.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",  # Normalisasi URL, dsb.
     "django.middleware.csrf.CsrfViewMiddleware",  # Proteksi CSRF untuk request mutasi.
     "django.contrib.auth.middleware.AuthenticationMiddleware",  # Menempelkan user ke request.
@@ -179,6 +181,13 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Bahasa default aplikasi: Indonesia.
 LANGUAGE_CODE = "id"
+# Bahasa yang tersedia di UI (default Indonesia, English tersedia).
+LANGUAGES = [
+    ("id", "Bahasa Indonesia"),
+    ("en", "English"),
+]
+# Lokasi berkas terjemahan (.po/.mo).
+LOCALE_PATHS = [BASE_DIR / "locale"]
 # Zona waktu Indonesia Barat.
 TIME_ZONE = "Asia/Jakarta"
 # Aktifkan internasionalisasi.

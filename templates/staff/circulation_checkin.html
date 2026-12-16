@@ -1,12 +1,13 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman sirkulasi pengembalian koleksi (check-in) oleh petugas. #}
 {% load rupiah %}
 {# Memuat filter template "rupiah" untuk memformat nominal sen menjadi Rupiah. #}
-{% block staff_title %}Sirkulasi Kembali — LibSys{% endblock %}
+{% block staff_title %}{% translate "Sirkulasi Kembali — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman pengembalian. #}
-<h1>Pengembalian Koleksi</h1>
+<h1>{% translate "Pengembalian Koleksi" %}</h1>
 {# Judul halaman. #}
 {% if error %}<p role="alert" data-testid="checkin-error">{{ error }}</p>{% endif %}
 {# Pesan error validasi (mis. barcode tidak dikenal / tidak sedang dipinjam); role=alert agar dibacakan screen reader. #}
@@ -17,29 +18,29 @@
   <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
   {# Kunci idempotensi tersembunyi agar submit ganda tidak memproses pengembalian dua kali. #}
   <p>
-    <label for="barcode">Barcode eksemplar</label>
+    <label for="barcode">{% translate "Barcode eksemplar" %}</label>
     {# Label input barcode eksemplar yang dikembalikan. #}
     <input id="barcode" name="barcode" value="{{ barcode }}" required data-testid="checkin-barcode-input">
     {# Input barcode (wajib diisi); value dipertahankan agar petugas tidak perlu ketik ulang saat error. #}
   </p>
   <p>
-    <label for="return_condition">Kondisi saat kembali</label>
+    <label for="return_condition">{% translate "Kondisi saat kembali" %}</label>
     {# Label pilihan kondisi fisik eksemplar saat dikembalikan. #}
     <select id="return_condition" name="return_condition" data-testid="checkin-condition-select">
       {# Pilihan kondisi: baik (default), rusak, atau hilang; menentukan status item & denda pengganti. #}
-      <option value="good"{% if return_condition == "good" %} selected{% endif %}>Baik</option>
-      <option value="damaged"{% if return_condition == "damaged" %} selected{% endif %}>Rusak</option>
-      <option value="lost"{% if return_condition == "lost" %} selected{% endif %}>Hilang</option>
+      <option value="good"{% if return_condition == "good" %} selected{% endif %}>{% translate "Baik" %}</option>
+      <option value="damaged"{% if return_condition == "damaged" %} selected{% endif %}>{% translate "Rusak" %}</option>
+      <option value="lost"{% if return_condition == "lost" %} selected{% endif %}>{% translate "Hilang" %}</option>
     </select>
     {# Setiap opsi mempertahankan pilihan sebelumnya bila form dikirim ulang. #}
   </p>
-  <button type="submit" data-testid="checkin-submit-button">Kembalikan</button>
+  <button type="submit" data-testid="checkin-submit-button">{% translate "Kembalikan" %}</button>
   {# Tombol submit untuk memproses pengembalian koleksi. #}
 </form>
 {% if result %}
 {# Blok hasil muncul setelah pengembalian berhasil diproses. #}
 <p data-testid="checkin-result">
-  Selesai. {% if result.fine %}Denda: {{ result.fine.amount_cents|rupiah }}{% else %}Tidak ada denda.{% endif %}
+  {% translate "Selesai." %} {% if result.fine %}{% translate "Denda:" %} {{ result.fine.amount_cents|rupiah }}{% else %}{% translate "Tidak ada denda." %}{% endif %}
   {# Ringkasan hasil: jika ada denda tampilkan nominal Rupiah, jika tidak tampilkan "Tidak ada denda". #}
 </p>
 {% endif %}

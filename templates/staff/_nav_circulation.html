@@ -1,4 +1,5 @@
+{% load i18n %}
 {% if perms.circulation.can_adjust_fines %}
 {# Menu Hari Libur: kelola kalender libur untuk perhitungan jatuh tempo, perlu izin can_adjust_fines. #}
-<a href="{% url 'staff_holiday_list' %}" data-testid="staff-nav-holidays">Hari Libur</a>
+<a href="{% url 'staff_holiday_list' %}" data-testid="staff-nav-holidays">{% translate "Hari Libur" %}</a>
 {% endif %}

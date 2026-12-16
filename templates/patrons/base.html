@@ -1,40 +1,32 @@
 {% extends "base.html" %}
-{# Layout perantara khusus halaman anggota/OPAC: menambahkan header navigasi publik dan pesan flash di atas konten halaman. #}
-{# Mengisi block content milik base.html #}
+{% load i18n %}
+{# Layout perantara halaman anggota/OPAC: navigasi publik modern + flash pesan. #}
 {% block content %}
-{# Header situs berisi navigasi utama untuk pengunjung & anggota #}
-<header>
-  {# Navigasi katalog publik; aria-label membantu screen reader #}
-  <nav aria-label="Navigasi katalog">
-    {# Tautan ke halaman katalog/OPAC; data-testid untuk pengujian otomatis #}
-    <a href="{% url 'opac_search' %}" data-testid="public-nav-catalog">Katalog</a>
-    {# Tautan ke halaman daftar e-book #}
-    <a href="{% url 'ebook_list' %}" data-testid="public-nav-ebooks">E-Book</a>
-    {# Menu khusus pengguna yang sudah login; jika belum login tampilkan tautan Masuk #}
-    {% if user.is_authenticated %}
-      {# Tautan ke halaman akun anggota #}
-      <a href="{% url 'member_account' %}" data-testid="public-nav-account">Akun Saya</a>
-      {# Form logout via POST (bukan GET) agar aman; dikirim ke URL member_logout #}
-      <form method="post" action="{% url 'member_logout' %}" style="display:inline">
-        {# Token CSRF wajib #}
-        {% csrf_token %}
-        {# Tombol keluar; data-testid untuk pengujian otomatis #}
-        <button type="submit" data-testid="logout-button">Keluar</button>
-      </form>
-    {% else %}
-      {# Tautan ke halaman login anggota #}
-      <a href="{% url 'member_login' %}" data-testid="public-nav-login">Masuk</a>
-    {% endif %}
-  </nav>
+<header class="site-header">
+  <div class="container">
+    <nav class="site-nav" aria-label="{% translate 'Navigasi katalog' %}">
+      <a href="{% url 'opac_search' %}" data-testid="public-nav-catalog">{% translate "Katalog" %}</a>
+      <a href="{% url 'ebook_list' %}" data-testid="public-nav-ebooks">{% translate "E-Book" %}</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'member_account' %}" data-testid="public-nav-account">{% translate "Akun Saya" %}</a>
+        <form method="post" action="{% url 'member_logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm" data-testid="logout-button">{% translate "Keluar" %}</button>
+        </form>
+      {% else %}
+        <a class="btn btn-primary btn-sm" href="{% url 'member_login' %}" data-testid="public-nav-login">{% translate "Masuk" %}</a>
+      {% endif %}
+    </nav>
+  </div>
 </header>
-{# Menampilkan pesan flash Django (mis. sukses/gagal aksi) sebagai daftar dengan role=status #}
 {% if messages %}
-<ul role="status">
-  {# Loop setiap pesan dan tampilkan teksnya #}
-  {% for message in messages %}<li>{{ message }}</li>{% endfor %}
-</ul>
+<div class="container flash-stack">
+  <ul role="status">
+    {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+  </ul>
+</div>
 {% endif %}
-{# Block patron_content adalah tempat template anak (opac/*, ebook/*, patrons/account) mengisi kontennya #}
-{% block patron_content %}{% endblock %}
-{# Akhir block content #}
+<div class="container page-content">
+  {% block patron_content %}{% endblock %}
+</div>
 {% endblock %}

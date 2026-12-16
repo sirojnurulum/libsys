@@ -1,11 +1,12 @@
 {% extends "patrons/base.html" %}
+{% load i18n %}
 {# Halaman reader e-book: menampilkan PDF via iframe atau teks per bab, plus watermark identitas anggota. #}
 {# Judul tab browser memakai judul e-book #}
-{% block title %}Baca {{ asset.title }} — LibSys{% endblock %}
+{% block title %}{% translate "Baca" %} {{ asset.title }} {% translate "— LibSys" %}{% endblock %}
 {# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
 {# Tautan kembali ke halaman detail e-book #}
-<p><a href="{% url 'ebook_detail' asset.pk %}">Kembali ke detail e-book</a></p>
+<p><a href="{% url 'ebook_detail' asset.pk %}">{% translate "Kembali ke detail e-book" %}</a></p>
 {# Judul utama = judul e-book #}
 <h1>{{ asset.title }}</h1>
 {# Jika view mengirim pesan error (mis. akses ditolak/tidak diizinkan), tampilkan alert #}
@@ -29,7 +30,7 @@
         <p>{{ chapter|linebreaksbr }}</p>
       {# Jika tidak ada bab/teks yang bisa ditampilkan #}
       {% empty %}
-        <p>Tidak ada teks yang dapat ditampilkan.</p>
+        <p>{% translate "Tidak ada teks yang dapat ditampilkan." %}</p>
       {% endfor %}
     </div>
   {% endif %}

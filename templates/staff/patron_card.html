@@ -1,22 +1,23 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman kartu anggota siap cetak: nama, nomor anggota, kategori, dan QR kartu. #}
-{% block staff_title %}Kartu Anggota {{ patron.member_no }} — LibSys{% endblock %}
+{% block staff_title %}{% translate "Kartu Anggota" %} {{ patron.member_no }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser menyertakan nomor anggota. #}
 {% block staff_content %}
 {# Isi utama halaman kartu anggota. #}
-<h1>Kartu Anggota</h1>
+<h1>{% translate "Kartu Anggota" %}</h1>
 {# Judul halaman. #}
 <article data-testid="patron-card">
   {# Kartu anggota yang siap dicetak. #}
   <h2>{{ patron.full_name }}</h2>
   {# Nama lengkap anggota. #}
-  <p>Nomor anggota: <strong>{{ patron.member_no }}</strong></p>
+  <p>{% translate "Nomor anggota:" %} <strong>{{ patron.member_no }}</strong></p>
   {# Nomor anggota dicetak tebal agar mudah dibaca petugas. #}
-  <p>Kategori: {{ patron.get_category_display }}</p>
+  <p>{% translate "Kategori:" %} {{ patron.get_category_display }}</p>
   {# Kategori anggota dalam label terbaca. #}
-  <img src="{% url 'staff_patron_qr' patron.member_no %}" alt="QR kartu anggota {{ patron.member_no }}" data-testid="patron-qr-image" width="220" height="220">
+  <img src="{% url 'staff_patron_qr' patron.member_no %}" alt="{% blocktranslate with member_no=patron.member_no %}QR kartu anggota {{ member_no }}{% endblocktranslate %}" data-testid="patron-qr-image" width="220" height="220">
   {# Gambar QR kartu anggota dari endpoint staff_patron_qr berdasarkan nomor anggota. #}
 </article>
-<p><a href="{% url 'staff_patron_detail' patron.member_no %}">Kembali ke detail anggota</a></p>
+<p><a href="{% url 'staff_patron_detail' patron.member_no %}">{% translate "Kembali ke detail anggota" %}</a></p>
 {# Tautan kembali ke halaman detail anggota. #}
 {% endblock %}

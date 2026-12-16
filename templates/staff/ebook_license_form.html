@@ -1,11 +1,12 @@
 {% extends "staff/base.html" %}
-{% block staff_title %}Lisensi E-Book — LibSys{% endblock %}
+{% load i18n %}
+{% block staff_title %}{% translate "Lisensi E-Book — LibSys" %}{% endblock %}
 {% block staff_content %}
-<h1>Lisensi E-Book: {{ ebook.title }}</h1>
+<h1>{% translate "Lisensi E-Book:" %} {{ ebook.title }}</h1>
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit" data-testid="ebook-license-submit-button">Simpan Lisensi</button>
+  <button type="submit" data-testid="ebook-license-submit-button">{% translate "Simpan Lisensi" %}</button>
 </form>
-<p><a href="{% url 'staff_ebook_list' %}">Kembali ke daftar e-book</a></p>
+<p><a href="{% url 'staff_ebook_list' %}">{% translate "Kembali ke daftar e-book" %}</a></p>
 {% endblock %}

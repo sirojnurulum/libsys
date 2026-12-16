@@ -1,6 +1,7 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman form tambah/ubah langganan terbitan berkala. #}
-{% block staff_title %}{{ heading }} — LibSys{% endblock %}
+{% block staff_title %}{{ heading }} {% translate "— LibSys" %}{% endblock %}
 {# Judul tab browser mengikuti heading dari view. #}
 {% block staff_content %}
 {# Isi utama form langganan terbitan. #}
@@ -11,9 +12,9 @@
   {% csrf_token %}
   {{ form.as_p }}
   {# Render otomatis field form langganan lengkap dengan label & pesan error. #}
-  <button type="submit" data-testid="serial-subscription-submit-button">Simpan</button>
+  <button type="submit" data-testid="serial-subscription-submit-button">{% translate "Simpan" %}</button>
   {# Tombol submit untuk menyimpan data langganan. #}
-  <a href="{{ back_url }}">Kembali</a>
+  <a href="{{ back_url }}">{% translate "Kembali" context "navigasi kembali" %}</a>
   {# Tautan kembali ke daftar/detail langganan. #}
 </form>
 {% endblock %}

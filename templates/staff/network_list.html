@@ -1,18 +1,19 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar jaringan/IP yang diizinkan mengakses e-book perpustakaan. #}
-{% block staff_title %}Jaringan Perpustakaan — LibSys{% endblock %}
+{% block staff_title %}{% translate "Jaringan Perpustakaan — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar jaringan. #}
-<h1>Jaringan Dalam Perpustakaan</h1>
+<h1>{% translate "Jaringan Dalam Perpustakaan" %}</h1>
 {# Judul halaman. #}
-<p>E-book hanya dapat dibaca dari alamat IP pada jaringan aktif di bawah ini.</p>
+<p>{% translate "E-book hanya dapat dibaca dari alamat IP pada jaringan aktif di bawah ini." %}</p>
 {# Informasi aturan: akses e-book dibatasi berdasarkan alamat IP jaringan yang aktif. #}
-<p><a href="{% url 'staff_network_create' %}" data-testid="network-add-link">Tambah Jaringan</a></p>
+<p><a href="{% url 'staff_network_create' %}" data-testid="network-add-link">{% translate "Tambah Jaringan" %}</a></p>
 {# Tautan ke form tambah jaringan baru. #}
 <table data-testid="network-list-table">
   {# Tabel daftar jaringan yang diizinkan. #}
-  <thead><tr><th>Label</th><th>CIDR</th><th>Aktif</th><th>Aksi</th></tr></thead>
+  <thead><tr><th>{% translate "Label" %}</th><th>{% translate "CIDR" %}</th><th>{% translate "Aktif" %}</th><th>{% translate "Aksi" %}</th></tr></thead>
   {# Header kolom: label jaringan, rentang CIDR, status aktif, aksi. #}
   <tbody>
     {% for network in networks %}
@@ -22,20 +23,20 @@
         {# Nama/label jaringan (mis. "WiFi Perpustakaan"). #}
         <td>{{ network.cidr }}</td>
         {# Rentang alamat IP dalam notasi CIDR. #}
-        <td>{% if network.is_active %}Ya{% else %}Tidak{% endif %}</td>
+        <td>{% if network.is_active %}{% translate "Ya" %}{% else %}{% translate "Tidak" %}{% endif %}</td>
         {# Status apakah jaringan aktif dipakai sebagai izin akses. #}
         <td>
           <form method="post" action="{% url 'staff_network_delete' network.pk %}" style="display:inline">
             {# Form POST inline untuk menghapus jaringan ini. #}
             {% csrf_token %}
             {# Token CSRF untuk aksi hapus. #}
-            <button type="submit" data-testid="network-delete-button">Hapus</button>
+            <button type="submit" data-testid="network-delete-button">{% translate "Hapus" %}</button>
             {# Tombol submit untuk menghapus jaringan. #}
           </form>
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="4">Belum ada jaringan yang diizinkan.</td></tr>
+      <tr><td colspan="4">{% translate "Belum ada jaringan yang diizinkan." %}</td></tr>
       {# Baris fallback saat daftar jaringan kosong. #}
     {% endfor %}
   </tbody>

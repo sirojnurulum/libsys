@@ -1,21 +1,22 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar permintaan ILL (pinjam antar perpustakaan). #}
-{% block staff_title %}Permintaan ILL — LibSys{% endblock %}
+{% block staff_title %}{% translate "Permintaan ILL — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar permintaan ILL. #}
-<h1>Permintaan ILL</h1>
+<h1>{% translate "Permintaan ILL" %}</h1>
 {# Judul halaman. #}
 {% if perms.ill.add_illrequest %}
 {# Tautan pengajuan permintaan baru hanya untuk staf berizin tambah permintaan ILL. #}
 <p>
-  <a href="{% url 'staff_ill_create' %}" data-testid="ill-create-link">Buat Permintaan ILL</a>
+  <a href="{% url 'staff_ill_create' %}" data-testid="ill-create-link">{% translate "Buat Permintaan ILL" %}</a>
 </p>
 {% endif %}
 
 <div>
   {# Tautan filter status: Semua + setiap status permintaan. #}
-  <a href="{% url 'staff_ill_list' %}" data-testid="ill-filter-all">Semua</a>
+  <a href="{% url 'staff_ill_list' %}" data-testid="ill-filter-all">{% translate "Semua" %}</a>
   {% for value, label in statuses %}
   <a href="{% url 'staff_ill_list' %}?status={{ value }}" data-testid="ill-filter-{{ value }}">{{ label }}</a>
   {# Tautan filter untuk status {{ label }}. #}
@@ -25,7 +26,7 @@
 <table>
   {# Tabel daftar permintaan ILL terbaru. #}
   <thead>
-    <tr><th>Judul</th><th>Penulis</th><th>Anggota</th><th>Penyedia</th><th>Status</th><th>Tanggal Jatuh Tempo</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Judul" %}</th><th>{% translate "Penulis" %}</th><th>{% translate "Anggota" %}</th><th>{% translate "Penyedia" %}</th><th>{% translate "Status" %}</th><th>{% translate "Tanggal Jatuh Tempo" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan permintaan ILL. #}
   </thead>
   <tbody>
@@ -45,12 +46,12 @@
       <td>{{ item.due_date|default:"—" }}</td>
       {# Tanggal jatuh tempo bila sudah diterima. #}
       <td>
-        <a href="{% url 'staff_ill_detail' item.pk %}" data-testid="ill-request-detail-link">Detail</a>
+        <a href="{% url 'staff_ill_detail' item.pk %}" data-testid="ill-request-detail-link">{% translate "Detail" %}</a>
         {# Tautan ke halaman detail permintaan. #}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="7">Belum ada permintaan ILL.</td></tr>
+    <tr><td colspan="7">{% translate "Belum ada permintaan ILL." %}</td></tr>
     {# Baris fallback saat daftar permintaan kosong. #}
     {% endfor %}
   </tbody>

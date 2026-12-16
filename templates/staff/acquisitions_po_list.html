@@ -1,19 +1,20 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman daftar pesanan pembelian (purchase order). #}
-{% block staff_title %}Pesanan Pembelian — LibSys{% endblock %}
+{% block staff_title %}{% translate "Pesanan Pembelian — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman daftar pesanan. #}
-<h1>Pesanan Pembelian</h1>
+<h1>{% translate "Pesanan Pembelian" %}</h1>
 {# Judul halaman. #}
 <p>
-  <a href="{% url 'staff_po_create' %}" data-testid="acquisition-po-create-link">Buat Pesanan</a>
+  <a href="{% url 'staff_po_create' %}" data-testid="acquisition-po-create-link">{% translate "Buat Pesanan" %}</a>
   {# Tautan menuju form pembuatan pesanan pembelian baru. #}
 </p>
 <table>
   {# Tabel daftar pesanan pembelian terbaru. #}
   <thead>
-    <tr><th>Nomor</th><th>Vendor</th><th>Status</th><th>Tanggal Pesan</th><th>Total (sen)</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Nomor" %}</th><th>{% translate "Vendor" %}</th><th>{% translate "Status" %}</th><th>{% translate "Tanggal Pesan" %}</th><th>{% translate "Total (sen)" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom ringkasan pesanan. #}
   </thead>
   <tbody>
@@ -31,12 +32,12 @@
       <td>{{ order.total_cents }}</td>
       {# Total nilai pesanan dalam sen. #}
       <td>
-        <a href="{% url 'staff_po_detail' order.pk %}" data-testid="acquisition-po-detail-link">Detail</a>
+        <a href="{% url 'staff_po_detail' order.pk %}" data-testid="acquisition-po-detail-link">{% translate "Detail" %}</a>
         {# Tautan ke halaman detail pesanan. #}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="6">Belum ada pesanan pembelian.</td></tr>
+    <tr><td colspan="6">{% translate "Belum ada pesanan pembelian." %}</td></tr>
     {# Baris fallback saat daftar pesanan kosong. #}
     {% endfor %}
   </tbody>

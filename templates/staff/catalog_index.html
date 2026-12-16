@@ -1,19 +1,20 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman indeks katalog staf: daftar judul (bibliographic record) beserta eksemplar fisiknya. #}
-{% block staff_title %}Katalog Staf — LibSys{% endblock %}
+{% block staff_title %}{% translate "Katalog Staf — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman katalog. #}
-<h1>Katalog Staf</h1>
+<h1>{% translate "Katalog Staf" %}</h1>
 {# Judul halaman. #}
 <p>
   {% if perms.catalog.add_bibliographicrecord %}
-  <a href="{% url 'staff_bib_create' %}" data-testid="catalog-bib-add-link">Tambah Judul</a>
+  <a href="{% url 'staff_bib_create' %}" data-testid="catalog-bib-add-link">{% translate "Tambah Judul" %}</a>
   {# Tautan ke form tambah judul katalog baru; hanya tampil bagi staf berizin tambah bibliografi. #}
   {% endif %}
-  <a href="{% url 'catalog_import' %}" data-testid="catalog-import-link">Impor Excel</a>
+  <a href="{% url 'catalog_import' %}" data-testid="catalog-import-link">{% translate "Impor Excel" %}</a>
   {# Tautan ke halaman impor katalog dari file Excel. #}
-  <a href="{% url 'catalog_export' %}" data-testid="catalog-export-link">Ekspor Excel</a>
+  <a href="{% url 'catalog_export' %}" data-testid="catalog-export-link">{% translate "Ekspor Excel" %}</a>
   {# Tautan ke halaman ekspor katalog ke file Excel. #}
 </p>
 {% for record in records %}
@@ -26,11 +27,11 @@
   {# Pengarang; tahun terbit ditampilkan dalam tanda kurung jika datanya ada. #}
   <p>
     {% if perms.catalog.change_bibliographicrecord %}
-    <a href="{% url 'staff_bib_edit' record.pk %}" data-testid="catalog-bib-edit-link">Ubah Judul</a>
+    <a href="{% url 'staff_bib_edit' record.pk %}" data-testid="catalog-bib-edit-link">{% translate "Ubah Judul" %}</a>
     {# Tautan ke form ubah catatan bibliografi; perlu izin ubah bibliografi. #}
     {% endif %}
     {% if perms.catalog.add_item %}
-    <a href="{% url 'staff_item_create' record.pk %}" data-testid="catalog-item-add-link">Tambah Eksemplar</a>
+    <a href="{% url 'staff_item_create' record.pk %}" data-testid="catalog-item-add-link">{% translate "Tambah Eksemplar" %}</a>
     {# Tautan ke form tambah eksemplar fisik untuk judul ini; perlu izin tambah item. #}
     {% endif %}
     {% if perms.catalog.delete_bibliographicrecord %}
@@ -38,7 +39,7 @@
       {# Form POST hapus judul katalog; aksi hapus sengaja hanya lewat POST. #}
       {% csrf_token %}
       {# Token CSRF wajib Django. #}
-      <button type="submit" data-testid="catalog-bib-delete-button">Hapus Judul</button>
+      <button type="submit" data-testid="catalog-bib-delete-button">{% translate "Hapus Judul" %}</button>
       {# Tombol submit penghapusan judul katalog. #}
     </form>
     {% endif %}
@@ -50,7 +51,7 @@
       <li>{{ item.barcode }} — {{ item.get_status_display }}{% if item.location_code %} — {{ item.location_code }}{% endif %}
         {# Tampilkan barcode, status eksemplar (label Indonesia), dan kode lokasi bila ada. #}
         {% if perms.catalog.change_item %}
-        <a href="{% url 'staff_item_edit' item.pk %}" data-testid="catalog-item-edit-link">Ubah Eksemplar</a>
+        <a href="{% url 'staff_item_edit' item.pk %}" data-testid="catalog-item-edit-link">{% translate "Ubah Eksemplar" %}</a>
         {# Tautan ke form ubah eksemplar fisik; perlu izin ubah item. #}
         {% endif %}
         {% if perms.catalog.delete_item %}
@@ -58,19 +59,19 @@
           {# Form POST hapus eksemplar fisik; aksi hapus sengaja hanya lewat POST. #}
           {% csrf_token %}
           {# Token CSRF wajib Django. #}
-          <button type="submit" data-testid="catalog-item-delete-button">Hapus Eksemplar</button>
+          <button type="submit" data-testid="catalog-item-delete-button">{% translate "Hapus Eksemplar" %}</button>
           {# Tombol submit penghapusan eksemplar fisik. #}
         </form>
         {% endif %}
       </li>
     {% empty %}
-      <li>Belum ada eksemplar.</li>
+      <li>{% translate "Belum ada eksemplar." %}</li>
       {# Kondisi saat judul belum punya eksemplar fisik terdaftar. #}
     {% endfor %}
   </ul>
 </section>
 {% empty %}
-<p>Belum ada judul katalog.</p>
+<p>{% translate "Belum ada judul katalog." %}</p>
 {# Kondisi saat tabel katalog masih kosong. #}
 {% endfor %}
 {% endblock %}

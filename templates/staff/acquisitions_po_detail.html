@@ -1,30 +1,31 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman detail pesanan pembelian: ringkasan, baris, form tambah baris, dan aksi status. #}
-{% block staff_title %}Pesanan {{ order.number }} — LibSys{% endblock %}
+{% block staff_title %}{% blocktranslate with number=order.number %}Pesanan {{ number }} — LibSys{% endblocktranslate %}{% endblock %}
 {# Judul tab browser memuat nomor pesanan. #}
 {% block staff_content %}
 {# Isi utama halaman detail pesanan. #}
-<h1>Pesanan {{ order.number }}</h1>
+<h1>{% blocktranslate with number=order.number %}Pesanan {{ number }}{% endblocktranslate %}</h1>
 {# Judul halaman. #}
 <dl>
   {# Ringkasan data pesanan. #}
-  <dt>Vendor</dt><dd>{{ order.vendor.name }}</dd>
+  <dt>{% translate "Vendor" %}</dt><dd>{{ order.vendor.name }}</dd>
   {# Nama vendor tujuan pesanan. #}
-  <dt>Status</dt><dd data-testid="acquisition-po-status">{{ order.get_status_display }}</dd>
+  <dt>{% translate "Status" %}</dt><dd data-testid="acquisition-po-status">{{ order.get_status_display }}</dd>
   {# Status pesanan dalam Bahasa Indonesia. #}
-  <dt>Tanggal pesan</dt><dd>{{ order.order_date }}</dd>
+  <dt>{% translate "Tanggal pesan" %}</dt><dd>{{ order.order_date }}</dd>
   {# Tanggal pesanan dibuat. #}
-  <dt>Perkiraan tiba</dt><dd>{% if order.expected_date %}{{ order.expected_date }}{% else %}—{% endif %}</dd>
+  <dt>{% translate "Perkiraan tiba" %}</dt><dd>{% if order.expected_date %}{{ order.expected_date }}{% else %}—{% endif %}</dd>
   {# Perkiraan tanggal kedatangan (opsional). #}
-  <dt>Catatan</dt><dd>{{ order.notes|default:"—" }}</dd>
+  <dt>{% translate "Catatan" %}</dt><dd>{{ order.notes|default:"—" }}</dd>
   {# Catatan tambahan pesanan. #}
-  <dt>Total (sen)</dt><dd data-testid="acquisition-po-total">{{ order.total_cents }}</dd>
+  <dt>{% translate "Total (sen)" %}</dt><dd data-testid="acquisition-po-total">{{ order.total_cents }}</dd>
   {# Total nilai seluruh baris dalam sen. #}
 </dl>
 
 {% if is_draft %}
 {# Tautan ubah pesanan hanya untuk status draf. #}
-<p><a href="{% url 'staff_po_edit' order.pk %}" data-testid="acquisition-po-edit-link">Ubah Pesanan</a></p>
+<p><a href="{% url 'staff_po_edit' order.pk %}" data-testid="acquisition-po-edit-link">{% translate "Ubah Pesanan" %}</a></p>
 {% endif %}
 
 <div>
@@ -33,37 +34,37 @@
   <form method="post" action="{% url 'staff_po_order' order.pk %}" style="display:inline">
     {# Form POST untuk menandai pesanan draf sebagai sudah dipesan. #}
     {% csrf_token %}
-    <button type="submit" data-testid="acquisition-po-order-button">Pesan</button>
+    <button type="submit" data-testid="acquisition-po-order-button">{% translate "Pesan" %}</button>
     {# Tombol pesan ke vendor. #}
   </form>
   <form method="post" action="{% url 'staff_po_cancel' order.pk %}" style="display:inline">
     {# Form POST untuk membatalkan pesanan draf. #}
     {% csrf_token %}
-    <button type="submit" data-testid="acquisition-po-cancel-button">Batalkan</button>
+    <button type="submit" data-testid="acquisition-po-cancel-button">{% translate "Batalkan" %}</button>
     {# Tombol batalkan pesanan. #}
   </form>
   {% elif order.status == "ordered" %}
   <form method="post" action="{% url 'staff_po_receive' order.pk %}" style="display:inline">
     {# Form POST untuk menerima pesanan: membuat eksemplar koleksi otomatis. #}
     {% csrf_token %}
-    <button type="submit" data-testid="acquisition-po-receive-button">Terima Pesanan</button>
+    <button type="submit" data-testid="acquisition-po-receive-button">{% translate "Terima Pesanan" %}</button>
     {# Tombol terima pesanan. #}
   </form>
   <form method="post" action="{% url 'staff_po_cancel' order.pk %}" style="display:inline">
     {# Form POST untuk membatalkan pesanan yang sudah dipesan. #}
     {% csrf_token %}
-    <button type="submit" data-testid="acquisition-po-cancel-button">Batalkan</button>
+    <button type="submit" data-testid="acquisition-po-cancel-button">{% translate "Batalkan" %}</button>
     {# Tombol batalkan pesanan. #}
   </form>
   {% endif %}
 </div>
 
-<h2>Baris Pesanan</h2>
+<h2>{% translate "Baris Pesanan" %}</h2>
 {# Judul bagian tabel baris pesanan. #}
 <table>
   {# Tabel baris judul dalam pesanan beserta jumlah, harga, dan penerimaan. #}
   <thead>
-    <tr><th>Judul</th><th>ISBN</th><th>Jumlah</th><th>Harga Satuan (sen)</th><th>Subtotal (sen)</th><th>Diterima</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Judul" %}</th><th>{% translate "ISBN" %}</th><th>{% translate "Jumlah" %}</th><th>{% translate "Harga Satuan (sen)" %}</th><th>{% translate "Subtotal (sen)" %}</th><th>{% translate "Diterima" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom baris pesanan. #}
   </thead>
   <tbody>
@@ -87,7 +88,7 @@
         <form method="post" action="{% url 'staff_po_line_remove' line.pk %}">
           {# Form POST untuk menghapus baris pesanan (khusus draf). #}
           {% csrf_token %}
-          <button type="submit" data-testid="acquisition-po-line-remove-button" aria-label="Hapus baris {{ line.title }}">Hapus</button>
+          <button type="submit" data-testid="acquisition-po-line-remove-button" aria-label="{% blocktranslate with title=line.title %}Hapus baris {{ title }}{% endblocktranslate %}">{% translate "Hapus" %}</button>
           {# Tombol hapus baris; aria-label unik per judul. #}
         </form>
         {% else %}
@@ -96,7 +97,7 @@
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="7">Belum ada baris pesanan.</td></tr>
+    <tr><td colspan="7">{% translate "Belum ada baris pesanan." %}</td></tr>
     {# Baris fallback saat pesanan belum punya baris. #}
     {% endfor %}
   </tbody>
@@ -104,18 +105,18 @@
 
 {% if is_draft %}
 {# Form tambah baris hanya tampil saat pesanan masih draf. #}
-<h2>Tambah Baris</h2>
+<h2>{% translate "Tambah Baris" %}</h2>
 {# Judul bagian form tambah baris. #}
 <form method="post" action="{% url 'staff_po_line_add' order.pk %}">
   {# Form POST ke endpoint tambah baris pesanan. #}
   {% csrf_token %}
   {{ line_form.as_p }}
   {# Render otomatis field form baris (judul, ISBN, jumlah, harga satuan rupiah). #}
-  <button type="submit" data-testid="acquisition-po-line-add-button">Tambah Baris</button>
+  <button type="submit" data-testid="acquisition-po-line-add-button">{% translate "Tambah Baris" %}</button>
   {# Tombol submit tambah baris. #}
 </form>
 {% endif %}
 
-<p><a href="{% url 'staff_po_list' %}">Kembali ke Daftar Pesanan</a></p>
+<p><a href="{% url 'staff_po_list' %}">{% translate "Kembali ke Daftar Pesanan" %}</a></p>
 {# Tautan kembali ke daftar pesanan pembelian. #}
 {% endblock %}

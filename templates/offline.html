@@ -1,10 +1,11 @@
 {% extends "patrons/base.html" %}
+{% load i18n %}
 {# Halaman fallback saat pengguna offline dan halaman tidak ada di cache service worker. #}
-{% block title %}Offline — LibSys{% endblock %}
+{% block title %}{% translate "Offline — LibSys" %}{% endblock %}
 {% block patron_content %}
 <div data-testid="offline-page">
-  <h1>Anda sedang offline</h1>
-  <p>Koneksi internet tidak tersedia. Halaman katalog yang pernah dikunjungi mungkin masih dapat dibuka dari cache.</p>
-  <p><a href="/katalog/">Coba buka Katalog</a></p>
+  <h1>{% translate "Anda sedang offline" %}</h1>
+  <p>{% translate "Koneksi internet tidak tersedia. Halaman katalog yang pernah dikunjungi mungkin masih dapat dibuka dari cache." %}</p>
+  <p><a href="/katalog/">{% translate "Coba buka Katalog" %}</a></p>
 </div>
 {% endblock %}

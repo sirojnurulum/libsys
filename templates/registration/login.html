@@ -1,19 +1,17 @@
 {% extends "base.html" %}
-{# Halaman login STAF (petugas perpustakaan). Anggota memakai templates/patrons/login.html. #}
-{# Judul tab browser untuk halaman login staf #}
-{% block title %}Masuk Staf — LibSys{% endblock %}
-{# Mulai blok konten yang mengisi area <main> pada base.html #}
+{% load i18n %}
+{# Halaman login STAF (petugas perpustakaan). #}
+{% block title %}{% translate "Masuk Staf — LibSys" %}{% endblock %}
 {% block content %}
-{# Judul utama halaman login staf #}
-<h1>Masuk Staf LibSys</h1>
-{# Form login staf: dikirim via POST ke URL bernama staff_login (view staff login) #}
-<form method="post" action="{% url 'staff_login' %}">
-  {# Token CSRF wajib untuk form POST di Django (perlindungan CSRF) #}
-  {% csrf_token %}
-  {# Menampilkan seluruh field form login (username & password) sebagai paragraf <p> #}
-  {{ form.as_p }}
-  {# Tombol submit; data-testid dipakai test otomatis untuk menemukan tombol masuk staf #}
-  <button type="submit" data-testid="staff-login-submit-button">Masuk</button>
-</form>
-{# Akhir blok konten #}
+<section class="auth-shell">
+  <div class="auth-card">
+    <p class="eyebrow">LibSys</p>
+    <h1>{% translate "Masuk Staf LibSys" %}</h1>
+    <form method="post" action="{% url 'staff_login' %}">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary btn-block" data-testid="staff-login-submit-button">{% translate "Masuk" %}</button>
+    </form>
+  </div>
+</section>
 {% endblock %}

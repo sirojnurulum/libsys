@@ -1,15 +1,16 @@
 {% extends "staff/base.html" %}
+{% load i18n %}
 {# Halaman pengelolaan kalender hari libur: daftar hari libur + form tambah. #}
-{% block staff_title %}Hari Libur — LibSys{% endblock %}
+{% block staff_title %}{% translate "Hari Libur — LibSys" %}{% endblock %}
 {# Judul tab browser. #}
 {% block staff_content %}
 {# Isi utama halaman hari libur. #}
-<h1>Hari Libur</h1>
+<h1>{% translate "Hari Libur" %}</h1>
 {# Judul halaman. #}
 <table>
   {# Tabel daftar seluruh hari libur, urut tanggal. #}
   <thead>
-    <tr><th>Tanggal</th><th>Nama</th><th>Aksi</th></tr>
+    <tr><th>{% translate "Tanggal" %}</th><th>{% translate "Nama" %}</th><th>{% translate "Aksi" %}</th></tr>
     {# Header kolom: tanggal, nama hari libur, dan aksi hapus. #}
   </thead>
   <tbody>
@@ -25,18 +26,18 @@
           {# Form POST untuk menghapus hari libur ini. #}
           {% csrf_token %}
           {# Token CSRF. #}
-          <button type="submit" data-testid="holiday-delete-button" aria-label="Hapus hari libur {{ holiday.name }}">Hapus</button>
+          <button type="submit" data-testid="holiday-delete-button" aria-label="{% blocktranslate with name=holiday.name %}Hapus hari libur {{ name }}{% endblocktranslate %}">{% translate "Hapus" %}</button>
           {# Tombol submit hapus; aria-label unik per hari libur. #}
         </form>
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="3">Belum ada hari libur.</td></tr>
+    <tr><td colspan="3">{% translate "Belum ada hari libur." %}</td></tr>
     {# Baris fallback saat belum ada hari libur. #}
     {% endfor %}
   </tbody>
 </table>
-<h2>Tambah Hari Libur</h2>
+<h2>{% translate "Tambah Hari Libur" %}</h2>
 {# Judul bagian form tambah hari libur. #}
 {% include "staff/holiday_form.html" %}
 {# Sertakan form tambah hari libur (partial) yang mengarah ke halaman ini. #}

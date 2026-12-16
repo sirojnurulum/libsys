@@ -1,11 +1,12 @@
 {% extends "patrons/base.html" %}
+{% load i18n %}
 {# Halaman daftar koleksi e-book yang diterbitkan untuk anggota. #}
 {# Judul tab browser #}
-{% block title %}E-Book — LibSys{% endblock %}
+{% block title %}{% translate "E-Book — LibSys" %}{% endblock %}
 {# Isi halaman dimasukkan ke block patron_content pada patrons/base.html #}
 {% block patron_content %}
 {# Judul utama halaman daftar e-book #}
-<h1>Koleksi E-Book</h1>
+<h1>{% translate "Koleksi E-Book" %}</h1>
 {# Kontainer daftar e-book; data-testid untuk pengujian otomatis #}
 <div data-testid="ebook-list">
   <ul>
@@ -23,7 +24,7 @@
       </li>
     {# Jika belum ada e-book yang diterbitkan #}
     {% empty %}
-      <li>Belum ada e-book yang diterbitkan.</li>
+      <li>{% translate "Belum ada e-book yang diterbitkan." %}</li>
     {% endfor %}
   </ul>
 </div>
