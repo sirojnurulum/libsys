@@ -22,6 +22,7 @@ def _permissions_for(role: str) -> list[Permission]:
                     ],
                 )
                 | models.Q(content_type__app_label="core", codename="view_auditlog")
+                | models.Q(content_type__app_label="kiosk", codename__startswith="view_")
             )
         )
     if role == "Petugas Sirkulasi":
@@ -41,7 +42,10 @@ def _permissions_for(role: str) -> list[Permission]:
         )
     if role == "Petugas Kiosk":
         return list(
-            Permission.objects.filter(content_type__app_label="core", codename="view_auditlog")
+            Permission.objects.filter(
+                models.Q(content_type__app_label="kiosk")
+                | models.Q(content_type__app_label="core", codename="view_auditlog")
+            )
         )
     return []
 

@@ -32,6 +32,17 @@ from digital.views import (
     staff_network_delete,
     staff_network_list,
 )
+from kiosk.api import command_ack, heartbeat
+from kiosk.views import (
+    staff_kiosk_command,
+    staff_kiosk_dashboard,
+    staff_kiosk_end_session,
+    staff_kiosk_extend_session,
+    staff_kiosk_policy,
+    staff_kiosk_reset_token,
+    staff_kiosk_start_session,
+    staff_kiosk_workstation_create,
+)
 from notifications.views import notification_log
 from patrons.views import (
     MemberLoginView,
@@ -53,6 +64,8 @@ from reports.views import report_dashboard, report_detail, report_export
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz/", healthz, name="healthz"),
+    path("api/kiosk/heartbeat/", heartbeat, name="kiosk_heartbeat"),
+    path("api/kiosk/commands/<int:command_id>/ack/", command_ack, name="kiosk_command_ack"),
     path("katalog/", opac_search, name="opac_search"),
     path("katalog/<int:pk>/", opac_detail, name="opac_detail"),
     path("katalog/<int:bib_id>/reservasi/", account_reserve, name="opac_reserve"),
@@ -96,5 +109,13 @@ urlpatterns = [
     path("staf/ebook/<int:pk>/hapus/", staff_ebook_delete, name="staff_ebook_delete"),
     path("staf/jaringan/", staff_network_list, name="staff_network_list"),
     path("staf/jaringan/baru/", staff_network_create, name="staff_network_create"),
+    path("staf/kiosk/", staff_kiosk_dashboard, name="staff_kiosk_dashboard"),
+    path("staf/kiosk/workstation/baru/", staff_kiosk_workstation_create, name="staff_kiosk_workstation_create"),
+    path("staf/kiosk/workstation/<int:pk>/token/", staff_kiosk_reset_token, name="staff_kiosk_reset_token"),
+    path("staf/kiosk/pengaturan/", staff_kiosk_policy, name="staff_kiosk_policy"),
+    path("staf/kiosk/workstation/<int:pk>/perintah/", staff_kiosk_command, name="staff_kiosk_command"),
+    path("staf/kiosk/workstation/<int:pk>/sesi/mulai/", staff_kiosk_start_session, name="staff_kiosk_start_session"),
+    path("staf/kiosk/sesi/<int:pk>/akhiri/", staff_kiosk_end_session, name="staff_kiosk_end_session"),
+    path("staf/kiosk/sesi/<int:pk>/perpanjang/", staff_kiosk_extend_session, name="staff_kiosk_extend_session"),
     path("staf/jaringan/<int:pk>/hapus/", staff_network_delete, name="staff_network_delete"),
 ]

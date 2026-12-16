@@ -1,0 +1,18 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Workstation Kiosk — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Tambah Workstation Kiosk</h1>
+<p><a href="{% url 'staff_kiosk_dashboard' %}">Kembali ke dashboard kiosk</a></p>
+{% if new_token %}
+  <div role="status" data-testid="kiosk-token-panel">
+    <p>Token agen untuk {{ workstation.name }} ({{ workstation.code }}) — hanya ditampilkan sekali:</p>
+    <code data-testid="kiosk-new-token">{{ new_token }}</code>
+  </div>
+{% elif form %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" data-testid="kiosk-workstation-submit-button">Simpan Workstation</button>
+  </form>
+{% endif %}
+{% endblock %}

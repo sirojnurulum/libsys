@@ -13,6 +13,7 @@
     {% if perms.circulation.can_adjust_fines %}<a href="{% url 'fine_policy_list' %}" data-testid="staff-nav-fine-policies">Pengaturan Denda</a>{% endif %}
     {% if perms.digital.view_ebookasset %}<a href="{% url 'staff_ebook_list' %}" data-testid="staff-nav-ebooks">E-Book</a>{% endif %}
     {% if perms.digital.view_allowednetwork %}<a href="{% url 'staff_network_list' %}" data-testid="staff-nav-networks">Jaringan</a>{% endif %}
+    {% if perms.kiosk.view_workstation %}<a href="{% url 'staff_kiosk_dashboard' %}" data-testid="staff-nav-kiosk">Kiosk</a>{% endif %}
     {% if perms.patrons.view_patron %}<a href="{% url 'notification_log' %}" data-testid="staff-nav-notifications">Notifikasi</a>{% endif %}
     {% if perms.patrons.view_patron %}<a href="{% url 'report_dashboard' %}" data-testid="staff-nav-reports">Laporan</a>{% endif %}
   </nav>

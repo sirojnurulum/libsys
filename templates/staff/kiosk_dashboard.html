@@ -1,0 +1,73 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Kiosk — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Manajemen Kiosk</h1>
+<p>
+  <a href="{% url 'staff_kiosk_workstation_create' %}" data-testid="kiosk-add-workstation-link">Tambah Workstation</a>
+  <a href="{% url 'staff_kiosk_policy' %}" data-testid="kiosk-policy-link">Pengaturan Kiosk</a>
+</p>
+<p>Kebijakan: sesi default {{ policy.default_session_minutes }} menit, idle {{ policy.idle_timeout_minutes }} menit, kuota harian {{ policy.max_daily_minutes_per_patron }} menit.</p>
+<p data-testid="kiosk-browsing-note">Mode browsing: {{ policy.get_browsing_mode_display }} (belum diterapkan pada agen).</p>
+{% for row in rows %}
+  {% with ws=row.workstation session=row.session %}
+  <section data-testid="kiosk-workstation-card-{{ ws.pk }}">
+    <h2>{{ ws.name }} ({{ ws.code }}) — {{ ws.location|default:"Tanpa lokasi" }}</h2>
+    <p>Status: {% if ws.is_online %}Online{% else %}Offline{% endif %} ({{ ws.get_status_display }}){% if ws.agent_version %} · agen {{ ws.agent_version }}{% endif %}</p>
+    {% if session %}
+      <p>Sesi aktif: {{ session.label }} — berakhir {{ session.ends_at }}{% if session.extended_minutes %} (diperpanjang {{ session.extended_minutes }} menit){% endif %}</p>
+      <form method="post" action="{% url 'staff_kiosk_extend_session' session.pk %}">
+        {% csrf_token %}
+        <label for="minutes-{{ session.pk }}">Tambah menit</label>
+        <input id="minutes-{{ session.pk }}" type="number" name="minutes" value="15" min="1" max="240" data-testid="kiosk-extend-minutes-input-{{ ws.pk }}">
+        <button type="submit" data-testid="kiosk-extend-session-button-{{ ws.pk }}">Perpanjang</button>
+      </form>
+      <form method="post" action="{% url 'staff_kiosk_end_session' session.pk %}">
+        {% csrf_token %}
+        <button type="submit" data-testid="kiosk-end-session-button-{{ ws.pk }}">Akhiri Sesi</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'staff_kiosk_start_session' ws.pk %}">
+        {% csrf_token %}
+        <label for="member-{{ ws.pk }}">Nomor anggota</label>
+        <input id="member-{{ ws.pk }}" name="member_no" data-testid="kiosk-member-input-{{ ws.pk }}">
+        <label for="guest-{{ ws.pk }}">Nama tamu</label>
+        <input id="guest-{{ ws.pk }}" name="guest_name" data-testid="kiosk-guest-input-{{ ws.pk }}">
+        <label for="duration-{{ ws.pk }}">Durasi (menit)</label>
+        <input id="duration-{{ ws.pk }}" type="number" name="duration_minutes" min="1" max="240" data-testid="kiosk-duration-input-{{ ws.pk }}">
+        <button type="submit" data-testid="kiosk-start-session-button-{{ ws.pk }}">Mulai Sesi</button>
+      </form>
+    {% endif %}
+    <div>
+      {% for cmd in commands %}
+        <form method="post" action="{% url 'staff_kiosk_command' ws.pk %}" style="display:inline">
+          {% csrf_token %}
+          <input type="hidden" name="command" value="{{ cmd.0 }}">
+          <button type="submit" data-testid="kiosk-cmd-{{ cmd.0 }}-{{ ws.pk }}">{{ cmd.1 }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  </section>
+  {% endwith %}
+{% empty %}
+  <p>Belum ada workstation terdaftar.</p>
+{% endfor %}
+<section data-testid="kiosk-command-log">
+  <h2>Riwayat Perintah Terbaru</h2>
+  <table>
+    <thead><tr><th>Workstation</th><th>Perintah</th><th>Status</th><th>Hasil</th><th>Waktu</th></tr></thead>
+    <tbody>
+      {% for cmd in recent_commands %}
+        <tr>
+          <td>{{ cmd.workstation.code }}</td>
+          <td>{{ cmd.get_command_display }}</td>
+          <td>{{ cmd.get_status_display }}</td>
+          <td>{{ cmd.result }}</td>
+          <td>{{ cmd.created_at }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Belum ada perintah.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Pengaturan Kiosk — LibSys{% endblock %}
+{% block staff_content %}
+<h1>Pengaturan Kiosk</h1>
+<p><a href="{% url 'staff_kiosk_dashboard' %}">Kembali ke dashboard kiosk</a></p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" data-testid="kiosk-policy-submit-button">Simpan Kebijakan</button>
+</form>
+{% endblock %}
