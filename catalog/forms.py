@@ -1,5 +1,6 @@
 # Form staf untuk CRUD catatan bibliografi dan eksemplar (Item).
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from .models import Authority, BibliographicRecord, Item
 
@@ -8,7 +9,7 @@ from .models import Authority, BibliographicRecord, Item
 class IsbnImportForm(forms.Form):
     # Input ISBN mentah (boleh bertanda hubung/spasi); validasi format dilakukan layanan isbn.
     isbn = forms.CharField(
-        label="ISBN",
+        label=_("ISBN"),
         max_length=32,
         widget=forms.TextInput(
             attrs={
@@ -24,7 +25,7 @@ class IsbnImportForm(forms.Form):
 class BibliographicRecordForm(forms.ModelForm):
     # Deklarasi eksplisit agar field URL tidak memicu peringatan skema default Django 6.
     cover_url = forms.URLField(
-        label="URL Sampul",
+        label=_("URL Sampul"),
         required=False,
         assume_scheme="https",
         widget=forms.URLInput(attrs={"data-testid": "catalog-bib-cover-url-input"}),
@@ -48,17 +49,17 @@ class BibliographicRecordForm(forms.ModelForm):
         ]
         # Label Bahasa Indonesia untuk setiap field.
         labels = {
-            "title": "Judul",
-            "author": "Pengarang",
-            "publisher": "Penerbit",
-            "publication_year": "Tahun Terbit",
-            "language": "Bahasa",
-            "isbn": "ISBN",
-            "subjects": "Subjek",
-            "ddc": "Klasifikasi DDC",
-            "summary": "Ringkasan",
-            "cover_url": "URL Sampul",
-            "cover_file": "Unggah Sampul",
+            "title": _("Judul"),
+            "author": _("Pengarang"),
+            "publisher": _("Penerbit"),
+            "publication_year": _("Tahun Terbit"),
+            "language": _("Bahasa"),
+            "isbn": _("ISBN"),
+            "subjects": _("Subjek"),
+            "ddc": _("Klasifikasi DDC"),
+            "summary": _("Ringkasan"),
+            "cover_url": _("URL Sampul"),
+            "cover_file": _("Unggah Sampul"),
         }
         # Atribut data-testid untuk kebutuhan test otomatis.
         widgets = {
@@ -95,12 +96,12 @@ class ItemForm(forms.ModelForm):
         ]
         # Label Bahasa Indonesia untuk setiap field.
         labels = {
-            "barcode": "Barcode",
-            "item_type": "Jenis Item",
-            "location_code": "Kode Lokasi",
-            "condition": "Kondisi",
-            "status": "Status Sirkulasi",
-            "replacement_price_cents": "Harga Pengganti (sen)",
+            "barcode": _("Barcode"),
+            "item_type": _("Jenis Item"),
+            "location_code": _("Kode Lokasi"),
+            "condition": _("Kondisi"),
+            "status": _("Status Sirkulasi"),
+            "replacement_price_cents": _("Harga Pengganti (sen)"),
         }
         # Atribut data-testid untuk kebutuhan test otomatis.
         widgets = {
@@ -125,10 +126,10 @@ class AuthorityForm(forms.ModelForm):
         fields = ["heading", "heading_type", "see_also", "source"]
         # Label Bahasa Indonesia untuk setiap field.
         labels = {
-            "heading": "Heading",
-            "heading_type": "Jenis Heading",
-            "see_also": "Lihat Juga",
-            "source": "Sumber",
+            "heading": _("Heading"),
+            "heading_type": _("Jenis Heading"),
+            "see_also": _("Lihat Juga"),
+            "source": _("Sumber"),
         }
         # Atribut data-testid untuk kebutuhan test otomatis.
         widgets = {

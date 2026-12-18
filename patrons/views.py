@@ -4,6 +4,8 @@ from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from core.decorators import staff_permission_required
 
@@ -31,7 +33,11 @@ def staff_register_patron(request):
                 form.add_error(None, exc)
             else:
                 # Sukses: notifikasi & kembali ke beranda staf
-                messages.success(request, f"Anggota {patron.member_no} berhasil didaftarkan.")
+                messages.success(
+                    request,
+                    gettext("Anggota %(member_no)s berhasil didaftarkan.")
+                    % {"member_no": patron.member_no},
+                )
                 return redirect(reverse("staff_home"))
     else:
         form = PatronRegistrationForm()
@@ -84,14 +90,14 @@ def staff_patron_detail(request, member_no: str):
 def _service_error_message(code: str) -> str:
     # Pemetaan kode error service sirkulasi -> pesan Indonesia untuk petugas
     messages_map = {
-        "fine_already_paid": "Denda sudah dilunasi.",
-        "invalid_fine_amount": "Nominal denda tidak valid.",
-        "restriction_reason_required": "Alasan restriksi wajib diisi.",
-        "patron_not_found": "Anggota tidak ditemukan.",
-        "restriction_not_found": "Restriksi tidak ditemukan.",
-        "fine_not_found": "Denda tidak ditemukan.",
+        "fine_already_paid": _("Denda sudah dilunasi."),
+        "invalid_fine_amount": _("Nominal denda tidak valid."),
+        "restriction_reason_required": _("Alasan restriksi wajib diisi."),
+        "patron_not_found": _("Anggota tidak ditemukan."),
+        "restriction_not_found": _("Restriksi tidak ditemukan."),
+        "fine_not_found": _("Denda tidak ditemukan."),
     }
-    return messages_map.get(code, f"Terjadi kesalahan: {code}")
+    return str(messages_map.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 @staff_permission_required("patrons.change_patron")
@@ -112,9 +118,9 @@ def staff_add_restriction(request, member_no: str):
         except CirculationError as exc:
             messages.error(request, _service_error_message(exc.code))
         else:
-            messages.success(request, "Restriksi berhasil ditambahkan.")
+            messages.success(request, _("Restriksi berhasil ditambahkan."))
     else:
-        messages.error(request, "Data restriksi tidak valid.")
+        messages.error(request, _("Data restriksi tidak valid."))
     return redirect("staff_patron_detail", member_no=patron.member_no)
 
 
@@ -130,7 +136,7 @@ def staff_revoke_restriction(request, member_no: str, pk: int):
     except CirculationError as exc:
         messages.error(request, _service_error_message(exc.code))
     else:
-        messages.success(request, "Restriksi berhasil dicabut.")
+        messages.success(request, _("Restriksi berhasil dicabut."))
     return redirect("staff_patron_detail", member_no=patron.member_no)
 
 
@@ -147,7 +153,7 @@ def staff_settle_fine(request, member_no: str, pk: int):
     except CirculationError as exc:
         messages.error(request, _service_error_message(exc.code))
     else:
-        messages.success(request, "Denda berhasil dilunasi.")
+        messages.success(request, _("Denda berhasil dilunasi."))
     return redirect("staff_patron_detail", member_no=patron.member_no)
 
 
@@ -196,22 +202,22 @@ def member_account(request):
 def _member_error_message(code: str) -> str:
     # Pemetaan kode error service sirkulasi -> pesan Indonesia untuk anggota
     messages_map = {
-        "loan_not_found": "Pinjaman tidak ditemukan.",
-        "loan_returned": "Pinjaman sudah dikembalikan.",
-        "patron_missing": "Data anggota tidak ditemukan.",
-        "loan_overdue": "Pinjaman terlambat tidak dapat diperpanjang.",
-        "policy_missing": "Kebijakan pinjam belum diatur.",
-        "renewal_limit": "Batas perpanjangan telah tercapai.",
-        "patron_inactive": "Akun anggota tidak aktif.",
-        "patron_expired": "Masa berlaku keanggotaan telah berakhir.",
-        "patron_restricted": "Akun anggota sedang dibatasi.",
-        "renew_blocked_hold": "Buku sedang menunggu anggota lain.",
-        "bib_not_found": "Judul tidak ditemukan.",
-        "duplicate_hold": "Anda sudah memiliki reservasi aktif untuk judul ini.",
-        "hold_not_found": "Reservasi tidak ditemukan.",
-        "hold_not_cancellable": "Reservasi tidak dapat dibatalkan.",
+        "loan_not_found": _("Pinjaman tidak ditemukan."),
+        "loan_returned": _("Pinjaman sudah dikembalikan."),
+        "patron_missing": _("Data anggota tidak ditemukan."),
+        "loan_overdue": _("Pinjaman terlambat tidak dapat diperpanjang."),
+        "policy_missing": _("Kebijakan pinjam belum diatur."),
+        "renewal_limit": _("Batas perpanjangan telah tercapai."),
+        "patron_inactive": _("Akun anggota tidak aktif."),
+        "patron_expired": _("Masa berlaku keanggotaan telah berakhir."),
+        "patron_restricted": _("Akun anggota sedang dibatasi."),
+        "renew_blocked_hold": _("Buku sedang menunggu anggota lain."),
+        "bib_not_found": _("Judul tidak ditemukan."),
+        "duplicate_hold": _("Anda sudah memiliki reservasi aktif untuk judul ini."),
+        "hold_not_found": _("Reservasi tidak ditemukan."),
+        "hold_not_cancellable": _("Reservasi tidak dapat dibatalkan."),
     }
-    return messages_map.get(code, f"Terjadi kesalahan: {code}")
+    return str(messages_map.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 @login_required
@@ -228,7 +234,7 @@ def account_renew(request, loan_id: int):
     except CirculationError as exc:
         messages.error(request, _member_error_message(exc.code))
     else:
-        messages.success(request, "Pinjaman berhasil diperpanjang.")
+        messages.success(request, _("Pinjaman berhasil diperpanjang."))
     return redirect("member_account")
 
 
@@ -245,7 +251,7 @@ def account_reserve(request, bib_id: int):
         # Gagal -> tampilkan pesan dan kembali ke halaman akun
         messages.error(request, _member_error_message(exc.code))
         return redirect("member_account")
-    messages.success(request, "Reservasi berhasil dibuat.")
+    messages.success(request, _("Reservasi berhasil dibuat."))
     # Sukses -> kembali ke halaman detail judul (OPAC)
     return redirect("opac_detail", pk=bib_id)
 
@@ -265,7 +271,7 @@ def member_cancel_hold(request, pk: int):
     except CirculationError as exc:
         messages.error(request, _member_error_message(exc.code))
     else:
-        messages.success(request, "Reservasi berhasil dibatalkan.")
+        messages.success(request, _("Reservasi berhasil dibatalkan."))
     return redirect("member_account")
 
 
@@ -295,25 +301,25 @@ def patron_export(request):
 def patron_import(request):
     # Halaman impor data anggota dari file Excel yang diunggah
     context = {
-        "heading": "Impor Anggota Excel",
+        "heading": _("Impor Anggota Excel"),
         "form_action": request.path,
         "result": None,
         "error": None,
         "back_url": "/staf/",
         "show_items": False,
-        "created_label": "Anggota baru",
+        "created_label": _("Anggota baru"),
     }
     if request.method == "POST":
         upload = request.FILES.get("file")
         if upload is None:
-            context["error"] = "Pilih berkas Excel terlebih dahulu."
+            context["error"] = _("Pilih berkas Excel terlebih dahulu.")
         else:
             try:
                 # Proses impor baris per baris (baris gagal dilewati, dicatat di result.errors)
                 result = import_patrons_workbook(upload, actor=request.user)
             except (InvalidFileException, BadZipFile, KeyError, ValueError) as exc:
                 # Error tingkat file (format rusak/kolom wajib hilang) -> tampilkan pesan gagal
-                context["error"] = f"Gagal membaca berkas Excel: {exc}"
+                context["error"] = gettext("Gagal membaca berkas Excel: %(error)s") % {"error": exc}
             else:
                 # Siapkan ringkasan hasil impor untuk ditampilkan di halaman
                 context["result"] = {
@@ -322,7 +328,7 @@ def patron_import(request):
                     "skipped": result.skipped,
                     "errors": result.errors,
                 }
-                messages.success(request, "Impor anggota selesai.")
+                messages.success(request, _("Impor anggota selesai."))
     return render(request, "staff/import_excel.html", context)
 
 

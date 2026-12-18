@@ -1,6 +1,7 @@
 # Form modul course reserve: form mata kuliah dan form tambah eksemplar cadangan.
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 
 from .models import Course
 
@@ -11,22 +12,22 @@ class CourseForm(forms.ModelForm):
         model = Course
         fields = ["code", "name", "instructor", "department", "semester", "is_active"]
         labels = {
-            "code": "Kode mata kuliah",
-            "name": "Nama mata kuliah",
-            "instructor": "Dosen pengampu",
-            "department": "Program studi",
-            "semester": "Semester",
-            "is_active": "Aktif",
+            "code": _("Kode mata kuliah"),
+            "name": _("Nama mata kuliah"),
+            "instructor": _("Dosen pengampu"),
+            "department": _("Program studi"),
+            "semester": _("Semester"),
+            "is_active": _("Aktif"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Pesan validasi Bahasa Indonesia untuk field wajib.
         self.fields["code"].error_messages.update(
-            {"required": "Kode mata kuliah wajib diisi."}
+            {"required": _("Kode mata kuliah wajib diisi.")}
         )
         self.fields["name"].error_messages.update(
-            {"required": "Nama mata kuliah wajib diisi."}
+            {"required": _("Nama mata kuliah wajib diisi.")}
         )
         # Pasang data-testid pada tiap widget agar mudah diuji otomatis.
         testids = {
@@ -44,35 +45,35 @@ class CourseForm(forms.ModelForm):
         # Kode wajib berisi teks (bukan hanya spasi).
         code = (self.cleaned_data.get("code") or "").strip()
         if not code:
-            raise ValidationError("Kode mata kuliah wajib diisi.")
+            raise ValidationError(_("Kode mata kuliah wajib diisi."))
         return code
 
     def clean_name(self):
         # Nama mata kuliah wajib berisi teks (bukan hanya spasi).
         name = (self.cleaned_data.get("name") or "").strip()
         if not name:
-            raise ValidationError("Nama mata kuliah wajib diisi.")
+            raise ValidationError(_("Nama mata kuliah wajib diisi."))
         return name
 
 
 class ReserveItemForm(forms.Form):
     # Form tambah eksemplar cadangan berdasarkan barcode + lama pinjam.
     item_barcode = forms.CharField(
-        label="Barcode eksemplar",
+        label=_("Barcode eksemplar"),
         max_length=64,
-        error_messages={"required": "Barcode eksemplar wajib diisi."},
+        error_messages={"required": _("Barcode eksemplar wajib diisi.")},
         widget=forms.TextInput(attrs={"data-testid": "reserve-item-barcode-input"}),
     )
     loan_days = forms.IntegerField(
-        label="Lama pinjam (hari)",
+        label=_("Lama pinjam (hari)"),
         min_value=1,
         max_value=30,
         initial=2,
         error_messages={
-            "required": "Lama pinjam wajib diisi.",
-            "invalid": "Lama pinjam harus berupa angka.",
-            "min_value": "Lama pinjam harus antara 1 dan 30 hari.",
-            "max_value": "Lama pinjam harus antara 1 dan 30 hari.",
+            "required": _("Lama pinjam wajib diisi."),
+            "invalid": _("Lama pinjam harus berupa angka."),
+            "min_value": _("Lama pinjam harus antara 1 dan 30 hari."),
+            "max_value": _("Lama pinjam harus antara 1 dan 30 hari."),
         },
         widget=forms.NumberInput(attrs={"data-testid": "reserve-item-loan-days-input"}),
     )
@@ -81,5 +82,5 @@ class ReserveItemForm(forms.Form):
         # Barcode eksemplar wajib berisi teks (bukan hanya spasi).
         barcode = (self.cleaned_data.get("item_barcode") or "").strip()
         if not barcode:
-            raise ValidationError("Barcode eksemplar wajib diisi.")
+            raise ValidationError(_("Barcode eksemplar wajib diisi."))
         return barcode

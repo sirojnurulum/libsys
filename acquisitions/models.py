@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -42,10 +43,10 @@ class PurchaseOrder(models.Model):
 
     # Pilihan status siklus hidup pesanan pembelian.
     class Status(models.TextChoices):
-        DRAFT = "draft", "Draf"
-        ORDERED = "ordered", "Dipesan"
-        RECEIVED = "received", "Diterima"
-        CANCELLED = "cancelled", "Dibatalkan"
+        DRAFT = "draft", _("Draf")
+        ORDERED = "ordered", _("Dipesan")
+        RECEIVED = "received", _("Diterima")
+        CANCELLED = "cancelled", _("Dibatalkan")
 
     # Vendor tujuan pesanan; dilindungi agar vendor yang punya pesanan tidak terhapus.
     vendor = models.ForeignKey(Vendor, related_name="purchase_orders", on_delete=models.PROTECT)

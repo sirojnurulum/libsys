@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from core.decorators import staff_permission_required
@@ -19,20 +21,20 @@ from .services import (
 
 # Pemetaan kode error domain (IllError.code) -> pesan Bahasa Indonesia untuk pengguna.
 ERROR_MESSAGES = {
-    "patron_not_found": "Anggota tidak ditemukan.",
-    "patron_inactive": "Anggota tidak aktif.",
-    "patron_expired": "Masa berlaku keanggotaan sudah habis.",
-    "patron_restricted": "Anggota sedang terkena restriksi.",
-    "invalid_title": "Judul permintaan ILL wajib diisi.",
-    "request_not_found": "Permintaan ILL tidak ditemukan.",
-    "invalid_status": "Status permintaan ILL tidak mengizinkan aksi ini.",
-    "invalid_due_date": "Tanggal jatuh tempo tidak valid atau sudah lewat.",
+    "patron_not_found": _("Anggota tidak ditemukan."),
+    "patron_inactive": _("Anggota tidak aktif."),
+    "patron_expired": _("Masa berlaku keanggotaan sudah habis."),
+    "patron_restricted": _("Anggota sedang terkena restriksi."),
+    "invalid_title": _("Judul permintaan ILL wajib diisi."),
+    "request_not_found": _("Permintaan ILL tidak ditemukan."),
+    "invalid_status": _("Status permintaan ILL tidak mengizinkan aksi ini."),
+    "invalid_due_date": _("Tanggal jatuh tempo tidak valid atau sudah lewat."),
 }
 
 
 def _error_message(code: str) -> str:
     # Ambil pesan dari peta; kode tak dikenal -> pesan generik + kode.
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 def _redirect_detail(pk):
@@ -82,12 +84,12 @@ def staff_ill_create(request):
         except IllError as exc:
             form.add_error(None, _error_message(exc.code))
         else:
-            messages.success(request, "Permintaan ILL berhasil dibuat.")
+            messages.success(request, _("Permintaan ILL berhasil dibuat."))
             return _redirect_detail(ill_request.pk)
     return render(
         request,
         "staff/ill_form.html",
-        {"form": form, "heading": "Buat Permintaan ILL", "back_url": "/staf/ill/"},
+        {"form": form, "heading": _("Buat Permintaan ILL"), "back_url": "/staf/ill/"},
     )
 
 
@@ -114,7 +116,7 @@ def staff_ill_ship(request, pk: int):
     except IllError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Permintaan ILL ditandai dikirim.")
+        messages.success(request, _("Permintaan ILL ditandai dikirim."))
     return _redirect_detail(pk)
 
 
@@ -133,7 +135,7 @@ def staff_ill_receive(request, pk: int):
     except IllError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Permintaan ILL ditandai diterima.")
+        messages.success(request, _("Permintaan ILL ditandai diterima."))
     return _redirect_detail(pk)
 
 
@@ -147,7 +149,7 @@ def staff_ill_return(request, pk: int):
     except IllError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Permintaan ILL ditandai dikembalikan.")
+        messages.success(request, _("Permintaan ILL ditandai dikembalikan."))
     return _redirect_detail(pk)
 
 
@@ -161,5 +163,5 @@ def staff_ill_cancel(request, pk: int):
     except IllError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Permintaan ILL dibatalkan.")
+        messages.success(request, _("Permintaan ILL dibatalkan."))
     return _redirect_detail(pk)

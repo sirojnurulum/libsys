@@ -2,6 +2,8 @@ from uuid import uuid4
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from catalog.models import Item
 from core.decorators import staff_permission_required
@@ -10,36 +12,36 @@ from .services import CirculationError, checkin_item, checkout_item
 
 # Pemetaan kode error domain (CirculationError.code) -> pesan Bahasa Indonesia untuk pengguna
 ERROR_MESSAGES = {
-    "item_not_found": "Eksemplar tidak ditemukan.",
-    "patron_not_found": "Anggota tidak ditemukan.",
-    "patron_inactive": "Akun anggota tidak aktif.",
-    "patron_expired": "Masa berlaku keanggotaan sudah habis.",
-    "patron_restricted": "Anggota sedang dibatasi.",
-    "policy_missing": "Kebijakan pinjam untuk kategori dan jenis koleksi ini belum ada.",
-    "fines_blocked": "Anggota diblokir karena tunggakan denda.",
-    "overdue_blocked": "Anggota diblokir karena terlalu banyak pinjaman terlambat.",
-    "max_items": "Batas jumlah pinjaman anggota sudah tercapai.",
-    "item_unavailable": "Eksemplar tidak tersedia.",
-    "item_on_hold": "Eksemplar ini sedang dititipkan untuk anggota lain.",
-    "no_open_loan": "Tidak ada pinjaman terbuka untuk eksemplar ini.",
-    "loan_not_found": "Pinjaman tidak ditemukan.",
-    "loan_returned": "Pinjaman sudah dikembalikan.",
-    "loan_overdue": "Pinjaman terlambat tidak dapat diperpanjang.",
-    "patron_missing": "Data anggota untuk pinjaman ini tidak tersedia.",
-    "renewal_limit": "Batas perpanjangan sudah tercapai.",
-    "renew_blocked_hold": "Tidak dapat diperpanjang karena ada reservasi lain.",
-    "duplicate_hold": "Anda sudah memiliki reservasi aktif untuk judul ini.",
-    "bib_not_found": "Judul tidak ditemukan.",
-    "idempotency_key_required": "Kunci idempotensi wajib diisi.",
-    "idempotency_conflict": "Kunci idempotensi sudah dipakai untuk transaksi lain.",
-    "invalid_condition": "Kondisi pengembalian tidak valid.",
-    "invalid_fine_amount": "Nominal denda tidak valid.",
+    "item_not_found": _("Eksemplar tidak ditemukan."),
+    "patron_not_found": _("Anggota tidak ditemukan."),
+    "patron_inactive": _("Akun anggota tidak aktif."),
+    "patron_expired": _("Masa berlaku keanggotaan sudah habis."),
+    "patron_restricted": _("Anggota sedang dibatasi."),
+    "policy_missing": _("Kebijakan pinjam untuk kategori dan jenis koleksi ini belum ada."),
+    "fines_blocked": _("Anggota diblokir karena tunggakan denda."),
+    "overdue_blocked": _("Anggota diblokir karena terlalu banyak pinjaman terlambat."),
+    "max_items": _("Batas jumlah pinjaman anggota sudah tercapai."),
+    "item_unavailable": _("Eksemplar tidak tersedia."),
+    "item_on_hold": _("Eksemplar ini sedang dititipkan untuk anggota lain."),
+    "no_open_loan": _("Tidak ada pinjaman terbuka untuk eksemplar ini."),
+    "loan_not_found": _("Pinjaman tidak ditemukan."),
+    "loan_returned": _("Pinjaman sudah dikembalikan."),
+    "loan_overdue": _("Pinjaman terlambat tidak dapat diperpanjang."),
+    "patron_missing": _("Data anggota untuk pinjaman ini tidak tersedia."),
+    "renewal_limit": _("Batas perpanjangan sudah tercapai."),
+    "renew_blocked_hold": _("Tidak dapat diperpanjang karena ada reservasi lain."),
+    "duplicate_hold": _("Anda sudah memiliki reservasi aktif untuk judul ini."),
+    "bib_not_found": _("Judul tidak ditemukan."),
+    "idempotency_key_required": _("Kunci idempotensi wajib diisi."),
+    "idempotency_conflict": _("Kunci idempotensi sudah dipakai untuk transaksi lain."),
+    "invalid_condition": _("Kondisi pengembalian tidak valid."),
+    "invalid_fine_amount": _("Nominal denda tidak valid."),
 }
 
 
 def _error_message(code: str) -> str:
     # Ambil pesan dari peta; jika kode tidak dikenal, tampilkan pesan generik + kode
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 @staff_permission_required("circulation.add_loan")
@@ -63,7 +65,7 @@ def staff_checkout(request):
         # Cari eksemplar berdasarkan barcode
         item = Item.objects.filter(barcode=barcode).first()
         if item is None:
-            context["error"] = "Eksemplar tidak ditemukan."
+            context["error"] = _("Eksemplar tidak ditemukan.")
         else:
             try:
                 # Delegasikan seluruh logika bisnis ke service checkout_item
@@ -83,7 +85,8 @@ def staff_checkout(request):
                 context["idempotency_key"] = str(uuid4())
                 messages.success(
                     request,
-                    f"Pinjam berhasil: {item.bib.title}. Jatuh tempo {loan.due_at:%d-%m-%Y}.",
+                    gettext("Pinjam berhasil: %(title)s. Jatuh tempo %(due)s.")
+                    % {"title": item.bib.title, "due": f"{loan.due_at:%d-%m-%Y}"},
                 )
     return render(request, "staff/circulation_checkout.html", context)
 
@@ -113,7 +116,7 @@ def staff_checkin(request):
         )
         item = Item.objects.filter(barcode=barcode).first()
         if item is None:
-            context["error"] = "Eksemplar tidak ditemukan."
+            context["error"] = _("Eksemplar tidak ditemukan.")
         else:
             try:
                 # Delegasikan logika pengembalian (termasuk hitung denda & reservasi berikutnya) ke service
@@ -132,13 +135,17 @@ def staff_checkin(request):
                 if result.fine is not None:
                     # Denda ada -> format nominal sen menjadi rupiah di pesan;
                     # bedakan label denda keterlambatan vs denda pengganti (hilang/rusak)
-                    label = "keterlambatan" if result.fine.reason == "late" else "pengganti"
-                    message = (
-                        f"Kembali dicatat. Denda {label}: "
-                        f"{rupiah(result.fine.amount_cents)}."
+                    label = (
+                        gettext("keterlambatan")
+                        if result.fine.reason == "late"
+                        else gettext("pengganti")
                     )
+                    message = gettext("Kembali dicatat. Denda %(label)s: %(amount)s.") % {
+                        "label": label,
+                        "amount": rupiah(result.fine.amount_cents),
+                    }
                 else:
-                    message = "Kembali dicatat. Tidak ada denda."
+                    message = _("Kembali dicatat. Tidak ada denda.")
                 messages.success(request, message)
     return render(request, "staff/circulation_checkin.html", context)
 
@@ -180,7 +187,7 @@ def _fine_policy_form_view(request, *, pk: int | None):
                 entity=policy,
                 metadata={"changed": form.changed_data},
             )
-            messages.success(request, "Kebijakan denda berhasil disimpan.")
+            messages.success(request, _("Kebijakan denda berhasil disimpan."))
             return redirect("fine_policy_list")
     else:
         form = FinePolicyForm(instance=instance)
@@ -215,7 +222,7 @@ def staff_add_manual_fine(request, member_no: str):
     except ValueError:
         amount_rupiah = 0
     if amount_rupiah <= 0:
-        messages.error(request, "Nominal denda tidak valid.")
+        messages.error(request, _("Nominal denda tidak valid."))
         return redirect("staff_patron_detail", member_no=patron.member_no)
     try:
         # Delegasi ke service assess_manual_fine (validasi, lock anggota, audit fine.create)
@@ -226,7 +233,9 @@ def staff_add_manual_fine(request, member_no: str):
         messages.error(request, _error_message(exc.code))
     else:
         messages.success(
-            request, f"Denda manual {rupiah(fine.amount_cents)} berhasil ditambahkan."
+            request,
+            gettext("Denda manual %(amount)s berhasil ditambahkan.")
+            % {"amount": rupiah(fine.amount_cents)},
         )
     return redirect("staff_patron_detail", member_no=patron.member_no)
 
@@ -245,7 +254,7 @@ def staff_holiday_list(request):
                 entity=holiday,
                 metadata={"date": holiday.date.isoformat(), "name": holiday.name},
             )
-            messages.success(request, "Hari libur berhasil ditambahkan.")
+            messages.success(request, _("Hari libur berhasil ditambahkan."))
             return redirect("staff_holiday_list")
     else:
         form = HolidayForm()
@@ -266,5 +275,5 @@ def staff_holiday_delete(request, pk: int):
     # Audit log penghapusan hari libur (entity_id tetap tersimpan sebagai string)
     log_action(actor=request.user, action="holiday.delete", entity=holiday, metadata=metadata)
     holiday.delete()
-    messages.success(request, "Hari libur berhasil dihapus.")
+    messages.success(request, _("Hari libur berhasil dihapus."))
     return redirect("staff_holiday_list")

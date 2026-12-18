@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -19,7 +20,7 @@ class Course(models.Model):
         max_length=32,
         unique=True,
         # Pesan validasi unik dalam Bahasa Indonesia untuk form staf.
-        error_messages={"unique": "Kode mata kuliah sudah dipakai."},
+        error_messages={"unique": _("Kode mata kuliah sudah dipakai.")},
     )
     # Nama lengkap mata kuliah.
     name = models.CharField(max_length=150)

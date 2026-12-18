@@ -3,6 +3,7 @@ from io import BytesIO
 
 from django.core.exceptions import ValidationError
 from django.db import DataError, IntegrityError, transaction
+from django.utils.translation import gettext as _
 from openpyxl import Workbook, load_workbook
 
 from core.excel import safe_excel_cell
@@ -51,11 +52,11 @@ def _optional_int(value) -> int | None:
         return None
     # Boolean ditolak karena Python menganggap bool sebagai int.
     if isinstance(value, bool):
-        raise TypeError("format angka tidak valid")
+        raise TypeError(_("format angka tidak valid"))
     # Float hanya diterima jika bernilai bulat sempurna.
     if isinstance(value, float):
         if not value.is_integer():
-            raise ValueError("format angka tidak valid")
+            raise ValueError(_("format angka tidak valid"))
         return int(value)
     # Selain itu coba konversi string ke int (melempar ValueError jika gagal).
     return int(str(value).strip())
@@ -65,7 +66,10 @@ def _optional_text(row, cell, name: str, max_length: int) -> str:
     # Ambil teks sel lalu validasi panjang maksimum sesuai batas model.
     value = _text(cell(row, name))
     if len(value) > max_length:
-        raise ValueError(f"kolom {name} maksimal {max_length} karakter")
+        raise ValueError(
+            _("kolom %(name)s maksimal %(max_length)s karakter")
+            % {"name": name, "max_length": max_length}
+        )
     return value
 
 
@@ -73,9 +77,12 @@ def _required_text(row, cell, name: str, max_length: int) -> str:
     # Ambil teks sel, wajib tidak kosong, dan tidak melebihi panjang maksimum.
     value = _text(cell(row, name))
     if not value:
-        raise ValueError(f"{name} wajib diisi")
+        raise ValueError(_("%(name)s wajib diisi") % {"name": name})
     if len(value) > max_length:
-        raise ValueError(f"kolom {name} maksimal {max_length} karakter")
+        raise ValueError(
+            _("kolom %(name)s maksimal %(max_length)s karakter")
+            % {"name": name, "max_length": max_length}
+        )
     return value
 
 
@@ -84,7 +91,9 @@ def _enum_value(row, cell, name: str, allowed, default: str) -> str:
     value = _text(cell(row, name)) or default
     # Tolak nilai yang tidak terdaftar pada pilihan model.
     if value not in allowed:
-        raise ValueError(f"nilai {name} tidak dikenal: {value}")
+        raise ValueError(
+            _("nilai %(name)s tidak dikenal: %(value)s") % {"name": name, "value": value}
+        )
     return value
 
 
@@ -139,7 +148,7 @@ def _import_catalog_row(row, cell) -> bool:
     barcode = _required_text(row, cell, "barcode", 64)
     # Barcode harus unik; tolak jika sudah terdaftar.
     if Item.objects.filter(barcode=barcode).exists():
-        raise ValueError(f"barcode {barcode} sudah ada")
+        raise ValueError(_("barcode %(barcode)s sudah ada") % {"barcode": barcode})
 
     # Baca field teks opsional dengan batas panjang sesuai model.
     author = _optional_text(row, cell, "pengarang", 255)
@@ -154,11 +163,11 @@ def _import_catalog_row(row, cell) -> bool:
     # Tahun publikasi harus dalam rentang wajar 1..9999.
     year = _optional_int(cell(row, "tahun"))
     if year is not None and not (1 <= year <= 9999):
-        raise ValueError("tahun tidak valid")
+        raise ValueError(_("tahun tidak valid"))
     # Harga pengganti (rupiah) dibatasi 0..20 juta.
     rupiah = _optional_int(cell(row, "harga_pengganti"))
     if rupiah is not None and not (0 <= rupiah <= 20_000_000):
-        raise ValueError("harga pengganti tidak valid")
+        raise ValueError(_("harga pengganti tidak valid"))
 
     # Validasi nilai enum jenis/status/kondisi dengan default bila kosong.
     item_type = _enum_value(row, cell, "jenis", Item.Type.values, Item.Type.BOOK)

@@ -4,6 +4,8 @@ from typing import Any
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from .isbn import IsbnLookupError, lookup_isbn, normalize_isbn
 from .models import BibliographicRecord, Item
@@ -182,25 +184,25 @@ def catalog_export(request):
 def catalog_import(request):
     # Konteks awal untuk template import_excel.html.
     context = {
-        "heading": "Impor Katalog Excel",
+        "heading": _("Impor Katalog Excel"),
         "form_action": request.path,
         "result": None,
         "error": None,
         "back_url": "/staf/katalog/",
         "show_items": True,
-        "created_label": "Judul baru",
+        "created_label": _("Judul baru"),
     }
     if request.method == "POST":
         # Ambil file upload dari field "file".
         upload = request.FILES.get("file")
         if upload is None:
-            context["error"] = "Pilih berkas Excel terlebih dahulu."
+            context["error"] = _("Pilih berkas Excel terlebih dahulu.")
         else:
             try:
                 # Jalankan impor; exception terkait file/format ditangkap sebagai error form.
                 result = import_catalog_workbook(upload)
             except (InvalidFileException, BadZipFile, KeyError, ValueError) as exc:
-                context["error"] = f"Gagal membaca berkas Excel: {exc}"
+                context["error"] = gettext("Gagal membaca berkas Excel: %(error)s") % {"error": exc}
             else:
                 # Sukses: kirim ringkasan hasil impor ke template + pesan flash.
                 context["result"] = {
@@ -209,7 +211,7 @@ def catalog_import(request):
                     "skipped": result.skipped,
                     "errors": result.errors,
                 }
-                messages.success(request, "Impor katalog selesai.")
+                messages.success(request, _("Impor katalog selesai."))
     return render(request, "staff/import_excel.html", context)
 
 
@@ -248,12 +250,12 @@ def opac_cover(request, pk: int):
     # Ambil record atau 404; record tanpa berkas sampul juga dianggap tidak ada.
     record = get_object_or_404(BibliographicRecord, pk=pk)
     if not record.cover_file:
-        raise Http404("Sampul tidak tersedia.")
+        raise Http404(_("Sampul tidak tersedia."))
     # Buka berkas dari storage; jika berkas fisik hilang kembalikan 404, bukan 500.
     try:
         handle = record.cover_file.open("rb")
     except OSError as exc:
-        raise Http404("Sampul tidak tersedia.") from exc
+        raise Http404(_("Sampul tidak tersedia.")) from exc
     # Hanya gunakan nama dasar berkas agar header Content-Disposition aman (tanpa path).
     filename = os.path.basename(record.cover_file.name or "")
     content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
@@ -270,7 +272,7 @@ def staff_bib_create(request):
         record = form.save()
         # Catat audit pembuatan judul katalog.
         log_action(actor=request.user, action="bib_create", entity=record)
-        messages.success(request, "Judul katalog berhasil ditambahkan.")
+        messages.success(request, _("Judul katalog berhasil ditambahkan."))
         return redirect("staff_catalog_index")
     return render(request, "staff/catalog_form.html", {"form": form, "is_create": True})
 
@@ -300,7 +302,7 @@ def staff_bib_edit(request, pk: int):
             entity=record,
             metadata={"changed": form.changed_data},
         )
-        messages.success(request, "Judul katalog berhasil diperbarui.")
+        messages.success(request, _("Judul katalog berhasil diperbarui."))
         return redirect("staff_catalog_index")
     return render(
         request,
@@ -331,7 +333,7 @@ def staff_bib_delete(request, pk: int):
         # Item dengan riwayat pinjaman dilindungi FK PROTECT: tampilkan pesan, bukan 500.
         messages.error(
             request,
-            "Judul katalog tidak dapat dihapus karena memiliki riwayat peminjaman.",
+            _("Judul katalog tidak dapat dihapus karena memiliki riwayat peminjaman."),
         )
         return redirect("staff_catalog_index")
     # Berkas sampul fisik dihapus setelah transaksi DB commit; kegagalan storage diabaikan.
@@ -340,7 +342,7 @@ def staff_bib_delete(request, pk: int):
             cover_storage.delete(cover_name)
         except OSError:
             pass
-    messages.success(request, "Judul katalog berhasil dihapus.")
+    messages.success(request, _("Judul katalog berhasil dihapus."))
     return redirect("staff_catalog_index")
 
 
@@ -362,7 +364,7 @@ def staff_item_create(request, pk: int):
             entity=item,
             metadata={"barcode": item.barcode},
         )
-        messages.success(request, "Eksemplar berhasil ditambahkan.")
+        messages.success(request, _("Eksemplar berhasil ditambahkan."))
         return redirect("staff_catalog_index")
     return render(
         request,
@@ -386,7 +388,7 @@ def staff_item_edit(request, pk: int):
             entity=item,
             metadata={"changed": form.changed_data},
         )
-        messages.success(request, "Eksemplar berhasil diperbarui.")
+        messages.success(request, _("Eksemplar berhasil diperbarui."))
         return redirect("staff_catalog_index")
     return render(
         request,
@@ -414,24 +416,24 @@ def staff_item_delete(request, pk: int):
         # Eksemplar dengan riwayat pinjaman dilindungi FK PROTECT: pesan Indonesia, bukan 500.
         messages.error(
             request,
-            "Eksemplar tidak dapat dihapus karena memiliki riwayat peminjaman.",
+            _("Eksemplar tidak dapat dihapus karena memiliki riwayat peminjaman."),
         )
         return redirect("staff_catalog_index")
-    messages.success(request, "Eksemplar berhasil dihapus.")
+    messages.success(request, _("Eksemplar berhasil dihapus."))
     return redirect("staff_catalog_index")
 
 
 # Peta pesan error Bahasa Indonesia untuk kode IsbnLookupError.
 ISBN_ERROR_MESSAGES = {
-    "invalid_isbn": "ISBN tidak valid. Gunakan format ISBN-10 atau ISBN-13 yang benar.",
-    "not_found": "Data buku dengan ISBN tersebut tidak ditemukan.",
-    "lookup_failed": "Gagal menghubungi layanan pencarian ISBN. Coba lagi nanti.",
+    "invalid_isbn": _("ISBN tidak valid. Gunakan format ISBN-10 atau ISBN-13 yang benar."),
+    "not_found": _("Data buku dengan ISBN tersebut tidak ditemukan."),
+    "lookup_failed": _("Gagal menghubungi layanan pencarian ISBN. Coba lagi nanti."),
 }
 
 
 # Ambil pesan error ISBN sesuai kode; kode tak dikenal memakai pesan umum.
 def _isbn_error_message(code: str) -> str:
-    return ISBN_ERROR_MESSAGES.get(code, "Gagal mengambil data ISBN.")
+    return str(ISBN_ERROR_MESSAGES.get(code, _("Gagal mengambil data ISBN.")))
 
 
 # Halaman & proses impor judul katalog otomatis berdasarkan ISBN.
@@ -449,7 +451,7 @@ def staff_isbn_import(request):
         if not form.is_valid():
             # Bedakan field kosong vs format di luar batas form.
             if form.has_error("isbn", "required"):
-                context["error"] = "ISBN wajib diisi."
+                context["error"] = _("ISBN wajib diisi.")
             else:
                 context["error"] = ISBN_ERROR_MESSAGES["invalid_isbn"]
             return render(request, "staff/isbn_import.html", context)
@@ -461,7 +463,7 @@ def staff_isbn_import(request):
             return render(request, "staff/isbn_import.html", context)
         # Cek duplikat lebih dulu agar tidak memanggil layanan luar untuk ISBN yang sudah ada.
         if BibliographicRecord.objects.filter(isbn=normalized).exists():
-            context["error"] = "ISBN sudah ada di katalog."
+            context["error"] = _("ISBN sudah ada di katalog.")
             return render(request, "staff/isbn_import.html", context)
         try:
             # Ambil metadata dari layanan ISBN (Open Library / fallback Google Books).
@@ -497,7 +499,7 @@ def staff_isbn_import(request):
                 entity=record,
                 metadata={"isbn": normalized},
             )
-        messages.success(request, "Judul katalog berhasil diimpor dari ISBN.")
+        messages.success(request, _("Judul katalog berhasil diimpor dari ISBN."))
         return redirect("staff_catalog_index")
     return render(request, "staff/isbn_import.html", context)
 
@@ -519,13 +521,13 @@ def staff_marc_import(request):
         # Ambil berkas unggahan field "file".
         upload = request.FILES.get("file")
         if upload is None:
-            context["error"] = "Pilih berkas MARC (.mrc) terlebih dahulu."
+            context["error"] = _("Pilih berkas MARC (.mrc) terlebih dahulu.")
         else:
             try:
                 # Parse seluruh record; format rusak/terpotong menjadi MarcError.
                 records = parse_marc(upload.read())
             except MarcError:
-                context["error"] = "Berkas MARC tidak valid atau rusak."
+                context["error"] = _("Berkas MARC tidak valid atau rusak.")
             else:
                 created = 0
                 skipped = 0
@@ -537,7 +539,10 @@ def staff_marc_import(request):
                         # Record tanpa judul dilewati dan dicatat sebagai error.
                         if not title:
                             skipped += 1
-                            errors.append(f"Record #{index}: judul kosong, dilewati.")
+                            errors.append(
+                                gettext("Record #%(index)s: judul kosong, dilewati.")
+                                % {"index": index}
+                            )
                             continue
                         isbn = fields["isbn"].strip()
                         # Duplikat ISBN yang sudah ada di katalog dilewati.
@@ -569,7 +574,10 @@ def staff_marc_import(request):
                 context["result"] = {"created": created, "skipped": skipped, "errors": errors}
                 messages.success(
                     request,
-                    f"Impor MARC selesai: {created} judul baru, {skipped} dilewati.",
+                    gettext(
+                        "Impor MARC selesai: %(created)s judul baru, %(skipped)s dilewati."
+                    )
+                    % {"created": created, "skipped": skipped},
                 )
     return render(request, "staff/marc_import.html", context)
 
@@ -597,7 +605,7 @@ def _create_authority(request, form) -> Authority:
         entity=authority,
         metadata={"heading": authority.heading},
     )
-    messages.success(request, "Authority berhasil ditambahkan.")
+    messages.success(request, _("Authority berhasil ditambahkan."))
     return authority
 
 
@@ -652,7 +660,7 @@ def staff_authority_edit(request, pk: int):
             entity=authority,
             metadata={"changed": form.changed_data},
         )
-        messages.success(request, "Authority berhasil diperbarui.")
+        messages.success(request, _("Authority berhasil diperbarui."))
         return redirect("staff_authority_list")
     return render(
         request,
@@ -673,5 +681,5 @@ def staff_authority_delete(request, pk: int):
         metadata={"heading": authority.heading},
     )
     authority.delete()
-    messages.success(request, "Authority berhasil dihapus.")
+    messages.success(request, _("Authority berhasil dihapus."))
     return redirect("staff_authority_list")

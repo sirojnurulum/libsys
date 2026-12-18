@@ -1,5 +1,6 @@
 # Import models untuk definisi model Django.
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 # Log notifikasi email: menyimpan status kirim, dedupe key, dan jumlah percobaan.
@@ -7,27 +8,27 @@ class NotificationLog(models.Model):
     # Jenis notifikasi yang dikirim.
     class Kind(models.TextChoices):
         # Pengingat H-1 jatuh tempo.
-        DUE_SOON = "due_soon", "Pengingat jatuh tempo"
+        DUE_SOON = "due_soon", _("Pengingat jatuh tempo")
         # Pemberitahuan keterlambatan.
-        OVERDUE = "overdue", "Terlambat"
+        OVERDUE = "overdue", _("Terlambat")
         # Pemberitahuan reservasi siap diambil.
-        HOLD_READY = "hold_ready", "Reservasi siap diambil"
+        HOLD_READY = "hold_ready", _("Reservasi siap diambil")
 
     # Status pengiriman notifikasi.
     class Status(models.TextChoices):
         # Menunggu/akan dikirim.
-        PENDING = "pending", "Menunggu"
+        PENDING = "pending", _("Menunggu")
         # Berhasil terkirim.
-        SENT = "sent", "Terkirim"
+        SENT = "sent", _("Terkirim")
         # Gagal terkirim (akan dicoba lagi sampai MAX_ATTEMPTS).
-        FAILED = "failed", "Gagal"
+        FAILED = "failed", _("Gagal")
 
     # Kanal pengiriman notifikasi; default email agar log lama tetap kompatibel.
     class Channel(models.TextChoices):
         # Notifikasi via email.
-        EMAIL = "email", "Email"
+        EMAIL = "email", _("Email")
         # Notifikasi via gateway WhatsApp.
-        WHATSAPP = "whatsapp", "WhatsApp"
+        WHATSAPP = "whatsapp", _("WhatsApp")
 
     # Jenis notifikasi.
     kind = models.CharField(max_length=20, choices=Kind.choices)

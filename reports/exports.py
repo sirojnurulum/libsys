@@ -4,6 +4,8 @@ from io import BytesIO
 # Import escape untuk meng-escape karakter XML/HTML di PDF reportlab.
 from xml.sax.saxutils import escape
 
+from django.utils.translation import gettext as _
+
 # Import komponen pembuat workbook Excel (openpyxl).
 from openpyxl import Workbook
 from openpyxl.styles import Font
@@ -78,7 +80,7 @@ def export_pdf(spec) -> BytesIO:
     # Jika tidak ada data -> satu baris placeholder "Tidak ada data".
     else:
         table_data.append(
-            [Paragraph("Tidak ada data", styles["Small"])] + [""] * (len(spec.headers) - 1)
+            [Paragraph(_("Tidak ada data"), styles["Small"])] + [""] * (len(spec.headers) - 1)
         )
     # Buat table; baris header diulang di setiap halaman (repeatRows=1).
     table = Table(table_data, repeatRows=1)

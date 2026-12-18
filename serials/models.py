@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -18,10 +19,10 @@ class SerialSubscription(models.Model):
 
     # Pilihan frekuensi terbit langganan.
     class Frequency(models.TextChoices):
-        MONTHLY = "monthly", "Bulanan"
-        QUARTERLY = "quarterly", "Triwulanan"
-        WEEKLY = "weekly", "Mingguan"
-        IRREGULAR = "irregular", "Tidak teratur"
+        MONTHLY = "monthly", _("Bulanan")
+        QUARTERLY = "quarterly", _("Triwulanan")
+        WEEKLY = "weekly", _("Mingguan")
+        IRREGULAR = "irregular", _("Tidak teratur")
 
     # Bibliografi katalog yang dilanggan; dilindungi agar tidak terhapus selama ada langganan.
     bib = models.ForeignKey(
@@ -76,7 +77,7 @@ class SerialIssue(models.Model):
     class Status(models.TextChoices):
         EXPECTED = "expected", "Diharapkan"
         CLAIMED = "claimed", "Diklaim"
-        RECEIVED = "received", "Diterima"
+        RECEIVED = "received", _("Diterima")
         SKIPPED = "skipped", "Dilewati"
 
     # Langganan induk; terbitan ikut terhapus bila langganan dihapus.

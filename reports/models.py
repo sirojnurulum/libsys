@@ -6,18 +6,19 @@ from django.core.validators import validate_email
 
 # Import modul models Django untuk mendefinisikan tabel jadwal laporan.
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 # Pilihan slug laporan yang boleh dijadwalkan (harus selaras dengan REPORT_TITLES di services).
 REPORT_SLUG_CHOICES = [
-    ("koleksi", "Laporan Koleksi"),
-    ("koleksi_lokasi", "Ringkasan Koleksi per Lokasi"),
-    ("sirkulasi", "Laporan Sirkulasi"),
-    ("sirkulasi_bulanan", "Rekap Sirkulasi Bulanan"),
-    ("keterlambatan", "Laporan Keterlambatan"),
-    ("denda", "Laporan Denda"),
-    ("anggota", "Laporan Anggota"),
-    ("anggota_aktif", "Anggota Aktif"),
-    ("populer", "Buku Populer"),
+    ("koleksi", _("Laporan Koleksi")),
+    ("koleksi_lokasi", _("Ringkasan Koleksi per Lokasi")),
+    ("sirkulasi", _("Laporan Sirkulasi")),
+    ("sirkulasi_bulanan", _("Rekap Sirkulasi Bulanan")),
+    ("keterlambatan", _("Laporan Keterlambatan")),
+    ("denda", _("Laporan Denda")),
+    ("anggota", _("Laporan Anggota")),
+    ("anggota_aktif", _("Anggota Aktif")),
+    ("populer", _("Buku Populer")),
 ]
 
 
@@ -25,14 +26,14 @@ REPORT_SLUG_CHOICES = [
 class ReportSchedule(models.Model):
     # Format file hasil ekspor yang didukung.
     class ExportFormat(models.TextChoices):
-        XLSX = "xlsx", "Excel (XLSX)"
-        PDF = "pdf", "PDF"
+        XLSX = "xlsx", _("Excel (XLSX)")
+        PDF = "pdf", _("PDF")
 
     # Frekuensi eksekusi jadwal: harian, mingguan (>= 7 hari), atau bulanan (ganti bulan).
     class Frequency(models.TextChoices):
-        DAILY = "daily", "Harian"
-        WEEKLY = "weekly", "Mingguan"
-        MONTHLY = "monthly", "Bulanan"
+        DAILY = "daily", _("Harian")
+        WEEKLY = "weekly", _("Mingguan")
+        MONTHLY = "monthly", _("Bulanan")
 
     # Nama jadwal (unik) untuk identifikasi di admin/dasbor.
     name = models.CharField(max_length=150, unique=True)
@@ -44,7 +45,7 @@ class ReportSchedule(models.Model):
     )
     # Daftar email penerima, dipisah koma; boleh kosong bila hanya ingin simpan file.
     recipients = models.TextField(
-        blank=True, help_text="Alamat email penerima, pisahkan dengan koma."
+        blank=True, help_text=_("Alamat email penerima, pisahkan dengan koma.")
     )
     # Frekuensi eksekusi jadwal.
     frequency = models.CharField(
@@ -62,8 +63,8 @@ class ReportSchedule(models.Model):
         # Urutkan jadwal berdasarkan nama untuk tampilan yang konsisten.
         ordering = ["name", "id"]
         # Label Indonesia untuk admin.
-        verbose_name = "Jadwal Laporan"
-        verbose_name_plural = "Jadwal Laporan"
+        verbose_name = _("Jadwal Laporan")
+        verbose_name_plural = _("Jadwal Laporan")
 
     if TYPE_CHECKING:
         def get_frequency_display(self) -> str: ...
@@ -86,7 +87,7 @@ class ReportSchedule(models.Model):
 
         # Tolak slug yang tidak terdaftar di layanan laporan.
         if self.report_slug and self.report_slug not in REPORT_TITLES:
-            raise ValidationError({"report_slug": "Slug laporan tidak dikenal."})
+            raise ValidationError({"report_slug": _("Slug laporan tidak dikenal.")})
         # Kumpulkan email yang formatnya tidak valid.
         invalid = []
         for email in self.email_list:
@@ -97,4 +98,6 @@ class ReportSchedule(models.Model):
                 invalid.append(email)
         # Bila ada email salah, laporkan semuanya dalam satu error.
         if invalid:
-            raise ValidationError({"recipients": f"Email tidak valid: {', '.join(invalid)}"})
+            raise ValidationError(
+                {"recipients": _("Email tidak valid: %(emails)s") % {"emails": ", ".join(invalid)}}
+            )

@@ -8,6 +8,8 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _lazy
 
 from catalog.models import BibliographicRecord, Item
 from circulation.models import LoanPolicy
@@ -18,14 +20,14 @@ from patrons.services import register_patron
 
 class Command(BaseCommand):
     # Deskripsi command untuk `manage.py help`.
-    help = "Isi data demo idempotent (admin, role, kebijakan, anggota, katalog)."
+    help = _lazy("Isi data demo idempotent (admin, role, kebijakan, anggota, katalog).")
 
     def add_arguments(self, parser):
         # Tambahkan opsi --force untuk mengizinkan seed saat DEBUG=False.
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Izinkan seed data demo saat DEBUG=False.",
+            help=_lazy("Izinkan seed data demo saat DEBUG=False."),
         )
 
     # Bungkus seluruh seed dalam satu transaksi agar atomik (semua sukses atau rollback).
@@ -34,7 +36,7 @@ class Command(BaseCommand):
         # Guard: di luar mode DEBUG, seed ditolak kecuali user memakai --force.
         if not settings.DEBUG and not options["force"]:
             raise CommandError(
-                "seed_demo hanya untuk lingkungan development; jalankan dengan --force untuk memaksa."
+                _("seed_demo hanya untuk lingkungan development; jalankan dengan --force untuk memaksa.")
             )
         # Pastikan semua grup peran dan permission-nya sudah ada.
         ensure_roles()
@@ -121,7 +123,7 @@ class Command(BaseCommand):
         # Loop tiap sampel untuk membuat record bibliografi dan satu item eksemplar.
         for title, author, isbn, barcode, location in samples:
             # Ambil atau buat bibliografi berdasarkan judul; field lain hanya diisi saat dibuat baru.
-            bib, _ = BibliographicRecord.objects.get_or_create(
+            bib, _created = BibliographicRecord.objects.get_or_create(
                 title=title,
                 defaults={
                     "author": author,
@@ -142,4 +144,4 @@ class Command(BaseCommand):
                 },
             )
         # Tulis pesan sukses setelah semua data demo siap.
-        self.stdout.write(self.style.SUCCESS("Selesai: data demo siap."))
+        self.stdout.write(self.style.SUCCESS(_("Selesai: data demo siap.")))

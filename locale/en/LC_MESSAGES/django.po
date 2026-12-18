@@ -1331,3 +1331,1512 @@ msgstr "— scanned"
 msgctxt "navigasi kembali"
 msgid "Kembali"
 msgstr "Back"
+
+msgid " Denda: %(amount)s."
+msgstr " Fine: %(amount)s."
+
+msgid "%(count)s terbitan ditandai sebagai klaim."
+msgstr "%(count)s issues marked as claimed."
+
+msgid "(Tanpa lokasi)"
+msgstr "(No location)"
+
+msgid "Akan Berakhir"
+msgstr "Expiring Soon"
+
+msgid "Akun anggota sedang dibatasi."
+msgstr "Patron account is restricted."
+
+msgid "Akun anggota tidak aktif."
+msgstr "Patron account is inactive."
+
+msgid "Alamat"
+msgstr "Address"
+
+msgid "Alamat email penerima, pisahkan dengan koma."
+msgstr "Recipient email addresses, separated by commas."
+
+msgid "Alamat host untuk listen (default 127.0.0.1)."
+msgstr "Host address to listen on (default 127.0.0.1)."
+
+msgid "Alasan"
+msgstr "Reason"
+
+msgid "Alasan restriksi"
+msgstr "Restriction reason"
+
+msgid "Alasan restriksi wajib diisi."
+msgstr "Restriction reason is required."
+
+msgid "Ambang blokir denda (Rp)"
+msgstr "Fine block threshold (Rp)"
+
+msgid "Anak"
+msgstr "Children"
+
+msgid "Anda sudah memiliki reservasi aktif untuk judul ini."
+msgstr "You already have an active hold for this title."
+
+msgid "Anda sudah meminjam e-book ini."
+msgstr "You have already borrowed this e-book."
+
+msgid "Anggota %(member_no)s berhasil didaftarkan."
+msgstr "Patron %(member_no)s registered successfully."
+
+msgid "Anggota Aktif"
+msgstr "Active Patrons"
+
+msgid "Anggota aktif dengan pinjaman: %(count)s"
+msgstr "Active patrons with loans: %(count)s"
+
+msgid "Anggota aktif. Nama: %(name)s. Tidak ada restriksi."
+msgstr "Patron active. Name: %(name)s. No restrictions."
+
+msgid "Anggota baru"
+msgstr "New patrons"
+
+msgid "Anggota bermasalah: %(reasons)s. Nama: %(name)s."
+msgstr "Patron has issues: %(reasons)s. Name: %(name)s."
+
+msgid "Anggota diblokir karena terlalu banyak pinjaman terlambat."
+msgstr "Patron is blocked due to too many overdue loans."
+
+msgid "Anggota diblokir karena tunggakan denda."
+msgstr "Patron is blocked due to outstanding fines."
+
+msgid "Anggota sedang dibatasi."
+msgstr "Patron is currently restricted."
+
+msgid "Anggota sedang direstriksi."
+msgstr "Patron is restricted."
+
+msgid "Anggota sedang terkena restriksi."
+msgstr "Patron is currently restricted."
+
+msgid "Anggota tidak aktif."
+msgstr "Patron is inactive."
+
+msgid "Anggota tidak ditemukan."
+msgstr "Patron not found."
+
+msgid "Anggota tidak ditemukan: %(member_no)s."
+msgstr "Patron not found: %(member_no)s."
+
+msgid "Anggota tidak valid."
+msgstr "Invalid patron."
+
+msgid "Anggota wajib dipilih."
+msgstr "Patron is required."
+
+msgid "Argumen %(key)s duplikat."
+msgstr "Duplicate argument %(key)s."
+
+msgid "Argumen %(key)s tidak dikenal untuk %(verb)s."
+msgstr "Unknown argument %(key)s for %(verb)s."
+
+msgid "Autentikasi diperlukan. Silakan login terlebih dahulu."
+msgstr "Authentication required. Please log in first."
+
+msgid "Authority berhasil dihapus."
+msgstr "Authority deleted successfully."
+
+msgid "Authority berhasil diperbarui."
+msgstr "Authority updated successfully."
+
+msgid "Authority berhasil ditambahkan."
+msgstr "Authority added successfully."
+
+msgid "Barcode dicatat."
+msgstr "Barcode recorded."
+
+msgid "Barcode eksemplar wajib diisi."
+msgstr "Item barcode is required."
+
+msgid "Barcode ini sudah dipindai pada sesi ini."
+msgstr "This barcode has already been scanned in this session."
+
+msgid "Barcode koleksi wajib diisi."
+msgstr "Item barcode is required."
+
+msgid "Barcode terlalu panjang (maksimal 64 karakter)."
+msgstr "Barcode is too long (maximum 64 characters)."
+
+msgid "Barcode wajib dipindai."
+msgstr "Barcode is required."
+
+msgid "Baris %(line)s: %(error)s."
+msgstr "Row %(line)s: %(error)s."
+
+msgid "Baris %(line)s: data tidak valid."
+msgstr "Row %(line)s: invalid data."
+
+msgid "Baris %(line)s: nomor anggota atau email sudah dipakai."
+msgstr "Row %(line)s: member number or email is already in use."
+
+msgid "Baris pesanan berhasil dihapus."
+msgstr "Order line deleted successfully."
+
+msgid "Baris pesanan berhasil ditambahkan."
+msgstr "Order line added successfully."
+
+msgid "Baris pesanan tidak ditemukan."
+msgstr "Order line not found."
+
+msgid "Batas jumlah pinjaman anggota sudah tercapai."
+msgstr "Patron has reached the maximum number of loans."
+
+msgid "Batas jumlah pinjaman minimal 1."
+msgstr "Maximum number of loans must be at least 1."
+
+msgid "Batas klaim (hari)"
+msgstr "Claim threshold (days)"
+
+msgid "Batas klaim harus berupa angka."
+msgstr "Claim threshold must be a number."
+
+msgid "Batas klaim tidak boleh negatif."
+msgstr "Claim threshold cannot be negative."
+
+msgid "Batas klaim wajib diisi."
+msgstr "Claim threshold is required."
+
+msgid "Batas maksimal denda (Rp)"
+msgstr "Maximum fine cap (Rp)"
+
+msgid "Batas maksimal jumlah pinjaman aktif telah tercapai."
+msgstr "Maximum number of active loans has been reached."
+
+msgid "Batas maksimal perpanjangan telah tercapai."
+msgstr "Maximum renewal limit has been reached."
+
+msgid "Batas perpanjangan sudah tercapai."
+msgstr "Renewal limit has been reached."
+
+msgid "Batas perpanjangan telah tercapai."
+msgstr "Renewal limit has been reached."
+
+msgid "Belum lunas"
+msgstr "Unpaid"
+
+msgid "Berkas Excel kosong."
+msgstr "Excel file is empty."
+
+msgid "Berkas MARC tidak valid atau rusak."
+msgstr "MARC file is invalid or corrupted."
+
+msgid "Berkas bukan EPUB yang valid."
+msgstr "File is not a valid EPUB."
+
+msgid "Berkas bukan PDF yang valid."
+msgstr "File is not a valid PDF."
+
+msgid "Berkas e-book tidak dapat dibaca."
+msgstr "E-book file cannot be read."
+
+msgid "Berlaku sampai (opsional)"
+msgstr "Valid until (optional)"
+
+msgid "Biaya pengganti default (Rp)"
+msgstr "Default replacement cost (Rp)"
+
+msgid "Biaya tahunan harus berupa angka."
+msgstr "Annual cost must be a number."
+
+msgid "Biaya tahunan tidak boleh negatif."
+msgstr "Annual cost cannot be negative."
+
+msgid "Biaya tahunan wajib diisi."
+msgstr "Annual cost is required."
+
+msgid "Bibliografi"
+msgstr "Bibliography"
+
+msgid "Bibliografi tidak ditemukan."
+msgstr "Bibliography not found."
+
+msgid "Bibliografi tidak valid."
+msgstr "Invalid bibliography."
+
+msgid "Bibliografi wajib dipilih."
+msgstr "Bibliography is required."
+
+msgid "Buat Pesanan Pembelian"
+msgstr "Create Purchase Order"
+
+msgid "Buku"
+msgstr "Book"
+
+msgid "Buku Populer"
+msgstr "Popular Books"
+
+msgid "Buku sedang menunggu anggota lain."
+msgstr "The book is waiting for another patron."
+
+msgid "Bulan harus antara 1 dan 12."
+msgstr "Month must be between 1 and 12."
+
+msgid "Bulan harus berupa angka."
+msgstr "Month must be a number."
+
+msgid "Bulan wajib diisi."
+msgstr "Month is required."
+
+msgid "Bulanan"
+msgstr "Monthly"
+
+msgid "Checksum tidak valid."
+msgstr "Invalid checksum."
+
+msgid "Cukup"
+msgstr "Fair"
+
+msgid "Dalam transit"
+msgstr "In Transit"
+
+msgid "Data anggota pada pinjaman tidak ditemukan."
+msgstr "Patron data for the loan was not found."
+
+msgid "Data anggota tidak ditemukan."
+msgstr "Patron data not found."
+
+msgid "Data anggota untuk pinjaman ini tidak tersedia."
+msgstr "Patron data for this loan is unavailable."
+
+msgid "Data buku dengan ISBN tersebut tidak ditemukan."
+msgstr "Book data for that ISBN was not found."
+
+msgid "Data penggunaan berhasil disimpan."
+msgstr "Usage data saved successfully."
+
+msgid "Data restriksi tidak valid."
+msgstr "Restriction data is invalid."
+
+msgid "Denda berhasil dilunasi."
+msgstr "Fine paid successfully."
+
+msgid "Denda manual %(amount)s berhasil ditambahkan."
+msgstr "Manual fine of %(amount)s added successfully."
+
+msgid "Denda per hari (Rp)"
+msgstr "Fine per day (Rp)"
+
+msgid "Denda sudah dilunasi."
+msgstr "Fine has already been paid."
+
+msgid "Denda tidak ditemukan."
+msgstr "Fine not found."
+
+msgid "Di rak titipan"
+msgstr "On Hold Shelf"
+
+msgid "Dibatalkan"
+msgstr "Cancelled"
+
+msgid "Dibuat: %(generated)s, Email: %(emailed)s, Dilewati: %(skipped)s, Gagal: %(failed)s"
+msgstr "Generated: %(generated)s, Emailed: %(emailed)s, Skipped: %(skipped)s, Failed: %(failed)s"
+
+msgid "Dikembalikan"
+msgstr "Returned"
+
+msgid "Dikirim"
+msgstr "Shipped"
+
+msgid "Diminta"
+msgstr "Requested"
+
+msgid "Dipesan"
+msgstr "Ordered"
+
+msgid "Dipinjam"
+msgstr "On Loan"
+
+msgid "Diproses"
+msgstr "Processing"
+
+msgid "Draf"
+msgstr "Draft"
+
+msgid "E-book berhasil dihapus."
+msgstr "E-book deleted successfully."
+
+msgid "E-book berhasil dikembalikan."
+msgstr "E-book returned successfully."
+
+msgid "E-book berhasil diperbarui."
+msgstr "E-book updated successfully."
+
+msgid "E-book berhasil dipinjam."
+msgstr "E-book borrowed successfully."
+
+msgid "E-book berhasil ditambahkan."
+msgstr "E-book added successfully."
+
+msgid "E-book hanya dapat diakses dari komputer di dalam perpustakaan."
+msgstr "E-books can only be accessed from computers inside the library."
+
+msgid "E-book sudah dikembalikan."
+msgstr "E-book has already been returned."
+
+msgid "E-book tidak dapat dihapus karena memiliki riwayat peminjaman."
+msgstr "E-book cannot be deleted because it has loan history."
+
+msgid "E-book tidak ditemukan atau belum diterbitkan."
+msgstr "E-book not found or not yet published."
+
+msgid "E-book tidak tersedia."
+msgstr "E-book is not available."
+
+msgid "Eksemplar berhasil dihapus dari daftar cadangan."
+msgstr "Item removed from the reserve list successfully."
+
+msgid "Eksemplar berhasil dihapus."
+msgstr "Item deleted successfully."
+
+msgid "Eksemplar berhasil diperbarui."
+msgstr "Item updated successfully."
+
+msgid "Eksemplar berhasil ditambahkan ke daftar cadangan mata kuliah."
+msgstr "Item added to the course reserve list successfully."
+
+msgid "Eksemplar berhasil ditambahkan."
+msgstr "Item added successfully."
+
+msgid "Eksemplar ini sedang dititipkan untuk anggota lain."
+msgstr "This item is on hold for another patron."
+
+msgid "Eksemplar sudah terdaftar pada mata kuliah ini."
+msgstr "Item is already listed for this course."
+
+msgid "Eksemplar tidak dapat dihapus karena memiliki riwayat peminjaman."
+msgstr "Item cannot be deleted because it has loan history."
+
+msgid "Eksemplar tidak ditemukan."
+msgstr "Item not found."
+
+msgid "Eksemplar tidak tersedia."
+msgstr "Item is not available."
+
+msgid "Email sudah dipakai."
+msgstr "Email is already in use."
+
+msgid "Email tidak valid: %(emails)s"
+msgstr "Invalid email: %(emails)s"
+
+msgid "Entri cadangan tidak ditemukan."
+msgstr "Reserve entry not found."
+
+msgid "Excel (XLSX)"
+msgstr "Excel (XLSX)"
+
+msgid "Field fixed pesan tidak lengkap."
+msgstr "Message fixed field is incomplete."
+
+msgid "Field variabel tidak valid."
+msgstr "Invalid variable field."
+
+msgid "Format %(label)s tidak valid."
+msgstr "Invalid %(label)s format."
+
+msgid "Format --now tidak valid (gunakan ISO-8601)."
+msgstr "Invalid --now format (use ISO-8601)."
+
+msgid "Format CIDR tidak valid (contoh: 192.168.1.0/24)."
+msgstr "Invalid CIDR format (example: 192.168.1.0/24)."
+
+msgid "Format berkas harus sesuai: PDF (.pdf) atau EPUB (.epub)."
+msgstr "File format must match: PDF (.pdf) or EPUB (.epub)."
+
+msgid "Format ekspor harus xlsx atau pdf."
+msgstr "Export format must be xlsx or pdf."
+
+msgid "Format metadata tidak didukung."
+msgstr "Metadata format is not supported."
+
+msgid "Format tanggal tidak valid."
+msgstr "Invalid date format."
+
+msgid "Frekuensi tidak valid."
+msgstr "Invalid frequency."
+
+msgid "Frekuensi wajib dipilih."
+msgstr "Frequency is required."
+
+msgid "Gagal"
+msgstr "Failed"
+
+msgid "Gagal membaca berkas Excel: %(error)s"
+msgstr "Failed to read Excel file: %(error)s"
+
+msgid "Gagal mengambil data ISBN."
+msgstr "Failed to fetch ISBN data."
+
+msgid "Gagal menghubungi layanan pencarian ISBN. Coba lagi nanti."
+msgstr "Failed to contact the ISBN lookup service. Try again later."
+
+msgid "Granularitas from dan until harus sama."
+msgstr "from and until must have the same granularity."
+
+msgid "Guru/Dosen"
+msgstr "Teacher/Faculty"
+
+msgid "Halo %(name)s, buku \"%(title)s\" (barcode %(barcode)s) jatuh tempo pada %(due)s. Silakan kembalikan atau perpanjang di perpustakaan."
+msgstr "Hello %(name)s, the book \"%(title)s\" (barcode %(barcode)s) is due on %(due)s. Please return or renew it at the library."
+
+msgid "Halo %(name)s, buku \"%(title)s\" (barcode %(barcode)s) terlambat sejak %(due)s. Mohon segera dikembalikan."
+msgstr "Hello %(name)s, the book \"%(title)s\" (barcode %(barcode)s) has been overdue since %(due)s. Please return it as soon as possible."
+
+msgid "Halo %(name)s, reservasi buku \"%(title)s\" sudah siap diambil di rak titipan sampai %(expiry)s."
+msgstr "Hello %(name)s, your hold for the book \"%(title)s\" is ready for pickup at the hold shelf until %(expiry)s."
+
+msgid "Hanya anggota yang dapat membaca e-book."
+msgstr "Only patrons can read e-books."
+
+msgid "Hanya cek konfigurasi lalu keluar tanpa menjalankan server."
+msgstr "Only check configuration then exit without running the server."
+
+msgid "Hanya di dalam perpustakaan"
+msgstr "In-library only"
+
+msgid "Harga Pengganti (sen)"
+msgstr "Replacement Price (cents)"
+
+msgid "Harga satuan (Rp)"
+msgstr "Unit price (Rp)"
+
+msgid "Harga satuan harus berupa angka."
+msgstr "Unit price must be a number."
+
+msgid "Harga satuan tidak boleh negatif."
+msgstr "Unit price cannot be negative."
+
+msgid "Harga satuan wajib diisi."
+msgstr "Unit price is required."
+
+msgid "Hari Terlambat"
+msgstr "Days Overdue"
+
+msgid "Hari libur berhasil dihapus."
+msgstr "Holiday deleted successfully."
+
+msgid "Hari libur berhasil ditambahkan."
+msgstr "Holiday added successfully."
+
+msgid "Harian"
+msgstr "Daily"
+
+msgid "Heading"
+msgstr "Heading"
+
+msgid "Hilang permanen"
+msgstr "Permanently Lost"
+
+msgid "ISBN sudah ada di katalog."
+msgstr "ISBN already exists in the catalog."
+
+msgid "ISBN tidak valid. Gunakan format ISBN-10 atau ISBN-13 yang benar."
+msgstr "Invalid ISBN. Use a valid ISBN-10 or ISBN-13 format."
+
+msgid "ISBN wajib diisi."
+msgstr "ISBN is required."
+
+msgid "Identifier (ISSN/ISBN/URL)"
+msgstr "Identifier (ISSN/ISBN/URL)"
+
+msgid "Identifier tidak dikenal."
+msgstr "Unknown identifier."
+
+msgid "Impor Anggota Excel"
+msgstr "Import Patrons Excel"
+
+msgid "Impor Katalog Excel"
+msgstr "Import Catalog Excel"
+
+msgid "Impor MARC selesai: %(created)s judul baru, %(skipped)s dilewati."
+msgstr "MARC import completed: %(created)s new titles, %(skipped)s skipped."
+
+msgid "Impor anggota selesai."
+msgstr "Patron import completed."
+
+msgid "Impor katalog selesai."
+msgstr "Catalog import completed."
+
+msgid "Isi data demo idempotent (admin, role, kebijakan, anggota, katalog)."
+msgstr "Fill idempotent demo data (admin, roles, policies, patrons, catalog)."
+
+msgid "Izinkan seed data demo saat DEBUG=False."
+msgstr "Allow demo data seeding when DEBUG=False."
+
+msgid "Jalankan ekspor laporan terjadwal yang jatuh tempo dan kirim email."
+msgstr "Run due scheduled report exports and send emails."
+
+msgid "Jalankan server SIP2 self-check (TCP) untuk sirkulasi mandiri."
+msgstr "Run the SIP2 self-check server (TCP) for self-circulation."
+
+msgid "Jaringan berhasil dihapus."
+msgstr "Network deleted successfully."
+
+msgid "Jaringan berhasil ditambahkan."
+msgstr "Network added successfully."
+
+msgid "Jatuh Tempo"
+msgstr "Due Date"
+
+msgid "Jenis Heading"
+msgstr "Heading Type"
+
+msgid "Jenis Item"
+msgstr "Item Type"
+
+msgid "Jenis pesan tidak didukung."
+msgstr "Unsupported message type."
+
+msgid "Jenis sumber daya tidak valid."
+msgstr "Invalid resource type."
+
+msgid "Jenis sumber daya wajib dipilih."
+msgstr "Resource type is required."
+
+msgid "Judul baris pesanan wajib diisi."
+msgstr "Order line title is required."
+
+msgid "Judul baru"
+msgstr "New titles"
+
+msgid "Judul katalog berhasil dihapus."
+msgstr "Catalog title deleted successfully."
+
+msgid "Judul katalog berhasil diimpor dari ISBN."
+msgstr "Catalog title imported from ISBN successfully."
+
+msgid "Judul katalog berhasil diperbarui."
+msgstr "Catalog title updated successfully."
+
+msgid "Judul katalog berhasil ditambahkan."
+msgstr "Catalog title added successfully."
+
+msgid "Judul katalog tidak dapat dihapus karena memiliki riwayat peminjaman."
+msgstr "Catalog title cannot be deleted because it has loan history."
+
+msgid "Judul katalog tidak ditemukan."
+msgstr "Catalog title not found."
+
+msgid "Judul permintaan ILL wajib diisi."
+msgstr "ILL request title is required."
+
+msgid "Judul sumber daya wajib diisi."
+msgstr "Resource title is required."
+
+msgid "Judul tidak ditemukan."
+msgstr "Title not found."
+
+msgid "Jumlah Kembali"
+msgstr "Return Count"
+
+msgid "Jumlah Pinjam"
+msgstr "Loan Count"
+
+msgid "Jumlah harus berupa angka."
+msgstr "Quantity must be a number."
+
+msgid "Jumlah harus minimal 1."
+msgstr "Quantity must be at least 1."
+
+msgid "Jumlah judul dipinjam: %(count)s"
+msgstr "Number of borrowed titles: %(count)s"
+
+msgid "Jumlah pinjaman terlambat: %(count)s"
+msgstr "Number of overdue loans: %(count)s"
+
+msgid "Jumlah salinan minimal 1."
+msgstr "Number of copies must be at least 1."
+
+msgid "Jumlah wajib diisi."
+msgstr "Quantity is required."
+
+msgid "Jurnal"
+msgstr "Journal"
+
+msgid "Jurnal Ilmiah"
+msgstr "Scientific Journal"
+
+msgid "Keanggotaan anggota tidak aktif."
+msgstr "Patron membership is inactive."
+
+msgid "Keanggotaan tidak aktif atau masa berlaku sudah habis."
+msgstr "Membership is inactive or has expired."
+
+msgid "Kebijakan denda berhasil disimpan."
+msgstr "Fine policy saved successfully."
+
+msgid "Kebijakan pinjam belum diatur untuk kategori anggota dan jenis koleksi ini."
+msgstr "No loan policy configured for this patron category and item type."
+
+msgid "Kebijakan pinjam belum diatur."
+msgstr "Loan policy has not been configured."
+
+msgid "Kebijakan pinjam untuk kategori dan jenis koleksi ini belum ada."
+msgstr "No loan policy exists for this category and item type."
+
+msgid "Kebijakan untuk kategori dan jenis koleksi ini sudah ada."
+msgstr "A policy for this category and item type already exists."
+
+msgid "Kedaluwarsa"
+msgstr "Expired"
+
+msgid "Kedaluwarsa: %(count)s"
+msgstr "Expired: %(count)s"
+
+msgid "Kembali dicatat. Denda %(label)s: %(amount)s."
+msgstr "Return recorded. Fine (%(label)s): %(amount)s."
+
+msgid "Kembali dicatat. Tidak ada denda."
+msgstr "Return recorded. No fine."
+
+msgid "Keterlambatan: %(title)s"
+msgstr "Overdue: %(title)s"
+
+msgid "Kirim notifikasi WhatsApp (pengingat H-1, keterlambatan, reservasi siap) bila gateway dikonfigurasi."
+msgstr "Send WhatsApp notifications (H-1 reminders, overdue, ready holds) when the gateway is configured."
+
+msgid "Kirim notifikasi email (pengingat H-1, keterlambatan, reservasi siap)."
+msgstr "Send email notifications (H-1 reminders, overdue, ready holds)."
+
+msgid "Klasifikasi DDC"
+msgstr "DDC Classification"
+
+msgid "Kode Lokasi"
+msgstr "Location Code"
+
+msgid "Kode field variabel harus 2 karakter: %(key)s"
+msgstr "Variable field code must be 2 characters: %(key)s"
+
+msgid "Kode lokasi terlalu panjang (maksimal 64 karakter)."
+msgstr "Location code is too long (maximum 64 characters)."
+
+msgid "Kode lokasi tidak ditemukan pada koleksi."
+msgstr "Location code was not found in the collection."
+
+msgid "Kode mata kuliah"
+msgstr "Course code"
+
+msgid "Kode mata kuliah sudah dipakai."
+msgstr "Course code is already in use."
+
+msgid "Kode mata kuliah wajib diisi."
+msgstr "Course code is required."
+
+msgid "Kode pesan tidak dikenal: %(code)s"
+msgstr "Unknown message code: %(code)s"
+
+msgid "Koleksi sedang ditahan untuk anggota lain."
+msgstr "Item is on hold for another patron."
+
+msgid "Koleksi sedang tidak tersedia untuk dipinjam."
+msgstr "Item is currently unavailable for loan."
+
+msgid "Koleksi tidak ditemukan."
+msgstr "Item not found."
+
+msgid "Koleksi tidak ditemukan: %(barcode)s."
+msgstr "Item not found: %(barcode)s."
+
+msgid "Kolom 'nomor_anggota' tidak ditemukan pada baris pertama."
+msgstr "Column 'nomor_anggota' was not found in the first row."
+
+msgid "Kondisi"
+msgstr "Condition"
+
+msgid "Kondisi koleksi tidak valid."
+msgstr "Invalid item condition."
+
+msgid "Kondisi pengembalian tidak valid."
+msgstr "Invalid return condition."
+
+msgid "Kunci idempotensi sudah dipakai untuk transaksi lain."
+msgstr "Idempotency key has already been used for another transaction."
+
+msgid "Kunci idempotensi wajib diisi."
+msgstr "Idempotency key is required."
+
+msgid "Lainnya"
+msgstr "Other"
+
+msgid "Lama pinjam (hari)"
+msgstr "Loan period (days)"
+
+msgid "Lama pinjam harus antara 1 dan 30 hari."
+msgstr "Loan period must be between 1 and 30 days."
+
+msgid "Lama pinjam harus berupa angka."
+msgstr "Loan period must be a number."
+
+msgid "Lama pinjam minimal 1 hari."
+msgstr "Loan period must be at least 1 day."
+
+msgid "Lama pinjam wajib diisi."
+msgstr "Loan period is required."
+
+msgid "Langganan terbitan berhasil diperbarui."
+msgstr "Serial subscription updated successfully."
+
+msgid "Langganan terbitan berhasil ditambahkan."
+msgstr "Serial subscription added successfully."
+
+msgid "Langganan terbitan sudah berakhir."
+msgstr "Serial subscription has ended."
+
+msgid "Langganan terbitan tidak aktif."
+msgstr "Serial subscription is inactive."
+
+msgid "Langganan terbitan tidak ditemukan."
+msgstr "Serial subscription not found."
+
+msgid "Laporan Anggota"
+msgstr "Patrons Report"
+
+msgid "Laporan Denda"
+msgstr "Fines Report"
+
+msgid "Laporan Keterlambatan"
+msgstr "Overdue Report"
+
+msgid "Laporan Koleksi"
+msgstr "Collection Report"
+
+msgid "Laporan Sirkulasi"
+msgstr "Circulation Report"
+
+msgid "Lihat Juga"
+msgstr "See Also"
+
+msgid "Lisensi e-book berhasil disimpan."
+msgstr "E-book license saved successfully."
+
+msgid "Login berhasil."
+msgstr "Login successful."
+
+msgid "Login gagal: kredensial tidak valid."
+msgstr "Login failed: invalid credentials."
+
+msgid "Lunas"
+msgstr "Paid"
+
+msgid "Masa Berlaku"
+msgstr "Valid Until"
+
+msgid "Masa berlaku"
+msgstr "Valid until"
+
+msgid "Masa berlaku keanggotaan sudah habis."
+msgstr "Membership has expired."
+
+msgid "Masa berlaku keanggotaan telah berakhir."
+msgstr "Membership has expired."
+
+msgid "Mata kuliah berhasil diperbarui."
+msgstr "Course updated successfully."
+
+msgid "Mata kuliah berhasil ditambahkan."
+msgstr "Course added successfully."
+
+msgid "Mata kuliah tidak ditemukan."
+msgstr "Course not found."
+
+msgid "Menjalankan SIP2 server di %(host)s:%(port)s ..."
+msgstr "Running SIP2 server at %(host)s:%(port)s ..."
+
+msgid "Menunggu"
+msgstr "Pending"
+
+msgid "Metrik tidak valid."
+msgstr "Invalid metric."
+
+msgid "Metrik wajib dipilih."
+msgstr "Metric is required."
+
+msgid "Mingguan"
+msgstr "Weekly"
+
+msgid "Multimedia"
+msgstr "Multimedia"
+
+msgid "Nama hari libur"
+msgstr "Holiday name"
+
+msgid "Nama hari libur wajib diisi."
+msgstr "Holiday name is required."
+
+msgid "Nama lengkap"
+msgstr "Full name"
+
+msgid "Nama mata kuliah"
+msgstr "Course name"
+
+msgid "Nama mata kuliah wajib diisi."
+msgstr "Course name is required."
+
+msgid "Nama pengguna"
+msgstr "Username"
+
+msgid "Nama stock opname terlalu panjang (maksimal 150 karakter)."
+msgstr "Stocktake name is too long (maximum 150 characters)."
+
+msgid "Nama stock opname wajib diisi."
+msgstr "Stocktake name is required."
+
+msgid "Nama vendor"
+msgstr "Vendor name"
+
+msgid "Nama vendor wajib diisi."
+msgstr "Vendor name is required."
+
+msgid "Nilai harus berupa angka."
+msgstr "Value must be a number."
+
+msgid "Nilai tidak boleh negatif."
+msgstr "Value cannot be negative."
+
+msgid "Nilai wajib diisi."
+msgstr "Value is required."
+
+msgid "Nominal"
+msgstr "Amount"
+
+msgid "Nominal denda tidak valid."
+msgstr "Invalid fine amount."
+
+msgid "Nomor Anggota"
+msgstr "Member Number"
+
+msgid "Nomor anggota atau email"
+msgstr "Member number or email"
+
+msgid "Nomor anggota dan barcode koleksi wajib diisi."
+msgstr "Member number and item barcode are required."
+
+msgid "Nomor anggota sudah dipakai."
+msgstr "Member number is already in use."
+
+msgid "Nomor anggota wajib diisi."
+msgstr "Member number is required."
+
+msgid "Nomor pesanan"
+msgstr "Order number"
+
+msgid "Nomor pesanan sudah dipakai."
+msgstr "Order number is already in use."
+
+msgid "Nomor pesanan wajib diisi."
+msgstr "Order number is required."
+
+msgid "Nomor terbitan"
+msgstr "Issue number"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Password awal"
+msgstr "Initial password"
+
+msgid "Pelajar/Mahasiswa"
+msgstr "Student"
+
+msgid "Peminjaman berhasil. Jatuh tempo: %(due)s."
+msgstr "Checkout successful. Due date: %(due)s."
+
+msgid "Peminjaman diblokir karena terlalu banyak pinjaman terlambat."
+msgstr "Checkout blocked due to too many overdue loans."
+
+msgid "Peminjaman diblokir karena tunggakan denda."
+msgstr "Checkout blocked due to outstanding fines."
+
+msgid "Pengali minimal 1."
+msgstr "Multiplier must be at least 1."
+
+msgid "Pengembalian berhasil."
+msgstr "Return successful."
+
+msgid "Pengingat jatuh tempo"
+msgstr "Due soon reminder"
+
+msgid "Pengingat jatuh tempo: %(title)s"
+msgstr "Due soon reminder: %(title)s"
+
+msgid "Permintaan ILL berhasil dibuat."
+msgstr "ILL request created successfully."
+
+msgid "Permintaan ILL dibatalkan."
+msgstr "ILL request cancelled."
+
+msgid "Permintaan ILL ditandai dikembalikan."
+msgstr "ILL request marked as returned."
+
+msgid "Permintaan ILL ditandai dikirim."
+msgstr "ILL request marked as shipped."
+
+msgid "Permintaan ILL ditandai diterima."
+msgstr "ILL request marked as received."
+
+msgid "Permintaan ILL tidak ditemukan."
+msgstr "ILL request not found."
+
+msgid "Perpanjangan berhasil. Jatuh tempo: %(due)s."
+msgstr "Renewal successful. Due date: %(due)s."
+
+msgid "Perpanjangan diblokir karena koleksi direservasi anggota lain."
+msgstr "Renewal blocked because the item is reserved by another patron."
+
+msgid "Pesan harus berupa teks."
+msgstr "Message must be text."
+
+msgid "Pesan terlalu panjang."
+msgstr "Message is too long."
+
+msgid "Pesan terlalu pendek."
+msgstr "Message is too short."
+
+msgid "Pesan tidak valid."
+msgstr "Invalid message."
+
+msgid "Pesanan %(number)s berhasil dibuat."
+msgstr "Purchase order %(number)s created successfully."
+
+msgid "Pesanan %(number)s berhasil diperbarui."
+msgstr "Purchase order %(number)s updated successfully."
+
+msgid "Pesanan %(number)s dibatalkan."
+msgstr "Purchase order %(number)s cancelled."
+
+msgid "Pesanan %(number)s ditandai sudah dipesan."
+msgstr "Purchase order %(number)s marked as ordered."
+
+msgid "Pesanan %(number)s diterima; eksemplar koleksi telah dibuat."
+msgstr "Purchase order %(number)s received; collection items have been created."
+
+msgid "Pesanan pembelian tidak ditemukan."
+msgstr "Purchase order not found."
+
+msgid "Pilih berkas Excel terlebih dahulu."
+msgstr "Please select an Excel file first."
+
+msgid "Pilih berkas MARC (.mrc) terlebih dahulu."
+msgstr "Please select a MARC (.mrc) file first."
+
+msgid "Pinjam berhasil: %(title)s. Jatuh tempo %(due)s."
+msgstr "Checkout successful: %(title)s. Due %(due)s."
+
+msgid "Pinjam e-book terlebih dahulu sebelum membacanya."
+msgstr "Borrow the e-book before reading it."
+
+msgid "Pinjaman berhasil diperpanjang."
+msgstr "Loan renewed successfully."
+
+msgid "Pinjaman e-book tidak ditemukan."
+msgstr "E-book loan not found."
+
+msgid "Pinjaman sudah dikembalikan."
+msgstr "Loan has already been returned."
+
+msgid "Pinjaman sudah lewat jatuh tempo sehingga tidak dapat diperpanjang."
+msgstr "Loan is overdue and cannot be renewed."
+
+msgid "Pinjaman terlambat tidak dapat diperpanjang."
+msgstr "Overdue loans cannot be renewed."
+
+msgid "Pinjaman tidak ditemukan."
+msgstr "Loan not found."
+
+msgid "Port TCP untuk listen (default 6001)."
+msgstr "TCP port to listen on (default 6001)."
+
+msgid "Record #%(index)s: judul kosong, dilewati."
+msgstr "Record #%(index)s: empty title, skipped."
+
+msgid "Referensi"
+msgstr "Reference"
+
+msgid "Rekap Sirkulasi Bulanan"
+msgstr "Monthly Circulation Recap"
+
+msgid "Repositori ini belum mendukung set."
+msgstr "This repository does not support sets yet."
+
+msgid "Reservasi berhasil dibatalkan."
+msgstr "Hold cancelled successfully."
+
+msgid "Reservasi berhasil dibuat."
+msgstr "Hold placed successfully."
+
+msgid "Reservasi siap diambil"
+msgstr "Hold ready for pickup"
+
+msgid "Reservasi siap diambil: %(title)s"
+msgstr "Hold ready for pickup: %(title)s"
+
+msgid "Reservasi tidak dapat dibatalkan."
+msgstr "Hold cannot be cancelled."
+
+msgid "Reservasi tidak ditemukan."
+msgstr "Hold not found."
+
+msgid "Restriksi berhasil dicabut."
+msgstr "Restriction revoked successfully."
+
+msgid "Restriksi berhasil ditambahkan."
+msgstr "Restriction added successfully."
+
+msgid "Restriksi tidak ditemukan."
+msgstr "Restriction not found."
+
+msgid "Ringkasan Koleksi per Lokasi"
+msgstr "Collection Summary by Location"
+
+msgid "SIP2 server siap di %(host)s:%(port)s"
+msgstr "SIP2 server ready at %(host)s:%(port)s"
+
+msgid "Sampul tidak tersedia."
+msgstr "Cover is not available."
+
+msgid "Selesai: data demo siap."
+msgstr "Done: demo data is ready."
+
+msgid "Semua salinan e-book sedang dipinjam. Coba lagi nanti."
+msgstr "All e-book copies are currently on loan. Try again later."
+
+msgid "Sesi stock opname berhasil dibuat."
+msgstr "Stocktake session created successfully."
+
+msgid "Sesi stock opname diselesaikan."
+msgstr "Stocktake session completed."
+
+msgid "Sesi stock opname sudah selesai."
+msgstr "Stocktake session is already closed."
+
+msgid "Sesi stock opname tidak ditemukan."
+msgstr "Stocktake session not found."
+
+msgid "Set tidak didukung."
+msgstr "Sets are not supported."
+
+msgid "Siap diambil"
+msgstr "Ready for Pickup"
+
+msgid "Simpan Riwayat"
+msgstr "Keep History"
+
+msgid "Simpan riwayat pinjam pribadi"
+msgstr "Keep personal loan history"
+
+msgid "Situs Web"
+msgstr "Website"
+
+msgid "Slug laporan tidak dikenal."
+msgstr "Unknown report slug."
+
+msgid "Status Sirkulasi"
+msgstr "Circulation Status"
+
+msgid "Status koleksi: %(status)s (%(label)s)."
+msgstr "Item status: %(status)s (%(label)s)."
+
+msgid "Status lisensi tidak valid."
+msgstr "Invalid license status."
+
+msgid "Status lisensi wajib dipilih."
+msgstr "License status is required."
+
+msgid "Status permintaan ILL tidak mengizinkan aksi ini."
+msgstr "ILL request status does not allow this action."
+
+msgid "Status pesanan tidak mengizinkan aksi ini."
+msgstr "Order status does not allow this action."
+
+msgid "Status terbitan tidak mengizinkan aksi ini."
+msgstr "Issue status does not allow this action."
+
+msgid "Sumber"
+msgstr "Source"
+
+msgid "Sumber daya ERM berhasil dihapus."
+msgstr "ERM resource deleted successfully."
+
+msgid "Sumber daya ERM berhasil diperbarui."
+msgstr "ERM resource updated successfully."
+
+msgid "Sumber daya ERM berhasil ditambahkan."
+msgstr "ERM resource added successfully."
+
+msgid "Sumber daya ERM tidak ditemukan."
+msgstr "ERM resource not found."
+
+msgid "Tahun Terbit"
+msgstr "Publication Year"
+
+msgid "Tahun akhir cakupan"
+msgstr "Coverage end year"
+
+msgid "Tahun akhir cakupan tidak boleh sebelum tahun mulai."
+msgstr "Coverage end year cannot be before start year."
+
+msgid "Tahun cakupan harus berupa angka."
+msgstr "Coverage year must be a number."
+
+msgid "Tahun cakupan tidak boleh negatif."
+msgstr "Coverage year cannot be negative."
+
+msgid "Tahun harus berupa angka."
+msgstr "Year must be a number."
+
+msgid "Tahun minimal 2000."
+msgstr "Year must be at least 2000."
+
+msgid "Tahun mulai cakupan"
+msgstr "Coverage start year"
+
+msgid "Tahun wajib diisi."
+msgstr "Year is required."
+
+msgid "Tambah Langganan Terbitan"
+msgstr "Add Serial Subscription"
+
+msgid "Tambah Sumber Daya ERM"
+msgstr "Add ERM Resource"
+
+msgid "Tampilan Rekaman"
+msgstr "Record Views"
+
+msgid "Tandai reservasi READY yang sudah kedaluwarsa dan lepaskan eksemplar titipan."
+msgstr "Mark expired READY holds and release held items."
+
+msgid "Tandai terbitan berkala yang melewati batas klaim sebagai status klaim."
+msgstr "Mark serial issues past the claim threshold as claimed."
+
+msgid "Tanggal Kembali"
+msgstr "Return Date"
+
+msgid "Tanggal Pinjam"
+msgstr "Checkout Date"
+
+msgid "Tanggal akhir lisensi"
+msgstr "License end date"
+
+msgid "Tanggal akhir lisensi tidak boleh sebelum tanggal mulai."
+msgstr "License end date cannot be before start date."
+
+msgid "Tanggal akhir lisensi tidak valid."
+msgstr "Invalid license end date."
+
+msgid "Tanggal akhir tidak boleh sebelum tanggal mulai."
+msgstr "End date cannot be before start date."
+
+msgid "Tanggal akhir tidak valid."
+msgstr "Invalid end date."
+
+msgid "Tanggal jatuh tempo tidak valid atau sudah lewat."
+msgstr "Due date is invalid or has already passed."
+
+msgid "Tanggal jatuh tempo tidak valid."
+msgstr "Invalid due date."
+
+msgid "Tanggal jatuh tempo wajib diisi."
+msgstr "Due date is required."
+
+msgid "Tanggal libur ini sudah ada."
+msgstr "This holiday date already exists."
+
+msgid "Tanggal libur wajib diisi."
+msgstr "Holiday date is required."
+
+msgid "Tanggal lisensi tidak valid."
+msgstr "Invalid license date."
+
+msgid "Tanggal mulai lisensi"
+msgstr "License start date"
+
+msgid "Tanggal mulai lisensi tidak valid."
+msgstr "Invalid license start date."
+
+msgid "Tanggal mulai tidak valid."
+msgstr "Invalid start date."
+
+msgid "Tanggal mulai wajib diisi."
+msgstr "Start date is required."
+
+msgid "Tanggal perkiraan"
+msgstr "Expected date"
+
+msgid "Tanggal perkiraan tidak valid."
+msgstr "Invalid expected date."
+
+msgid "Tanggal perkiraan wajib diisi."
+msgstr "Expected date is required."
+
+msgid "Tanggal terima tidak valid."
+msgstr "Invalid received date."
+
+msgid "Tanggal tidak valid (gunakan format YYYY-MM-DD)."
+msgstr "Invalid date (use YYYY-MM-DD format)."
+
+msgid "Tautan e-book bukan untuk akun ini."
+msgstr "E-book link is not for this account."
+
+msgid "Tautan e-book tidak valid atau kedaluwarsa."
+msgstr "E-book link is invalid or expired."
+
+msgid "Tautan e-book tidak valid."
+msgstr "E-book link is invalid."
+
+msgid "Terbitan berhasil ditambahkan."
+msgstr "Issue added successfully."
+
+msgid "Terbitan dengan volume dan nomor ini sudah ada."
+msgstr "An issue with this volume and issue number already exists."
+
+msgid "Terbitan dilewati."
+msgstr "Issue skipped."
+
+msgid "Terbitan ditandai sudah diterima."
+msgstr "Issue marked as received."
+
+msgid "Terbitan tidak ditemukan."
+msgstr "Issue not found."
+
+msgid "Terjadi kesalahan sirkulasi."
+msgstr "Circulation error occurred."
+
+msgid "Terjadi kesalahan: %(code)s"
+msgstr "An error occurred: %(code)s"
+
+msgid "Terjadi konflik kunci idempotensi."
+msgstr "Idempotency key conflict occurred."
+
+msgid "Terkirim"
+msgstr "Sent"
+
+msgid "Terkirim: %(sent)s, Dilewati: %(skipped)s, Gagal: %(failed)s"
+msgstr "Sent: %(sent)s, Skipped: %(skipped)s, Failed: %(failed)s"
+
+msgid "Terlalu banyak percobaan login. Coba lagi beberapa menit lagi."
+msgstr "Too many login attempts. Please try again in a few minutes."
+
+msgid "Terlambat"
+msgstr "Overdue"
+
+msgid "Terlampir laporan %(title)s yang dijadwalkan secara %(frequency)s."
+msgstr "Attached is the %(title)s report scheduled %(frequency)s."
+
+msgid "Terpenuhi"
+msgstr "Fulfilled"
+
+msgid "Tersedia"
+msgstr "Available"
+
+msgid "Tidak ada data"
+msgstr "No data"
+
+msgid "Tidak ada data yang cocok."
+msgstr "No matching records found."
+
+msgid "Tidak ada pinjaman aktif untuk anggota dan koleksi ini."
+msgstr "No active loan for this patron and item."
+
+msgid "Tidak ada pinjaman aktif untuk koleksi ini."
+msgstr "There is no active loan for this item."
+
+msgid "Tidak ada pinjaman terbuka untuk eksemplar ini."
+msgstr "There is no open loan for this item."
+
+msgid "Tidak dapat diperpanjang karena ada reservasi lain."
+msgstr "Cannot renew because another patron has a hold."
+
+msgid "Tidak teratur"
+msgstr "Irregular"
+
+msgid "Token tidak valid atau data berubah."
+msgstr "Invalid token or data has changed."
+
+msgid "Token tidak valid."
+msgstr "Invalid token."
+
+msgid "Total Eksemplar"
+msgstr "Total Items"
+
+msgid "Total anggota: %(count)s"
+msgstr "Total patrons: %(count)s"
+
+msgid "Total bulan: %(count)s"
+msgstr "Total months: %(count)s"
+
+msgid "Total denda belum lunas: %(amount)s"
+msgstr "Total unpaid fines: %(amount)s"
+
+msgid "Total eksemplar: %(count)s"
+msgstr "Total items: %(count)s"
+
+msgid "Total judul: %(count)s"
+msgstr "Total titles: %(count)s"
+
+msgid "Total lokasi: %(count)s"
+msgstr "Total locations: %(count)s"
+
+msgid "Total transaksi: %(count)s"
+msgstr "Total transactions: %(count)s"
+
+msgid "Triwulanan"
+msgstr "Quarterly"
+
+msgid "URL Sampul"
+msgstr "Cover URL"
+
+msgid "URL akses harus berupa URL yang valid."
+msgstr "Access URL must be a valid URL."
+
+msgid "Ubah Langganan Terbitan"
+msgstr "Edit Serial Subscription"
+
+msgid "Ubah Pesanan %(number)s"
+msgstr "Edit Purchase Order %(number)s"
+
+msgid "Ubah Sumber Daya ERM"
+msgstr "Edit ERM Resource"
+
+msgid "Ubah Vendor"
+msgstr "Edit Vendor"
+
+msgid "Ukuran berkas melebihi batas yang diizinkan."
+msgstr "File size exceeds the allowed limit."
+
+msgid "Umum"
+msgstr "General"
+
+msgid "Unduhan Teks Lengkap"
+msgstr "Full Text Downloads"
+
+msgid "Unggah Sampul"
+msgstr "Upload Cover"
+
+msgid "Unggah ulang berkas sesuai format baru."
+msgstr "Re-upload the file according to the new format."
+
+msgid "Vendor berhasil diperbarui."
+msgstr "Vendor updated successfully."
+
+msgid "Vendor berhasil ditambahkan."
+msgstr "Vendor added successfully."
+
+msgid "Vendor tidak ditemukan."
+msgstr "Vendor not found."
+
+msgid "Vendor tidak valid."
+msgstr "Invalid vendor."
+
+msgid "Vendor wajib dipilih."
+msgstr "Vendor is required."
+
+msgid "Verb tidak valid atau tidak ada."
+msgstr "Invalid or missing verb."
+
+msgid "Volume atau nomor terbitan wajib diisi."
+msgstr "Volume or issue number is required."
+
+msgid "Waktu acuan ISO-8601 (opsional, default waktu sekarang)."
+msgstr "ISO-8601 reference time (optional, default now)."
+
+msgid "WhatsApp"
+msgstr "WhatsApp"
+
+msgid "WhatsApp belum dikonfigurasi (WHATSAPP_API_URL kosong), notifikasi dilewati."
+msgstr "WhatsApp is not configured (WHATSAPP_API_URL is empty), notifications skipped."
+
+msgid "[LibSys] Laporan terjadwal: %(name)s"
+msgstr "[LibSys] Scheduled report: %(name)s"
+
+msgid "direstriksi"
+msgstr "restricted"
+
+msgid "email maksimal 254 karakter"
+msgstr "email must be at most 254 characters"
+
+msgid "from harus kurang dari atau sama dengan until."
+msgstr "from must be less than or equal to until."
+
+msgid "identifier tidak boleh kosong."
+msgstr "identifier cannot be empty."
+
+msgid "identifier wajib diisi."
+msgstr "identifier is required."
+
+msgid "kategori anggota tidak dikenal"
+msgstr "unknown patron category"
+
+msgid "keterlambatan"
+msgstr "late"
+
+msgid "masa berlaku habis"
+msgstr "membership expired"
+
+msgid "metadataPrefix wajib diisi."
+msgstr "metadataPrefix is required."
+
+msgid "nama maksimal 255 karakter"
+msgstr "name must be at most 255 characters"
+
+msgid "nomor anggota maksimal 32 karakter"
+msgstr "member number must be at most 32 characters"
+
+msgid "nomor anggota, nama, dan email wajib diisi"
+msgstr "member number, name, and email are required"
+
+msgid "password awal minimal 8 karakter"
+msgstr "initial password must be at least 8 characters"
+
+msgid "pengganti"
+msgstr "replacement"
+
+msgid "resumptionToken tidak boleh digabung argumen lain."
+msgstr "resumptionToken cannot be combined with other arguments."
+
+msgid "seed_demo hanya untuk lingkungan development; jalankan dengan --force untuk memaksa."
+msgstr "seed_demo is only for development environments; run with --force to force it."
+
+msgid "segera"
+msgstr "soon"
+
+msgid "telepon maksimal 32 karakter"
+msgstr "phone must be at most 32 characters"
+
+msgid "tidak aktif"
+msgstr "inactive"
+
+msgid "— Pilih anggota —"
+msgstr "— Select patron —"
+
+msgid "— Pilih bibliografi —"
+msgstr "— Select bibliography —"
+
+msgid "— Pilih vendor —"
+msgstr "— Select vendor —"
+
+msgid "%(name)s wajib diisi"
+msgstr "%(name)s is required"
+
+msgid "barcode %(barcode)s sudah ada"
+msgstr "barcode %(barcode)s already exists"
+
+msgid "format angka tidak valid"
+msgstr "invalid number format"
+
+msgid "harga pengganti tidak valid"
+msgstr "invalid replacement price"
+
+msgid "kolom %(name)s maksimal %(max_length)s karakter"
+msgstr "column %(name)s must be at most %(max_length)s characters"
+
+msgid "nilai %(name)s tidak dikenal: %(value)s"
+msgstr "unknown %(name)s value: %(value)s"
+
+msgid "tahun tidak valid"
+msgstr "invalid year"

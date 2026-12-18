@@ -5,17 +5,18 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 # Permintaan ILL untuk satu judul koleksi eksternal (bukan koleksi lokal).
 class IllRequest(models.Model):
     # Pilihan status siklus hidup permintaan ILL.
     class Status(models.TextChoices):
-        REQUESTED = "requested", "Diminta"
-        SHIPPED = "shipped", "Dikirim"
-        RECEIVED = "received", "Diterima"
-        RETURNED = "returned", "Dikembalikan"
-        CANCELLED = "cancelled", "Dibatalkan"
+        REQUESTED = "requested", _("Diminta")
+        SHIPPED = "shipped", _("Dikirim")
+        RECEIVED = "received", _("Diterima")
+        RETURNED = "returned", _("Dikembalikan")
+        CANCELLED = "cancelled", _("Dibatalkan")
 
     # Anggota yang mengajukan permintaan; dilindungi agar anggota tidak terhapus.
     patron = models.ForeignKey(

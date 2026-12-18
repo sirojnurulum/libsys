@@ -4,6 +4,7 @@ from io import BytesIO
 
 from django.core.exceptions import ValidationError
 from django.db import DataError, IntegrityError, transaction
+from django.utils.translation import gettext as _
 from openpyxl import Workbook, load_workbook
 
 from core.excel import safe_excel_cell
@@ -60,7 +61,7 @@ def export_patrons_workbook() -> BytesIO:
     ws = wb.active
     # Workbook baru selalu punya sheet aktif; pastikan ke pemeriksa tipe.
     assert ws is not None
-    ws.title = "Anggota"  # nama sheet yang juga dicari saat impor
+    ws.title = _("Anggota")  # nama sheet yang juga dicari saat impor
     # Baris header; safe_excel_cell mencegah formula injection pada nilai sel
     ws.append([safe_excel_cell(value) for value in PATRON_HEADERS])
     # Data anggota diurutkan berdasarkan nomor anggota
@@ -85,13 +86,13 @@ def export_patrons_workbook() -> BytesIO:
 def _validate_lengths(*, member_no: str, full_name: str, email: str, phone: str) -> None:
     # Validasi panjang maksimum tiap kolom sesuai batas field model/User
     if len(member_no) > 32:
-        raise ValueError("nomor anggota maksimal 32 karakter")
+        raise ValueError(_("nomor anggota maksimal 32 karakter"))
     if len(full_name) > 255:
-        raise ValueError("nama maksimal 255 karakter")
+        raise ValueError(_("nama maksimal 255 karakter"))
     if len(email) > 254:
-        raise ValueError("email maksimal 254 karakter")
+        raise ValueError(_("email maksimal 254 karakter"))
     if len(phone) > 32:
-        raise ValueError("telepon maksimal 32 karakter")
+        raise ValueError(_("telepon maksimal 32 karakter"))
 
 
 def import_patrons_workbook(file, *, actor) -> PatronImportResult:
@@ -100,17 +101,17 @@ def import_patrons_workbook(file, *, actor) -> PatronImportResult:
     result = PatronImportResult()
     wb = load_workbook(file, data_only=True)  # data_only=True -> baca nilai hasil formula, bukan rumusnya
     # Pakai sheet "Anggota" bila ada, jika tidak pakai sheet aktif
-    ws = wb["Anggota"] if "Anggota" in wb.sheetnames else wb.active
+    ws = wb[_("Anggota")] if _("Anggota") in wb.sheetnames else wb.active
     # Sheet hasil pilihan harus ada sebelum nilainya dibaca.
     assert ws is not None
     rows = list(ws.values)
     if not rows:
-        raise ValueError("Berkas Excel kosong.")
+        raise ValueError(_("Berkas Excel kosong."))
     # Normalisasi header baris pertama (huruf kecil, trim) lalu petakan nama kolom -> indeksnya
     headers = [str(h).strip().lower() if h is not None else "" for h in rows[0]]
     # Kolom nomor_anggota wajib ada sebagai penanda format file yang benar
     if "nomor_anggota" not in headers:
-        raise ValueError("Kolom 'nomor_anggota' tidak ditemukan pada baris pertama.")
+        raise ValueError(_("Kolom 'nomor_anggota' tidak ditemukan pada baris pertama."))
     col = {name: idx for idx, name in enumerate(headers)}
 
     def cell(row, name):
@@ -138,17 +139,17 @@ def import_patrons_workbook(file, *, actor) -> PatronImportResult:
                     category = _text(cell(row, "kategori")) or Patron.Category.GENERAL
                     # Field wajib: nomor anggota, nama, email
                     if not member_no or not full_name or not email:
-                        raise ValueError("nomor anggota, nama, dan email wajib diisi")
+                        raise ValueError(_("nomor anggota, nama, dan email wajib diisi"))
                     # Batas panjang tiap field
                     _validate_lengths(
                         member_no=member_no, full_name=full_name, email=email, phone=phone
                     )
                     # Password awal minimal 8 karakter
                     if len(password) < 8:
-                        raise ValueError("password awal minimal 8 karakter")
+                        raise ValueError(_("password awal minimal 8 karakter"))
                     # Kategori harus salah satu nilai valid (general/student/teacher)
                     if category not in Patron.Category.values:
-                        raise ValueError("kategori anggota tidak dikenal")
+                        raise ValueError(_("kategori anggota tidak dikenal"))
                     # Parse tanggal masa berlaku (bisa datetime/date/teks ISO)
                     expires_at = _parse_date(cell(row, "masa_berlaku"))
                     # Daftarkan anggota lewat service (cek duplikasi, buat User+Patron, audit log)
@@ -166,15 +167,22 @@ def import_patrons_workbook(file, *, actor) -> PatronImportResult:
             except PatronError:
                 # Nomor anggota / email sudah terdaftar -> lewati baris
                 result.skipped += 1
-                result.errors.append(f"Baris {line_no}: nomor anggota atau email sudah dipakai.")
+                result.errors.append(
+                    _("Baris %(line)s: nomor anggota atau email sudah dipakai.")
+                    % {"line": line_no}
+                )
             except ValueError as exc:
                 # Validasi input baris (kosong/panjang/format tanggal/kategori/password) -> lewati baris
                 result.skipped += 1
-                result.errors.append(f"Baris {line_no}: {exc}.")
+                result.errors.append(
+                    _("Baris %(line)s: %(error)s.") % {"line": line_no, "error": exc}
+                )
             except (TypeError, IntegrityError, DataError, ValidationError):
                 # Data tidak valid dari sisi database/tipe -> lewati baris
                 result.skipped += 1
-                result.errors.append(f"Baris {line_no}: data tidak valid.")
+                result.errors.append(
+                    _("Baris %(line)s: data tidak valid.") % {"line": line_no}
+                )
             else:
                 # Baris berhasil didaftarkan
                 result.created += 1

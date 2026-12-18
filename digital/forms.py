@@ -4,6 +4,7 @@ from pathlib import Path
 from django import forms
 from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
+from django.utils.translation import gettext_lazy as _
 
 from .models import AllowedNetwork, EbookAsset, EbookLicense
 
@@ -55,12 +56,12 @@ class EbookForm(forms.ModelForm):
             suffix = Path(getattr(uploaded, "name", "")).suffix.lower()
             expected = {EbookAsset.Format.PDF: {".pdf"}, EbookAsset.Format.EPUB: {".epub"}}[fmt]
             if suffix not in expected:
-                self.add_error("file", "Format berkas harus sesuai: PDF (.pdf) atau EPUB (.epub).")
+                self.add_error("file", _("Format berkas harus sesuai: PDF (.pdf) atau EPUB (.epub)."))
                 return cleaned
             # Batas ukuran unggahan dari settings.
             max_bytes = settings.EBOOK_MAX_UPLOAD_BYTES
             if uploaded.size > max_bytes:
-                self.add_error("file", "Ukuran berkas melebihi batas yang diizinkan.")
+                self.add_error("file", _("Ukuran berkas melebihi batas yang diizinkan."))
                 return cleaned
             # Baca 16 byte pertama untuk cek signature/magic bytes.
             uploaded.seek(0)
@@ -68,7 +69,7 @@ class EbookForm(forms.ModelForm):
             uploaded.seek(0)
             # PDF valid harus diawali "%PDF-".
             if fmt == EbookAsset.Format.PDF and not head.startswith(b"%PDF-"):
-                self.add_error("file", "Berkas bukan PDF yang valid.")
+                self.add_error("file", _("Berkas bukan PDF yang valid."))
             elif fmt == EbookAsset.Format.EPUB:
                 # EPUB valid adalah ZIP yang memiliki META-INF/container.xml.
                 try:
@@ -76,13 +77,13 @@ class EbookForm(forms.ModelForm):
                         if "META-INF/container.xml" not in archive.namelist():
                             raise zipfile.BadZipFile
                 except (zipfile.BadZipFile, OSError):
-                    self.add_error("file", "Berkas bukan EPUB yang valid.")
+                    self.add_error("file", _("Berkas bukan EPUB yang valid."))
                 finally:
                     # Kembalikan posisi file ke awal apa pun hasilnya.
                     uploaded.seek(0)
         # Saat edit tanpa upload baru, format tidak boleh diubah tanpa unggah ulang file.
         elif self.instance and self.instance.pk and fmt and fmt != self.instance.format:
-            self.add_error("format", "Unggah ulang berkas sesuai format baru.")
+            self.add_error("format", _("Unggah ulang berkas sesuai format baru."))
         return cleaned
 
 
@@ -119,11 +120,11 @@ class EbookLicenseForm(forms.ModelForm):
     def clean_concurrent_loans(self):
         value = self.cleaned_data.get("concurrent_loans")
         if value is not None and value < 1:
-            raise forms.ValidationError("Jumlah salinan minimal 1.")
+            raise forms.ValidationError(_("Jumlah salinan minimal 1."))
         return value
 
     def clean_loan_days(self):
         value = self.cleaned_data.get("loan_days")
         if value is not None and value < 1:
-            raise forms.ValidationError("Lama pinjam minimal 1 hari.")
+            raise forms.ValidationError(_("Lama pinjam minimal 1 hari."))
         return value

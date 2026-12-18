@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from catalog.models import Item
@@ -19,20 +21,20 @@ from .services import (
 
 # Pemetaan kode error domain (ReserveError.code) -> pesan Bahasa Indonesia untuk pengguna.
 ERROR_MESSAGES = {
-    "course_not_found": "Mata kuliah tidak ditemukan.",
-    "code_required": "Kode mata kuliah wajib diisi.",
-    "name_required": "Nama mata kuliah wajib diisi.",
-    "duplicate_code": "Kode mata kuliah sudah dipakai.",
-    "reserve_item_not_found": "Eksemplar tidak ditemukan.",
-    "already_reserved": "Eksemplar sudah terdaftar pada mata kuliah ini.",
-    "invalid_loan_days": "Lama pinjam harus antara 1 dan 30 hari.",
-    "reserve_not_found": "Entri cadangan tidak ditemukan.",
+    "course_not_found": _("Mata kuliah tidak ditemukan."),
+    "code_required": _("Kode mata kuliah wajib diisi."),
+    "name_required": _("Nama mata kuliah wajib diisi."),
+    "duplicate_code": _("Kode mata kuliah sudah dipakai."),
+    "reserve_item_not_found": _("Eksemplar tidak ditemukan."),
+    "already_reserved": _("Eksemplar sudah terdaftar pada mata kuliah ini."),
+    "invalid_loan_days": _("Lama pinjam harus antara 1 dan 30 hari."),
+    "reserve_not_found": _("Entri cadangan tidak ditemukan."),
 }
 
 
 def _error_message(code: str) -> str:
     # Ambil pesan dari peta; kode tak dikenal -> pesan generik + kode.
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 def _course_payload(form: CourseForm) -> dict:
@@ -68,12 +70,12 @@ def staff_course_create(request):
             else:
                 messages.error(request, _error_message(exc.code))
         else:
-            messages.success(request, "Mata kuliah berhasil ditambahkan.")
+            messages.success(request, _("Mata kuliah berhasil ditambahkan."))
             return redirect("staff_course_detail", pk=course.pk)
     return render(
         request,
         "staff/reserves_course_form.html",
-        {"form": form, "heading": "Tambah Mata Kuliah", "course": None},
+        {"form": form, "heading": _("Tambah Mata Kuliah"), "course": None},
     )
 
 
@@ -106,12 +108,12 @@ def staff_course_edit(request, pk: int):
             else:
                 messages.error(request, _error_message(exc.code))
         else:
-            messages.success(request, "Mata kuliah berhasil diperbarui.")
+            messages.success(request, _("Mata kuliah berhasil diperbarui."))
             return redirect("staff_course_detail", pk=course.pk)
     return render(
         request,
         "staff/reserves_course_form.html",
-        {"form": form, "heading": "Ubah Mata Kuliah", "course": course},
+        {"form": form, "heading": _("Ubah Mata Kuliah"), "course": course},
     )
 
 
@@ -139,7 +141,7 @@ def staff_course_reserve_add(request, course_pk: int):
         messages.error(request, _error_message(exc.code))
     else:
         messages.success(
-            request, "Eksemplar berhasil ditambahkan ke daftar cadangan mata kuliah."
+            request, _("Eksemplar berhasil ditambahkan ke daftar cadangan mata kuliah.")
         )
     return redirect("staff_course_detail", pk=course.pk)
 
@@ -151,7 +153,7 @@ def staff_course_reserve_remove(request, pk: int):
     reserve = get_object_or_404(CourseReserve, pk=pk)
     course_pk = reserve.course_id
     remove_reserve_item(reserve.pk, actor=request.user)
-    messages.success(request, "Eksemplar berhasil dihapus dari daftar cadangan.")
+    messages.success(request, _("Eksemplar berhasil dihapus dari daftar cadangan."))
     return redirect("staff_course_detail", pk=course_pk)
 
 

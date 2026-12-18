@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -22,21 +23,21 @@ class ErmResource(models.Model):
         E_BOOK = "e_book", "E-Book"
         DATABASE = "database", "Database"
         E_JOURNAL = "e_journal", "E-Journal"
-        WEBSITE = "website", "Situs Web"
+        WEBSITE = "website", _("Situs Web")
 
     # Status lisensi yang tercatat pada data sumber daya.
     class LicenseStatus(models.TextChoices):
-        ACTIVE = "active", "Aktif"
-        EXPIRING = "expiring", "Akan Berakhir"
-        EXPIRED = "expired", "Kedaluwarsa"
-        CANCELLED = "cancelled", "Dibatalkan"
+        ACTIVE = "active", _("Aktif")
+        EXPIRING = "expiring", _("Akan Berakhir")
+        EXPIRED = "expired", _("Kedaluwarsa")
+        CANCELLED = "cancelled", _("Dibatalkan")
 
     # Label Bahasa Indonesia untuk status lisensi turunan (license_state).
     STATE_LABELS = {
-        "active": "Aktif",
-        "expiring": "Akan Berakhir",
-        "expired": "Kedaluwarsa",
-        "cancelled": "Dibatalkan",
+        "active": _("Aktif"),
+        "expiring": _("Akan Berakhir"),
+        "expired": _("Kedaluwarsa"),
+        "cancelled": _("Dibatalkan"),
     }
 
     # Identitas sumber daya: judul, penyedia, jenis, dan nomor identitas (ISSN/ISBN/URL).
@@ -109,7 +110,7 @@ class ErmResource(models.Model):
     def license_state_display(self) -> str:
         # Label Bahasa Indonesia untuk status lisensi efektif saat ini.
         state = self.license_state()
-        return self.STATE_LABELS.get(state, state)
+        return str(self.STATE_LABELS.get(state, state))
 
     def __str__(self):
         return self.title
@@ -120,8 +121,8 @@ class EUsageRecord(models.Model):
     # Metrik penggunaan yang dicatat.
     class Metric(models.TextChoices):
         SEARCHES = "searches", "Pencarian"
-        FULL_TEXT_DOWNLOADS = "full_text_downloads", "Unduhan Teks Lengkap"
-        RECORD_VIEWS = "record_views", "Tampilan Rekaman"
+        FULL_TEXT_DOWNLOADS = "full_text_downloads", _("Unduhan Teks Lengkap")
+        RECORD_VIEWS = "record_views", _("Tampilan Rekaman")
 
     # Sumber daya induk; data penggunaan ikut terhapus bila resource dihapus.
     resource = models.ForeignKey(

@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from .models import Patron
 from .services import PatronError, register_patron
@@ -11,19 +12,19 @@ from .services import PatronError, register_patron
 class PatronRegistrationForm(forms.Form):
     # Form pendaftaran anggota oleh petugas. Validasi field dasar dilakukan Django,
     # sedangkan duplikasi & pembuatan User+Patron didelegasikan ke service register_patron.
-    member_no = forms.CharField(label="Nomor anggota", max_length=32)
-    full_name = forms.CharField(label="Nama lengkap", max_length=255)
-    email = forms.EmailField(label="Email")
-    phone = forms.CharField(label="Telepon", max_length=32, required=False)  # telepon opsional
-    category = forms.ChoiceField(label="Kategori", choices=Patron.Category.choices)
+    member_no = forms.CharField(label=_("Nomor anggota"), max_length=32)
+    full_name = forms.CharField(label=_("Nama lengkap"), max_length=255)
+    email = forms.EmailField(label=_("Email"))
+    phone = forms.CharField(label=_("Telepon"), max_length=32, required=False)  # telepon opsional
+    category = forms.ChoiceField(label=_("Kategori"), choices=Patron.Category.choices)
     membership_expires_at = forms.DateField(
-        label="Masa berlaku", widget=forms.DateInput(attrs={"type": "date"})
+        label=_("Masa berlaku"), widget=forms.DateInput(attrs={"type": "date"})
     )
     initial_password = forms.CharField(
-        label="Password awal", widget=forms.PasswordInput, min_length=8
+        label=_("Password awal"), widget=forms.PasswordInput, min_length=8
     )  # password awal minimal 8 karakter
     history_retention_opt_in = forms.BooleanField(
-        label="Simpan riwayat pinjam pribadi", required=False
+        label=_("Simpan riwayat pinjam pribadi"), required=False
     )  # opsional: izin anggota menyimpan riwayat pinjam
 
     def __init__(self, *args, actor=None, **kwargs):
@@ -60,18 +61,18 @@ class PatronRegistrationForm(forms.Form):
             )
         except PatronError as exc:
             # Ubah error domain menjadi ValidationError form agar tampil di halaman
-            message = "Nomor anggota sudah dipakai." if exc.code == "duplicate_member_no" else "Email sudah dipakai."
+            message = _("Nomor anggota sudah dipakai.") if exc.code == "duplicate_member_no" else _("Email sudah dipakai.")
             raise forms.ValidationError(message)
 
 
 class MemberLoginForm(AuthenticationForm):
     # Form login anggota: boleh memasukkan nomor anggota ATAU email sebagai username.
     username = forms.CharField(
-        label="Nomor anggota atau email",
+        label=_("Nomor anggota atau email"),
         widget=forms.TextInput(attrs={"data-testid": "member-login-username-input"}),
     )
     password = forms.CharField(
-        label="Password",
+        label=_("Password"),
         strip=False,
         widget=forms.PasswordInput(attrs={"data-testid": "member-login-password-input"}),
     )  # strip=False agar spasi di password tidak dipotong
@@ -101,11 +102,11 @@ class MemberLoginForm(AuthenticationForm):
 class RestrictionForm(forms.Form):
     # Form sederhana untuk petugas menambah restriksi pada anggota.
     reason = forms.CharField(
-        label="Alasan restriksi",
+        label=_("Alasan restriksi"),
         widget=forms.TextInput(attrs={"data-testid": "restriction-reason-input"}),
     )
     expires_at = forms.DateField(
-        label="Berlaku sampai (opsional)",
+        label=_("Berlaku sampai (opsional)"),
         required=False,  # kosong = restriksi tanpa batas waktu
         widget=forms.DateInput(
             attrs={"type": "date", "data-testid": "restriction-expires-input"}

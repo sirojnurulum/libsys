@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from core.audit import log_action
@@ -22,22 +24,22 @@ from .services import (
 
 # Pemetaan kode error domain (AcquisitionError.code) -> pesan Bahasa Indonesia untuk pengguna.
 ERROR_MESSAGES = {
-    "order_not_found": "Pesanan pembelian tidak ditemukan.",
-    "line_not_found": "Baris pesanan tidak ditemukan.",
-    "vendor_not_found": "Vendor tidak ditemukan.",
-    "duplicate_number": "Nomor pesanan sudah dipakai.",
-    "number_required": "Nomor pesanan wajib diisi.",
-    "invalid_status": "Status pesanan tidak mengizinkan aksi ini.",
-    "title_required": "Judul baris pesanan wajib diisi.",
-    "invalid_quantity": "Jumlah harus minimal 1.",
-    "invalid_price": "Harga satuan tidak boleh negatif.",
-    "bib_not_found": "Judul katalog tidak ditemukan.",
+    "order_not_found": _("Pesanan pembelian tidak ditemukan."),
+    "line_not_found": _("Baris pesanan tidak ditemukan."),
+    "vendor_not_found": _("Vendor tidak ditemukan."),
+    "duplicate_number": _("Nomor pesanan sudah dipakai."),
+    "number_required": _("Nomor pesanan wajib diisi."),
+    "invalid_status": _("Status pesanan tidak mengizinkan aksi ini."),
+    "title_required": _("Judul baris pesanan wajib diisi."),
+    "invalid_quantity": _("Jumlah harus minimal 1."),
+    "invalid_price": _("Harga satuan tidak boleh negatif."),
+    "bib_not_found": _("Judul katalog tidak ditemukan."),
 }
 
 
 def _error_message(code: str) -> str:
     # Ambil pesan dari peta; kode tak dikenal -> pesan generik + kode.
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 def _redirect_po_detail(pk):
@@ -64,12 +66,12 @@ def staff_vendor_create(request):
             entity=vendor,
             metadata={"name": vendor.name},
         )
-        messages.success(request, "Vendor berhasil ditambahkan.")
+        messages.success(request, _("Vendor berhasil ditambahkan."))
         return redirect("staff_vendor_list")
     return render(
         request,
         "staff/acquisitions_vendor_form.html",
-        {"form": form, "heading": "Tambah Vendor", "back_url": "/staf/akuisisi/vendor/"},
+        {"form": form, "heading": _("Tambah Vendor"), "back_url": "/staf/akuisisi/vendor/"},
     )
 
 
@@ -86,14 +88,14 @@ def staff_vendor_edit(request, pk: int):
             entity=vendor,
             metadata={"name": vendor.name},
         )
-        messages.success(request, "Vendor berhasil diperbarui.")
+        messages.success(request, _("Vendor berhasil diperbarui."))
         return redirect("staff_vendor_list")
     return render(
         request,
         "staff/acquisitions_vendor_form.html",
         {
             "form": form,
-            "heading": "Ubah Vendor",
+            "heading": _("Ubah Vendor"),
             "vendor": vendor,
             "back_url": "/staf/akuisisi/vendor/",
         },
@@ -129,12 +131,12 @@ def staff_po_create(request):
         except AcquisitionError as exc:
             form.add_error(None, _error_message(exc.code))
         else:
-            messages.success(request, f"Pesanan {order.number} berhasil dibuat.")
+            messages.success(request, gettext("Pesanan %(number)s berhasil dibuat.") % {"number": order.number})
             return _redirect_po_detail(order.pk)
     return render(
         request,
         "staff/acquisitions_po_form.html",
-        {"form": form, "heading": "Buat Pesanan Pembelian", "back_url": "/staf/akuisisi/pesanan/"},
+        {"form": form, "heading": _("Buat Pesanan Pembelian"), "back_url": "/staf/akuisisi/pesanan/"},
     )
 
 
@@ -162,14 +164,14 @@ def staff_po_edit(request, pk: int):
         except AcquisitionError as exc:
             form.add_error(None, _error_message(exc.code))
         else:
-            messages.success(request, f"Pesanan {order.number} berhasil diperbarui.")
+            messages.success(request, gettext("Pesanan %(number)s berhasil diperbarui.") % {"number": order.number})
             return _redirect_po_detail(order.pk)
     return render(
         request,
         "staff/acquisitions_po_form.html",
         {
             "form": form,
-            "heading": f"Ubah Pesanan {order.number}",
+            "heading": gettext("Ubah Pesanan %(number)s") % {"number": order.number},
             "order": order,
             "back_url": f"/staf/akuisisi/pesanan/{order.pk}/",
         },
@@ -218,7 +220,7 @@ def staff_po_line_add(request, pk: int):
         except AcquisitionError as exc:
             messages.error(request, _error_message(exc.code))
         else:
-            messages.success(request, "Baris pesanan berhasil ditambahkan.")
+            messages.success(request, _("Baris pesanan berhasil ditambahkan."))
     else:
         # Tampilkan error validasi form pertama dalam Bahasa Indonesia.
         first_error = next(iter(form.errors.values()))[0]
@@ -237,7 +239,7 @@ def staff_po_line_remove(request, line_pk: int):
     except AcquisitionError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Baris pesanan berhasil dihapus.")
+        messages.success(request, _("Baris pesanan berhasil dihapus."))
     return _redirect_po_detail(order_id)
 
 
@@ -251,7 +253,7 @@ def staff_po_order(request, pk: int):
     except AcquisitionError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, f"Pesanan {order.number} ditandai sudah dipesan.")
+        messages.success(request, gettext("Pesanan %(number)s ditandai sudah dipesan.") % {"number": order.number})
     return _redirect_po_detail(order.pk)
 
 
@@ -267,7 +269,7 @@ def staff_po_receive(request, pk: int):
     else:
         messages.success(
             request,
-            f"Pesanan {received.number} diterima; eksemplar koleksi telah dibuat.",
+            gettext("Pesanan %(number)s diterima; eksemplar koleksi telah dibuat.") % {"number": received.number},
         )
     return _redirect_po_detail(order.pk)
 
@@ -282,5 +284,5 @@ def staff_po_cancel(request, pk: int):
     except AcquisitionError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, f"Pesanan {order.number} dibatalkan.")
+        messages.success(request, gettext("Pesanan %(number)s dibatalkan.") % {"number": order.number})
     return _redirect_po_detail(order.pk)

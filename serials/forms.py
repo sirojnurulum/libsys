@@ -2,6 +2,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from catalog.models import BibliographicRecord
 
@@ -24,15 +25,15 @@ class SerialSubscriptionForm(forms.ModelForm):
             "notes",
         ]
         labels = {
-            "bib": "Bibliografi",
-            "vendor_name": "Vendor",
+            "bib": _("Bibliografi"),
+            "vendor_name": _("Vendor"),
             "issn": "ISSN",
-            "frequency": "Frekuensi",
-            "start_date": "Tanggal mulai",
-            "end_date": "Tanggal akhir",
-            "claim_after_days": "Batas klaim (hari)",
-            "is_active": "Aktif",
-            "notes": "Catatan",
+            "frequency": _("Frekuensi"),
+            "start_date": _("Tanggal mulai"),
+            "end_date": _("Tanggal akhir"),
+            "claim_after_days": _("Batas klaim (hari)"),
+            "is_active": _("Aktif"),
+            "notes": _("Catatan"),
         }
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),
@@ -46,7 +47,7 @@ class SerialSubscriptionForm(forms.ModelForm):
         bib_field = self.fields["bib"]
         assert isinstance(bib_field, forms.ModelChoiceField)
         bib_field.queryset = BibliographicRecord.objects.order_by("title", "id")
-        bib_field.empty_label = "— Pilih bibliografi —"
+        bib_field.empty_label = _("— Pilih bibliografi —")
         self.fields["end_date"].required = False
         if not self.instance.pk:
             # Default tanggal mulai = hari ini (waktu lokal) untuk data baru.
@@ -54,28 +55,28 @@ class SerialSubscriptionForm(forms.ModelForm):
         # Pesan validasi Bahasa Indonesia untuk field penting.
         self.fields["bib"].error_messages.update(
             {
-                "required": "Bibliografi wajib dipilih.",
-                "invalid_choice": "Bibliografi tidak valid.",
+                "required": _("Bibliografi wajib dipilih."),
+                "invalid_choice": _("Bibliografi tidak valid."),
             }
         )
         self.fields["frequency"].error_messages.update(
             {
-                "required": "Frekuensi wajib dipilih.",
-                "invalid_choice": "Frekuensi tidak valid.",
+                "required": _("Frekuensi wajib dipilih."),
+                "invalid_choice": _("Frekuensi tidak valid."),
             }
         )
         self.fields["start_date"].error_messages.update(
             {
-                "required": "Tanggal mulai wajib diisi.",
-                "invalid": "Tanggal mulai tidak valid.",
+                "required": _("Tanggal mulai wajib diisi."),
+                "invalid": _("Tanggal mulai tidak valid."),
             }
         )
-        self.fields["end_date"].error_messages.update({"invalid": "Tanggal akhir tidak valid."})
+        self.fields["end_date"].error_messages.update({"invalid": _("Tanggal akhir tidak valid.")})
         self.fields["claim_after_days"].error_messages.update(
             {
-                "required": "Batas klaim wajib diisi.",
-                "invalid": "Batas klaim harus berupa angka.",
-                "min_value": "Batas klaim tidak boleh negatif.",
+                "required": _("Batas klaim wajib diisi."),
+                "invalid": _("Batas klaim harus berupa angka."),
+                "min_value": _("Batas klaim tidak boleh negatif."),
             }
         )
         # Pasang data-testid pada tiap widget agar mudah diuji otomatis.
@@ -107,7 +108,7 @@ class SerialSubscriptionForm(forms.ModelForm):
         end_date = cleaned_data.get("end_date")
         # Tanggal akhir bila diisi tidak boleh mendahului tanggal mulai.
         if start_date and end_date and end_date < start_date:
-            self.add_error("end_date", "Tanggal akhir tidak boleh sebelum tanggal mulai.")
+            self.add_error("end_date", _("Tanggal akhir tidak boleh sebelum tanggal mulai."))
         return cleaned_data
 
 
@@ -117,10 +118,10 @@ class SerialIssueForm(forms.ModelForm):
         model = SerialIssue
         fields = ["volume", "issue_number", "expected_date", "notes"]
         labels = {
-            "volume": "Volume",
-            "issue_number": "Nomor terbitan",
-            "expected_date": "Tanggal perkiraan",
-            "notes": "Catatan",
+            "volume": _("Volume"),
+            "issue_number": _("Nomor terbitan"),
+            "expected_date": _("Tanggal perkiraan"),
+            "notes": _("Catatan"),
         }
         widgets = {
             "expected_date": forms.DateInput(attrs={"type": "date"}),
@@ -131,8 +132,8 @@ class SerialIssueForm(forms.ModelForm):
         # Pesan validasi Bahasa Indonesia.
         self.fields["expected_date"].error_messages.update(
             {
-                "required": "Tanggal perkiraan wajib diisi.",
-                "invalid": "Tanggal perkiraan tidak valid.",
+                "required": _("Tanggal perkiraan wajib diisi."),
+                "invalid": _("Tanggal perkiraan tidak valid."),
             }
         )
         # Pasang data-testid pada tiap widget.
@@ -153,5 +154,5 @@ class SerialIssueForm(forms.ModelForm):
         cleaned_data["volume"] = volume
         cleaned_data["issue_number"] = issue_number
         if not volume and not issue_number:
-            raise ValidationError("Volume atau nomor terbitan wajib diisi.")
+            raise ValidationError(_("Volume atau nomor terbitan wajib diisi."))
         return cleaned_data

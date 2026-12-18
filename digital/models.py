@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -17,7 +18,7 @@ def validate_cidr(value: str) -> None:
         ipaddress.ip_network(value, strict=False)
     except ValueError as exc:
         # Ubah ValueError menjadi ValidationError agar tampil di form/model.
-        raise ValidationError("Format CIDR tidak valid (contoh: 192.168.1.0/24).") from exc
+        raise ValidationError(_("Format CIDR tidak valid (contoh: 192.168.1.0/24).")) from exc
 
 
 # Daftar jaringan IP yang diizinkan mengakses e-book (akses dalam perpustakaan).
@@ -44,19 +45,19 @@ class EbookAsset(models.Model):
 
     # Kategori koleksi e-book.
     class Category(models.TextChoices):
-        GENERAL = "umum", "Umum"
-        REFERENCE = "referensi", "Referensi"
-        JOURNAL = "jurnal_ilmiah", "Jurnal Ilmiah"
-        CHILDREN = "anak", "Anak"
+        GENERAL = "umum", _("Umum")
+        REFERENCE = "referensi", _("Referensi")
+        JOURNAL = "jurnal_ilmiah", _("Jurnal Ilmiah")
+        CHILDREN = "anak", _("Anak")
 
     # Format berkas yang didukung.
     class Format(models.TextChoices):
-        PDF = "pdf", "PDF"
+        PDF = "pdf", _("PDF")
         EPUB = "epub", "EPUB"
 
     # Cakupan akses: saat ini hanya boleh dibaca di dalam perpustakaan.
     class AccessScope(models.TextChoices):
-        IN_LIBRARY_ONLY = "in_library_only", "Hanya di dalam perpustakaan"
+        IN_LIBRARY_ONLY = "in_library_only", _("Hanya di dalam perpustakaan")
 
     # Metadata bibliografi e-book.
     title = models.CharField(max_length=255)

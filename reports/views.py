@@ -12,6 +12,7 @@ from django.shortcuts import render
 
 # Import timezone untuk batas lokal hari/bulan.
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 # Import model katalog untuk KPI koleksi.
 from catalog.models import BibliographicRecord, Item
@@ -66,7 +67,7 @@ def _dashboard_metrics():
     tz = timezone.get_current_timezone()
     month_starts = []
     cursor = today.replace(day=1)
-    for _ in range(5):
+    for _i in range(5):
         month_starts.append(cursor)
         cursor = (cursor - timedelta(days=1)).replace(day=1)
     month_starts.reverse()
@@ -128,7 +129,7 @@ def report_export(request, slug: str):
     fmt = request.GET.get("format", "xlsx")
     # Hanya xlsx/pdf yang diterima.
     if fmt not in ("xlsx", "pdf"):
-        return HttpResponseBadRequest("Format ekspor harus xlsx atau pdf.")
+        return HttpResponseBadRequest(_("Format ekspor harus xlsx atau pdf."))
     try:
         # Bangun ReportSpec dari slug & query string.
         spec = get_report(slug, request.GET)

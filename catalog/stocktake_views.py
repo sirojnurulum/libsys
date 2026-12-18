@@ -1,5 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from core.decorators import staff_permission_required
@@ -15,21 +17,21 @@ from .stocktake import (
 
 # Pemetaan kode error StocktakeError -> pesan Bahasa Indonesia untuk ditampilkan.
 ERROR_MESSAGES = {
-    "invalid_name": "Nama stock opname wajib diisi.",
-    "barcode_required": "Barcode wajib dipindai.",
-    "session_not_found": "Sesi stock opname tidak ditemukan.",
-    "session_closed": "Sesi stock opname sudah selesai.",
-    "already_scanned": "Barcode ini sudah dipindai pada sesi ini.",
-    "name_too_long": "Nama stock opname terlalu panjang (maksimal 150 karakter).",
-    "location_too_long": "Kode lokasi terlalu panjang (maksimal 64 karakter).",
-    "location_not_found": "Kode lokasi tidak ditemukan pada koleksi.",
-    "barcode_too_long": "Barcode terlalu panjang (maksimal 64 karakter).",
+    "invalid_name": _("Nama stock opname wajib diisi."),
+    "barcode_required": _("Barcode wajib dipindai."),
+    "session_not_found": _("Sesi stock opname tidak ditemukan."),
+    "session_closed": _("Sesi stock opname sudah selesai."),
+    "already_scanned": _("Barcode ini sudah dipindai pada sesi ini."),
+    "name_too_long": _("Nama stock opname terlalu panjang (maksimal 150 karakter)."),
+    "location_too_long": _("Kode lokasi terlalu panjang (maksimal 64 karakter)."),
+    "location_not_found": _("Kode lokasi tidak ditemukan pada koleksi."),
+    "barcode_too_long": _("Barcode terlalu panjang (maksimal 64 karakter)."),
 }
 
 
 def _error_message(code: str) -> str:
     # Ambil pesan berdasarkan kode; fallback pesan generik bila kode tak terdaftar.
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 # Daftar sesi stock opname (khusus staf dengan permission stocktake).
@@ -59,7 +61,7 @@ def staff_stocktake_create(request):
             messages.error(request, _error_message(exc.code))
         else:
             # Sukses: beri notifikasi dan arahkan ke detail sesi.
-            messages.success(request, "Sesi stock opname berhasil dibuat.")
+            messages.success(request, _("Sesi stock opname berhasil dibuat."))
             return redirect("staff_stocktake_detail", pk=session.pk)
     else:
         # GET: reset nilai awal form.
@@ -152,7 +154,7 @@ def staff_stocktake_scan(request, pk: int):
     except StocktakeError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Barcode dicatat.")
+        messages.success(request, _("Barcode dicatat."))
     # Kembali ke halaman detail sesi.
     return redirect("staff_stocktake_detail", pk=session.pk)
 
@@ -169,5 +171,5 @@ def staff_stocktake_complete(request, pk: int):
     except StocktakeError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Sesi stock opname diselesaikan.")
+        messages.success(request, _("Sesi stock opname diselesaikan."))
     return redirect("staff_stocktake_detail", pk=session.pk)

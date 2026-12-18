@@ -185,3 +185,12 @@ def test_staff_pages_have_no_template_syntax_error_in_both_languages():
             response = client.get(path, HTTP_ACCEPT_LANGUAGE=language)
             assert response.status_code == 200, (language, path)
             assert b"TemplateSyntaxError" not in response.content
+
+# Fixture: pulihkan bahasa aktif ke default (id) setelah tiap test i18n agar
+# tidak bocor ke test lain yang memanggil command/helper tanpa HTTP request.
+@pytest.fixture(autouse=True)
+def _reset_active_language():
+    yield
+    from django.utils import translation
+
+    translation.activate(settings.LANGUAGE_CODE)

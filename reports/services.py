@@ -21,6 +21,8 @@ from django.db.models import Count, Q
 
 # Import timezone untuk batas lokal hari/bulan.
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
 # Import model katalog untuk laporan koleksi.
 from catalog.models import BibliographicRecord, Item
@@ -60,15 +62,15 @@ class ReportSpec:
 
 # Daftar laporan yang tersedia: slug -> judul.
 REPORT_TITLES = {
-    "koleksi": "Laporan Koleksi",
-    "koleksi_lokasi": "Ringkasan Koleksi per Lokasi",
-    "sirkulasi": "Laporan Sirkulasi",
-    "sirkulasi_bulanan": "Rekap Sirkulasi Bulanan",
-    "keterlambatan": "Laporan Keterlambatan",
-    "denda": "Laporan Denda",
-    "anggota": "Laporan Anggota",
-    "anggota_aktif": "Anggota Aktif",
-    "populer": "Buku Populer",
+    "koleksi": _lazy("Laporan Koleksi"),
+    "koleksi_lokasi": _lazy("Ringkasan Koleksi per Lokasi"),
+    "sirkulasi": _lazy("Laporan Sirkulasi"),
+    "sirkulasi_bulanan": _lazy("Rekap Sirkulasi Bulanan"),
+    "keterlambatan": _lazy("Laporan Keterlambatan"),
+    "denda": _lazy("Laporan Denda"),
+    "anggota": _lazy("Laporan Anggota"),
+    "anggota_aktif": _lazy("Anggota Aktif"),
+    "populer": _lazy("Buku Populer"),
 }
 
 
@@ -88,7 +90,7 @@ def _parse_date(value: str | None) -> date | None:
         return date.fromisoformat(value)
     # Format salah -> ValueError dengan pesan ramah pengguna.
     except ValueError as exc:
-        raise ValueError("Tanggal tidak valid (gunakan format YYYY-MM-DD).") from exc
+        raise ValueError(_("Tanggal tidak valid (gunakan format YYYY-MM-DD).")) from exc
 
 
 # Ubah rentang tanggal lokal [start, end] menjadi batas datetime lokal [start_dt, end_dt).
@@ -127,10 +129,10 @@ def _koleksi() -> ReportSpec:
     # Kembalikan spesifikasi laporan koleksi.
     return ReportSpec(
         "koleksi",
-        "Laporan Koleksi",
-        ["Judul", "Pengarang", "Tahun", "Total Eksemplar", "Tersedia"],
+        _("Laporan Koleksi"),
+        [_("Judul"), _("Pengarang"), _("Tahun"), _("Total Eksemplar"), _("Tersedia")],
         rows,
-        summary=[f"Total judul: {records.count()}"],
+        summary=[_("Total judul: %(count)s") % {"count": records.count()}],
     )
 
 
@@ -167,10 +169,10 @@ def _sirkulasi(params) -> ReportSpec:
     # Kembalikan spesifikasi laporan sirkulasi (mendukung filter tanggal).
     return ReportSpec(
         "sirkulasi",
-        "Laporan Sirkulasi",
-        ["Tanggal Pinjam", "Judul", "Barcode", "Anggota", "Jatuh Tempo", "Tanggal Kembali"],
+        _("Laporan Sirkulasi"),
+        [_("Tanggal Pinjam"), _("Judul"), _("Barcode"), _("Anggota"), _("Jatuh Tempo"), _("Tanggal Kembali")],
         rows,
-        summary=[f"Total transaksi: {len(rows)}"],
+        summary=[_("Total transaksi: %(count)s") % {"count": len(rows)}],
         date_filter=True,
     )
 
@@ -205,10 +207,10 @@ def _keterlambatan() -> ReportSpec:
     # Kembalikan spesifikasi laporan keterlambatan.
     return ReportSpec(
         "keterlambatan",
-        "Laporan Keterlambatan",
-        ["Judul", "Barcode", "Anggota", "Nomor Anggota", "Jatuh Tempo", "Hari Terlambat"],
+        _("Laporan Keterlambatan"),
+        [_("Judul"), _("Barcode"), _("Anggota"), _("Nomor Anggota"), _("Jatuh Tempo"), _("Hari Terlambat")],
         rows,
-        summary=[f"Jumlah pinjaman terlambat: {len(rows)}"],
+        summary=[_("Jumlah pinjaman terlambat: %(count)s") % {"count": len(rows)}],
     )
 
 
@@ -233,16 +235,25 @@ def _denda() -> ReportSpec:
                 fine.get_reason_display(),
                 # Nominal terformat Rupiah.
                 _rupiah(fine.amount_cents),
-                "Lunas" if fine.paid_at else "Belum lunas",
+                _("Lunas") if fine.paid_at else _("Belum lunas"),
             ]
         )
     # Kembalikan spesifikasi laporan denda.
     return ReportSpec(
         "denda",
-        "Laporan Denda",
-        ["Tanggal", "Anggota", "Nomor Anggota", "Alasan", "Nominal", "Status"],
+        _("Laporan Denda"),
+        [
+            _("Tanggal"),
+            _("Anggota"),
+            _("Nomor Anggota"),
+            _("Alasan"),
+            _("Nominal"),
+            _("Status"),
+        ],
         rows,
-        summary=[f"Total denda belum lunas: {_rupiah(outstanding)}"],
+        summary=[
+            _("Total denda belum lunas: %(amount)s") % {"amount": _rupiah(outstanding)}
+        ],
     )
 
 
@@ -257,18 +268,25 @@ def _anggota() -> ReportSpec:
             p.full_name,
             p.get_category_display(),
             p.membership_expires_at,
-            "Aktif" if p.is_active else "Nonaktif",
-            "Ya" if p.history_retention_opt_in else "Tidak",
+            _("Aktif") if p.is_active else _("Nonaktif"),
+            _("Ya") if p.history_retention_opt_in else _("Tidak"),
         ]
         for p in patrons
     ]
     # Kembalikan spesifikasi laporan anggota.
     return ReportSpec(
         "anggota",
-        "Laporan Anggota",
-        ["Nomor Anggota", "Nama", "Kategori", "Masa Berlaku", "Status", "Simpan Riwayat"],
+        _("Laporan Anggota"),
+        [
+            _("Nomor Anggota"),
+            _("Nama"),
+            _("Kategori"),
+            _("Masa Berlaku"),
+            _("Status"),
+            _("Simpan Riwayat"),
+        ],
         rows,
-        summary=[f"Total anggota: {len(rows)}"],
+        summary=[_("Total anggota: %(count)s") % {"count": len(rows)}],
     )
 
 
@@ -297,10 +315,10 @@ def _populer(params) -> ReportSpec:
     # Kembalikan spesifikasi buku populer (mendukung filter tanggal).
     return ReportSpec(
         "populer",
-        "Buku Populer",
-        ["Judul", "Pengarang", "Jumlah Pinjam"],
+        _("Buku Populer"),
+        [_("Judul"), _("Pengarang"), _("Jumlah Pinjam")],
         rows,
-        summary=[f"Jumlah judul dipinjam: {len(rows)}"],
+        summary=[_("Jumlah judul dipinjam: %(count)s") % {"count": len(rows)}],
         date_filter=True,
     )
 
@@ -328,15 +346,24 @@ def _koleksi_lokasi() -> ReportSpec:
         other = total - available - on_loan
         total_all += total
         # Lokasi kosong diberi label yang mudah dipahami.
-        location = group["location_code"] or "(Tanpa lokasi)"
+        location = group["location_code"] or _("(Tanpa lokasi)")
         rows.append([location, total, available, on_loan, other])
     # Kembalikan spesifikasi laporan koleksi per lokasi.
     return ReportSpec(
         "koleksi_lokasi",
-        "Ringkasan Koleksi per Lokasi",
-        ["Lokasi", "Total Eksemplar", "Tersedia", "Dipinjam", "Lainnya"],
+        _("Ringkasan Koleksi per Lokasi"),
+        [
+            _("Lokasi"),
+            _("Total Eksemplar"),
+            _("Tersedia"),
+            _("Dipinjam"),
+            _("Lainnya"),
+        ],
         rows,
-        summary=[f"Total lokasi: {len(rows)}", f"Total eksemplar: {total_all}"],
+        summary=[
+            _("Total lokasi: %(count)s") % {"count": len(rows)},
+            _("Total eksemplar: %(count)s") % {"count": total_all},
+        ],
     )
 
 
@@ -384,10 +411,10 @@ def _sirkulasi_bulanan(params) -> ReportSpec:
     # Kembalikan spesifikasi laporan (mendukung filter tanggal).
     return ReportSpec(
         "sirkulasi_bulanan",
-        "Rekap Sirkulasi Bulanan",
-        ["Bulan", "Jumlah Pinjam", "Jumlah Kembali", "Terlambat"],
+        _("Rekap Sirkulasi Bulanan"),
+        [_("Bulan"), _("Jumlah Pinjam"), _("Jumlah Kembali"), _("Terlambat")],
         rows,
-        summary=[f"Total bulan: {len(rows)}"],
+        summary=[_("Total bulan: %(count)s") % {"count": len(rows)}],
         date_filter=True,
     )
 
@@ -423,10 +450,18 @@ def _anggota_aktif() -> ReportSpec:
     # Kembalikan spesifikasi laporan anggota aktif.
     return ReportSpec(
         "anggota_aktif",
-        "Anggota Aktif",
-        ["Nomor Anggota", "Nama", "Kategori", "Pinjaman Aktif", "Terlambat"],
+        _("Anggota Aktif"),
+        [
+            _("Nomor Anggota"),
+            _("Nama"),
+            _("Kategori"),
+            _("Pinjaman Aktif"),
+            _("Terlambat"),
+        ],
         rows,
-        summary=[f"Anggota aktif dengan pinjaman: {len(rows)}"],
+        summary=[
+            _("Anggota aktif dengan pinjaman: %(count)s") % {"count": len(rows)}
+        ],
     )
 
 
@@ -525,11 +560,14 @@ def run_scheduled_exports(now: datetime | None = None) -> dict:
             if recipients:
                 # EmailMessage dipakai karena send_mail tidak mendukung lampiran biner.
                 email_message = EmailMessage(
-                    subject=f"[LibSys] Laporan terjadwal: {schedule.name}",
-                    body=(
-                        f"Terlampir laporan {spec.title} yang dijadwalkan "
-                        f"secara {schedule.get_frequency_display().lower()}."
-                    ),
+                    subject=_("[LibSys] Laporan terjadwal: %(name)s") % {"name": schedule.name},
+                    body=_(
+                        "Terlampir laporan %(title)s yang dijadwalkan secara %(frequency)s."
+                    )
+                    % {
+                        "title": spec.title,
+                        "frequency": schedule.get_frequency_display().lower(),
+                    },
                     from_email=settings.DEFAULT_FROM_EMAIL,
                     to=recipients,
                 )

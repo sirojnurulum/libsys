@@ -1,6 +1,7 @@
 # Form modul ILL: form pengajuan permintaan dan form penerimaan (tanggal jatuh tempo).
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 
 from patrons.models import Patron
 
@@ -11,19 +12,19 @@ class IllRequestForm(forms.ModelForm):
     # Form pengajuan permintaan ILL oleh staf.
     patron = forms.ModelChoiceField(
         queryset=Patron.objects.none(),
-        label="Anggota",
-        empty_label="— Pilih anggota —",
+        label=_("Anggota"),
+        empty_label=_("— Pilih anggota —"),
     )
 
     class Meta:
         model = IllRequest
         fields = ["patron", "title", "author", "isbn", "lender_name", "notes"]
         labels = {
-            "title": "Judul",
-            "author": "Penulis",
-            "isbn": "ISBN",
-            "lender_name": "Perpustakaan penyedia",
-            "notes": "Catatan",
+            "title": _("Judul"),
+            "author": _("Penulis"),
+            "isbn": _("ISBN"),
+            "lender_name": _("Perpustakaan penyedia"),
+            "notes": _("Catatan"),
         }
 
     def __init__(self, *args, **kwargs):
@@ -38,12 +39,12 @@ class IllRequestForm(forms.ModelForm):
         # Pesan validasi Bahasa Indonesia.
         self.fields["patron"].error_messages.update(
             {
-                "required": "Anggota wajib dipilih.",
-                "invalid_choice": "Anggota tidak valid.",
+                "required": _("Anggota wajib dipilih."),
+                "invalid_choice": _("Anggota tidak valid."),
             }
         )
         self.fields["title"].error_messages.update(
-            {"required": "Judul permintaan ILL wajib diisi."}
+            {"required": _("Judul permintaan ILL wajib diisi.")}
         )
         # Pasang data-testid pada tiap widget agar mudah diuji otomatis.
         testids = {
@@ -61,17 +62,17 @@ class IllRequestForm(forms.ModelForm):
         # Judul wajib berisi teks (bukan hanya spasi).
         title = (self.cleaned_data.get("title") or "").strip()
         if not title:
-            raise ValidationError("Judul permintaan ILL wajib diisi.")
+            raise ValidationError(_("Judul permintaan ILL wajib diisi."))
         return title
 
 
 class IllReceiveForm(forms.Form):
     # Form penerimaan koleksi ILL: tanggal jatuh tempo wajib diisi.
     due_date = forms.DateField(
-        label="Tanggal jatuh tempo",
+        label=_("Tanggal jatuh tempo"),
         error_messages={
-            "required": "Tanggal jatuh tempo wajib diisi.",
-            "invalid": "Tanggal jatuh tempo tidak valid.",
+            "required": _("Tanggal jatuh tempo wajib diisi."),
+            "invalid": _("Tanggal jatuh tempo tidak valid."),
         },
         widget=forms.DateInput(
             attrs={"type": "date", "data-testid": "ill-due-date-input"}

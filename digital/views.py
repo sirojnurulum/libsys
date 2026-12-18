@@ -1,5 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from core.audit import log_action
@@ -35,7 +37,7 @@ def staff_ebook_create(request):
         asset.save()
         # Catat audit pembuatan e-book.
         log_action(actor=request.user, action="ebook.create", entity=asset)
-        messages.success(request, "E-book berhasil ditambahkan.")
+        messages.success(request, _("E-book berhasil ditambahkan."))
         return redirect("staff_ebook_list")
     return render(
         request, "staff/ebook_form.html", {"form": form, "is_create": True}
@@ -71,7 +73,7 @@ def staff_ebook_edit(request, pk: int):
             entity=asset,
             metadata={"changed": form.changed_data},
         )
-        messages.success(request, "E-book berhasil diperbarui.")
+        messages.success(request, _("E-book berhasil diperbarui."))
         return redirect("staff_ebook_list")
     return render(
         request, "staff/ebook_form.html", {"form": form, "is_create": False, "asset": asset}
@@ -86,7 +88,7 @@ def staff_ebook_delete(request, pk: int):
     # Riwayat pinjaman dilindungi FK PROTECT: tolak sebelum menyentuh file/audit.
     if asset.loans.exists():
         messages.error(
-            request, "E-book tidak dapat dihapus karena memiliki riwayat peminjaman."
+            request, _("E-book tidak dapat dihapus karena memiliki riwayat peminjaman.")
         )
         return redirect("staff_ebook_list")
     file_name = asset.file.name if asset.file else ""
@@ -103,7 +105,7 @@ def staff_ebook_delete(request, pk: int):
             asset.delete()
     except ProtectedError:
         messages.error(
-            request, "E-book tidak dapat dihapus karena memiliki riwayat peminjaman."
+            request, _("E-book tidak dapat dihapus karena memiliki riwayat peminjaman.")
         )
         return redirect("staff_ebook_list")
     # File fisik baru dihapus setelah transaksi DB commit agar tidak yatim.
@@ -112,7 +114,7 @@ def staff_ebook_delete(request, pk: int):
             storage.delete(file_name)
         except OSError:
             pass
-    messages.success(request, "E-book berhasil dihapus.")
+    messages.success(request, _("E-book berhasil dihapus."))
     return redirect("staff_ebook_list")
 
 
@@ -139,7 +141,7 @@ def staff_network_create(request):
             entity=network,
             metadata={"label": network.label, "cidr": network.cidr},
         )
-        messages.success(request, "Jaringan berhasil ditambahkan.")
+        messages.success(request, _("Jaringan berhasil ditambahkan."))
         return redirect("staff_network_list")
     return render(request, "staff/network_form.html", {"form": form})
 
@@ -157,7 +159,7 @@ def staff_network_delete(request, pk: int):
         metadata={"label": network.label, "cidr": network.cidr},
     )
     network.delete()
-    messages.success(request, "Jaringan berhasil dihapus.")
+    messages.success(request, _("Jaringan berhasil dihapus."))
     return redirect("staff_network_list")
 
 
@@ -182,20 +184,20 @@ STREAM_TOKEN_SALT = "ebook-stream"
 STREAM_TOKEN_MAX_AGE = 300
 
 LENDING_ERROR_MESSAGES = {
-    "ebook_not_found": "E-book tidak ditemukan atau belum diterbitkan.",
-    "patron_not_found": "Anggota tidak ditemukan.",
-    "patron_inactive": "Akun anggota tidak aktif.",
-    "patron_expired": "Masa berlaku keanggotaan sudah habis.",
-    "patron_restricted": "Anggota sedang dibatasi.",
-    "license_unavailable": "Lisensi e-book sedang tidak aktif.",
-    "already_borrowed": "Anda sudah meminjam e-book ini.",
-    "no_copies_available": "Semua salinan e-book sedang dipinjam. Coba lagi nanti.",
-    "loan_not_found": "Pinjaman e-book tidak ditemukan.",
+    "ebook_not_found": _("E-book tidak ditemukan atau belum diterbitkan."),
+    "patron_not_found": _("Anggota tidak ditemukan."),
+    "patron_inactive": _("Akun anggota tidak aktif."),
+    "patron_expired": _("Masa berlaku keanggotaan sudah habis."),
+    "patron_restricted": _("Anggota sedang dibatasi."),
+    "license_unavailable": _("Lisensi e-book sedang tidak aktif."),
+    "already_borrowed": _("Anda sudah meminjam e-book ini."),
+    "no_copies_available": _("Semua salinan e-book sedang dipinjam. Coba lagi nanti."),
+    "loan_not_found": _("Pinjaman e-book tidak ditemukan."),
 }
 
 
 def _lending_error_message(code: str) -> str:
-    return LENDING_ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(LENDING_ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 # Katalog publik: hanya e-book berstatus published.
@@ -244,7 +246,7 @@ def ebook_read(request, pk: int):
             {
                 "asset": asset,
                 "patron": patron,
-                "error": "E-book hanya dapat diakses dari komputer di dalam perpustakaan.",
+                "error": _("E-book hanya dapat diakses dari komputer di dalam perpustakaan."),
                 "stream_url": None,
                 "chapters": [],
             },
@@ -258,7 +260,7 @@ def ebook_read(request, pk: int):
             {
                 "asset": asset,
                 "patron": patron,
-                "error": "Keanggotaan tidak aktif atau masa berlaku sudah habis.",
+                "error": _("Keanggotaan tidak aktif atau masa berlaku sudah habis."),
                 "stream_url": None,
                 "chapters": [],
             },
@@ -269,9 +271,9 @@ def ebook_read(request, pk: int):
     if license_row is not None:
         error_message = None
         if not license_row.is_active:
-            error_message = "Lisensi e-book sedang tidak aktif."
+            error_message = _("Lisensi e-book sedang tidak aktif.")
         elif not has_active_loan(asset, patron):
-            error_message = "Pinjam e-book terlebih dahulu sebelum membacanya."
+            error_message = _("Pinjam e-book terlebih dahulu sebelum membacanya.")
         if error_message:
             return render(
                 request,
@@ -306,7 +308,7 @@ def ebook_read(request, pk: int):
             with asset.file.open("rb") as file_obj:
                 context["chapters"] = extract_epub_text(file_obj)
         except (EpubError, OSError):
-            context["error"] = "Berkas e-book tidak dapat dibaca."
+            context["error"] = _("Berkas e-book tidak dapat dibaca.")
     return render(request, "ebook/viewer.html", context)
 
 
@@ -320,37 +322,37 @@ def ebook_stream(request, pk: int):
             token, salt=STREAM_TOKEN_SALT, max_age=STREAM_TOKEN_MAX_AGE
         )
     except (signing.BadSignature, signing.SignatureExpired):
-        return HttpResponseForbidden("Tautan e-book tidak valid atau kedaluwarsa.")
+        return HttpResponseForbidden(_("Tautan e-book tidak valid atau kedaluwarsa."))
     # Pastikan payload berbentuk dict dan ditujukan untuk ebook pk ini.
     if not isinstance(payload, dict) or payload.get("ebook_id") != pk:
-        return HttpResponseForbidden("Tautan e-book tidak valid.")
+        return HttpResponseForbidden(_("Tautan e-book tidak valid."))
     # Token hanya boleh dipakai oleh akun user yang sama saat token dibuat.
     if not request.user.is_authenticated or request.user.pk != payload.get("user_id"):
-        return HttpResponseForbidden("Tautan e-book bukan untuk akun ini.")
+        return HttpResponseForbidden(_("Tautan e-book bukan untuk akun ini."))
     # Pastikan user adalah anggota (punya patron).
     patron = getattr(request.user, "patron", None)
     if patron is None:
-        return HttpResponseForbidden("Hanya anggota yang dapat membaca e-book.")
+        return HttpResponseForbidden(_("Hanya anggota yang dapat membaca e-book."))
     # Cek keanggotaan masih aktif dan berlaku.
     if not patron_is_eligible(patron):
-        return HttpResponseForbidden("Keanggotaan tidak aktif atau masa berlaku sudah habis.")
+        return HttpResponseForbidden(_("Keanggotaan tidak aktif atau masa berlaku sudah habis."))
     # Cek akses berasal dari jaringan perpustakaan.
     if not is_in_library_network(client_ip(request)):
         return HttpResponseForbidden(
-            "E-book hanya dapat diakses dari komputer di dalam perpustakaan."
+            _("E-book hanya dapat diakses dari komputer di dalam perpustakaan.")
         )
     # E-book harus masih ada dan sudah dipublikasikan.
     asset = EbookAsset.objects.filter(pk=pk, is_published=True).first()
     if asset is None:
-        return HttpResponseForbidden("E-book tidak tersedia.")
+        return HttpResponseForbidden(_("E-book tidak tersedia."))
     # Bila ada baris lisensi: lisensi harus aktif dan anggota punya pinjaman aktif.
     license_row = EbookLicense.objects.filter(ebook=asset).first()
     if license_row is not None:
         if not license_row.is_active:
-            return HttpResponseForbidden("Lisensi e-book sedang tidak aktif.")
+            return HttpResponseForbidden(_("Lisensi e-book sedang tidak aktif."))
         if not has_active_loan(asset, patron):
             return HttpResponseForbidden(
-                "Pinjam e-book terlebih dahulu sebelum membacanya."
+                _("Pinjam e-book terlebih dahulu sebelum membacanya.")
             )
     # Tidak ada file tersimpan -> 404.
     if not asset.file:
@@ -395,7 +397,7 @@ def ebook_borrow(request, pk: int):
     except LendingError as exc:
         messages.error(request, _lending_error_message(exc.code))
     else:
-        messages.success(request, "E-book berhasil dipinjam.")
+        messages.success(request, _("E-book berhasil dipinjam."))
     return redirect("ebook_detail", pk=asset.pk)
 
 
@@ -413,14 +415,14 @@ def ebook_return(request, loan_id: int):
             EbookLoan, pk=loan_id, patron__isnull=True, returned_at__isnull=False
         )
     if loan.returned_at is not None:
-        messages.info(request, "E-book sudah dikembalikan.")
+        messages.info(request, _("E-book sudah dikembalikan."))
         return redirect("member_account")
     try:
         return_ebook(loan_id=loan.pk, patron=patron, now=timezone.now())
     except LendingError as exc:
         messages.error(request, _lending_error_message(exc.code))
     else:
-        messages.success(request, "E-book berhasil dikembalikan.")
+        messages.success(request, _("E-book berhasil dikembalikan."))
     return redirect("member_account")
 
 
@@ -447,7 +449,7 @@ def staff_ebook_license(request, pk: int):
                 "is_active": saved.is_active,
             },
         )
-        messages.success(request, "Lisensi e-book berhasil disimpan.")
+        messages.success(request, _("Lisensi e-book berhasil disimpan."))
         return redirect("staff_ebook_list")
     return render(
         request,

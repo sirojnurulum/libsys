@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from core.decorators import staff_permission_required
@@ -19,19 +21,19 @@ from .services import (
 
 # Pemetaan kode error domain (ErmError.code) -> pesan Bahasa Indonesia untuk pengguna.
 ERROR_MESSAGES = {
-    "resource_not_found": "Sumber daya ERM tidak ditemukan.",
-    "title_required": "Judul sumber daya wajib diisi.",
-    "invalid_resource_type": "Jenis sumber daya tidak valid.",
-    "invalid_coverage_year": "Tahun cakupan harus berupa angka.",
-    "invalid_coverage_range": "Tahun akhir cakupan tidak boleh sebelum tahun mulai.",
-    "invalid_license_date": "Tanggal lisensi tidak valid.",
-    "invalid_license_range": "Tanggal akhir lisensi tidak boleh sebelum tanggal mulai.",
-    "invalid_license_status": "Status lisensi tidak valid.",
-    "invalid_cost": "Biaya tahunan tidak boleh negatif.",
-    "invalid_year": "Tahun minimal 2000.",
-    "invalid_month": "Bulan harus antara 1 dan 12.",
-    "invalid_metric": "Metrik tidak valid.",
-    "invalid_value": "Nilai tidak boleh negatif.",
+    "resource_not_found": _("Sumber daya ERM tidak ditemukan."),
+    "title_required": _("Judul sumber daya wajib diisi."),
+    "invalid_resource_type": _("Jenis sumber daya tidak valid."),
+    "invalid_coverage_year": _("Tahun cakupan harus berupa angka."),
+    "invalid_coverage_range": _("Tahun akhir cakupan tidak boleh sebelum tahun mulai."),
+    "invalid_license_date": _("Tanggal lisensi tidak valid."),
+    "invalid_license_range": _("Tanggal akhir lisensi tidak boleh sebelum tanggal mulai."),
+    "invalid_license_status": _("Status lisensi tidak valid."),
+    "invalid_cost": _("Biaya tahunan tidak boleh negatif."),
+    "invalid_year": _("Tahun minimal 2000."),
+    "invalid_month": _("Bulan harus antara 1 dan 12."),
+    "invalid_metric": _("Metrik tidak valid."),
+    "invalid_value": _("Nilai tidak boleh negatif."),
 }
 
 # URL halaman daftar sumber daya ERM staf (dipakai untuk redirect & tautan kembali).
@@ -40,7 +42,7 @@ LIST_URL = "/staf/erm/"
 
 def _error_message(code: str) -> str:
     # Ambil pesan dari peta; kode tak dikenal -> pesan generik + kode.
-    return ERROR_MESSAGES.get(code, f"Terjadi kesalahan: {code}")
+    return str(ERROR_MESSAGES.get(code, gettext("Terjadi kesalahan: %(code)s") % {"code": code}))
 
 
 # Daftar sumber daya ERM staf dengan filter jenis, status aktif, status lisensi, dan pencarian.
@@ -109,14 +111,14 @@ def staff_erm_create(request):
         except ErmError as exc:
             form.add_error(None, _error_message(exc.code))
         else:
-            messages.success(request, "Sumber daya ERM berhasil ditambahkan.")
+            messages.success(request, _("Sumber daya ERM berhasil ditambahkan."))
             return redirect("staff_erm_list")
     return render(
         request,
         "staff/erm_resource_form.html",
         {
             "form": form,
-            "heading": "Tambah Sumber Daya ERM",
+            "heading": _("Tambah Sumber Daya ERM"),
             "back_url": LIST_URL,
         },
     )
@@ -151,14 +153,14 @@ def staff_erm_edit(request, pk: int):
         except ErmError as exc:
             form.add_error(None, _error_message(exc.code))
         else:
-            messages.success(request, "Sumber daya ERM berhasil diperbarui.")
+            messages.success(request, _("Sumber daya ERM berhasil diperbarui."))
             return redirect("staff_erm_list")
     return render(
         request,
         "staff/erm_resource_form.html",
         {
             "form": form,
-            "heading": "Ubah Sumber Daya ERM",
+            "heading": _("Ubah Sumber Daya ERM"),
             "resource": resource,
             "back_url": f"/staf/erm/{resource.pk}/",
         },
@@ -193,7 +195,7 @@ def staff_erm_delete(request, pk: int):
     except ErmError as exc:
         messages.error(request, _error_message(exc.code))
     else:
-        messages.success(request, "Sumber daya ERM berhasil dihapus.")
+        messages.success(request, _("Sumber daya ERM berhasil dihapus."))
     return redirect("staff_erm_list")
 
 
@@ -217,7 +219,7 @@ def staff_erm_usage_add(request, pk: int):
         except ErmError as exc:
             messages.error(request, _error_message(exc.code))
         else:
-            messages.success(request, "Data penggunaan berhasil disimpan.")
+            messages.success(request, _("Data penggunaan berhasil disimpan."))
     else:
         # Tampilkan error validasi form pertama dalam Bahasa Indonesia.
         first_error = next(iter(form.errors.values()))[0]

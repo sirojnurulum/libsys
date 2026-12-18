@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -107,11 +108,11 @@ class Hold(models.Model):
 
     # Reservasi (hold) anggota atas sebuah judul (bib) agar mendapat giliran saat eksemplar tersedia.
     class Status(models.TextChoices):
-        PENDING = "pending", "Menunggu"  # menunggu eksemplar tersedia
-        READY = "ready", "Siap diambil"  # eksemplar sudah dititipkan di rak hold untuk anggota ini
-        FULFILLED = "fulfilled", "Terpenuhi"  # sudah diambil/dipinjam (terhubung ke loan)
-        CANCELLED = "cancelled", "Dibatalkan"  # dibatalkan
-        EXPIRED = "expired", "Kedaluwarsa"  # hangus karena tidak diambil hingga expires_at
+        PENDING = "pending", _("Menunggu")  # menunggu eksemplar tersedia
+        READY = "ready", _("Siap diambil")  # eksemplar sudah dititipkan di rak hold untuk anggota ini
+        FULFILLED = "fulfilled", _("Terpenuhi")  # sudah diambil/dipinjam (terhubung ke loan)
+        CANCELLED = "cancelled", _("Dibatalkan")  # dibatalkan
+        EXPIRED = "expired", _("Kedaluwarsa")  # hangus karena tidak diambil hingga expires_at
 
     bib = models.ForeignKey(BibliographicRecord, related_name="holds", on_delete=models.CASCADE)  # judul yang direservasi; ikut terhapus bila judul dihapus
     patron = models.ForeignKey(Patron, related_name="holds", on_delete=models.CASCADE)  # anggota yang mereservasi
@@ -138,9 +139,9 @@ class Fine(models.Model):
 
     # Denda yang dibebankan ke anggota (bisa terkait pinjaman tertentu atau manual).
     class Reason(models.TextChoices):
-        LATE = "late", "Terlambat"  # denda keterlambatan pengembalian
-        LOST = "lost", "Hilang"  # denda koleksi hilang
-        DAMAGED = "damaged", "Rusak"  # denda koleksi rusak
+        LATE = "late", _("Terlambat")  # denda keterlambatan pengembalian
+        LOST = "lost", _("Hilang")  # denda koleksi hilang
+        DAMAGED = "damaged", _("Rusak")  # denda koleksi rusak
         MANUAL = "manual", "Manual"  # denda yang dibebankan manual
 
     patron = models.ForeignKey(Patron, related_name="fines", on_delete=models.CASCADE)  # anggota yang didenda

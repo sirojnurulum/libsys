@@ -18,6 +18,8 @@ from django.db import IntegrityError, transaction
 
 # Import timezone untuk waktu aware.
 from django.utils import timezone
+from django.utils.translation import gettext as _t
+from django.utils.translation import gettext_lazy as _
 
 # Import model sirkulasi untuk mencari pinjaman dan hold.
 from circulation.models import Hold, Loan
@@ -137,12 +139,17 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
         }
         # Jatuh tempo besok -> kandidat DUE_SOON.
         if loan.due_at == today + timedelta(days=1):
-            subject = f"Pengingat jatuh tempo: {title}"
-            body = (
-                f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
-                f"jatuh tempo pada {loan.due_at.isoformat()}. "
+            subject = _t("Pengingat jatuh tempo: %(title)s") % {"title": title}
+            body = _t(
+                'Halo %(name)s, buku "%(title)s" (barcode %(barcode)s) '
+                "jatuh tempo pada %(due)s. "
                 "Silakan kembalikan atau perpanjang di perpustakaan."
-            )
+            ) % {
+                "name": patron.full_name,
+                "title": title,
+                "barcode": loan.item.barcode,
+                "due": loan.due_at.isoformat(),
+            }
             subject, body = _apply_template(
                 templates.get(NotificationLog.Kind.DUE_SOON),
                 context,
@@ -164,11 +171,16 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
             )
         # Sudah lewat jatuh tempo -> kandidat OVERDUE (dedupe per hari).
         elif loan.due_at < today:
-            subject = f"Keterlambatan: {title}"
-            body = (
-                f"Halo {patron.full_name}, buku \"{title}\" (barcode {loan.item.barcode}) "
-                f"terlambat sejak {loan.due_at.isoformat()}. Mohon segera dikembalikan."
-            )
+            subject = _t("Keterlambatan: %(title)s") % {"title": title}
+            body = _t(
+                'Halo %(name)s, buku "%(title)s" (barcode %(barcode)s) '
+                "terlambat sejak %(due)s. Mohon segera dikembalikan."
+            ) % {
+                "name": patron.full_name,
+                "title": title,
+                "barcode": loan.item.barcode,
+                "due": loan.due_at.isoformat(),
+            }
             subject, body = _apply_template(
                 templates.get(NotificationLog.Kind.OVERDUE),
                 context,
@@ -207,7 +219,7 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
         title = hold.bib.title
         # Tanggal kedaluwarsa hold atau "segera" bila tidak ditetapkan.
         expiry = (
-            hold.expires_at.isoformat() if hold.expires_at else "segera"
+            hold.expires_at.isoformat() if hold.expires_at else str(_("segera"))
         )
         # Konteks placeholder yang tersedia untuk template hold.
         context = {
@@ -217,11 +229,11 @@ def _candidates(now, channel: str = NotificationLog.Channel.EMAIL) -> list[Candi
             "due_date": "",
             "expiry": expiry,
         }
-        subject = f"Reservasi siap diambil: {title}"
-        body = (
-            f"Halo {patron.full_name}, reservasi buku \"{title}\" sudah siap diambil "
-            f"di rak titipan sampai {expiry}."
-        )
+        subject = _t("Reservasi siap diambil: %(title)s") % {"title": title}
+        body = _t(
+            'Halo %(name)s, reservasi buku "%(title)s" sudah siap diambil '
+            "di rak titipan sampai %(expiry)s."
+        ) % {"name": patron.full_name, "title": title, "expiry": expiry}
         subject, body = _apply_template(
             templates.get(NotificationLog.Kind.HOLD_READY),
             context,

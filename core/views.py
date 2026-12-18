@@ -9,6 +9,7 @@ from django.db import DatabaseError, connection
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 from .decorators import staff_permission_required, staff_required
 
@@ -29,11 +30,11 @@ def healthz(request):
 # Form login staf: widget diberi data-testid agar stabil untuk pengujian E2E.
 class StaffLoginForm(AuthenticationForm):
     username = forms.CharField(
-        label="Nama pengguna",
+        label=_("Nama pengguna"),
         widget=forms.TextInput(attrs={"data-testid": "staff-login-username-input"}),
     )
     password = forms.CharField(
-        label="Password",
+        label=_("Password"),
         strip=False,
         widget=forms.PasswordInput(attrs={"data-testid": "staff-login-password-input"}),
     )

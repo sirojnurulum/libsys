@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 import socketserver
 
+from django.utils.translation import gettext as _
+
 from .protocol import (
     MALFORMED_MESSAGE,
     MAX_MESSAGE_SIZE,
@@ -52,7 +54,7 @@ class SIP2RequestHandler(socketserver.StreamRequestHandler):
                 while MESSAGE_DELIMITER in buffer:
                     raw, buffer = buffer.split(MESSAGE_DELIMITER, 1)
                     if len(raw) > MAX_MESSAGE_SIZE:
-                        self._send(build_error_response("Pesan terlalu panjang."))
+                        self._send(build_error_response(_("Pesan terlalu panjang.")))
                         continue
                     response, authenticated = handle_message(
                         raw, authenticated=authenticated

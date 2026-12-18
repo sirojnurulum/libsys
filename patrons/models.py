@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -14,9 +15,9 @@ class Patron(models.Model):
 
     # Data anggota perpustakaan. Terhubung 1-1 dengan akun User Django untuk login anggota.
     class Category(models.TextChoices):
-        GENERAL = "general", "Umum"  # anggota umum
-        STUDENT = "student", "Pelajar/Mahasiswa"  # anggota pelajar/mahasiswa
-        TEACHER = "teacher", "Guru/Dosen"  # anggota guru/dosen
+        GENERAL = "general", _("Umum")  # anggota umum
+        STUDENT = "student", _("Pelajar/Mahasiswa")  # anggota pelajar/mahasiswa
+        TEACHER = "teacher", _("Guru/Dosen")  # anggota guru/dosen
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="patron"

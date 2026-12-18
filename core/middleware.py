@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpResponse
+from django.utils.translation import gettext as _
 
 # Path login yang dibatasi percobaan POST-nya (anggota, staf, dan admin Django).
 LOGIN_PATHS = frozenset({"/masuk/", "/staf/login/", "/admin/login/"})
@@ -76,7 +77,7 @@ class LoginRateLimitMiddleware:
         # Batas sudah tercapai -> tolak sebelum view memproses login berikutnya.
         if attempts >= limit:
             response = HttpResponse(
-                "Terlalu banyak percobaan login. Coba lagi beberapa menit lagi.",
+                _("Terlalu banyak percobaan login. Coba lagi beberapa menit lagi."),
                 status=429,
                 content_type="text/plain; charset=utf-8",
             )

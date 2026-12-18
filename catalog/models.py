@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -73,26 +74,26 @@ class Item(models.Model):
 
     # Pilihan jenis item.
     class Type(models.TextChoices):
-        BOOK = "book", "Buku"
-        JOURNAL = "journal", "Jurnal"
-        MULTIMEDIA = "multimedia", "Multimedia"
+        BOOK = "book", _("Buku")
+        JOURNAL = "journal", _("Jurnal")
+        MULTIMEDIA = "multimedia", _("Multimedia")
 
     # Pilihan kondisi fisik item.
     class Condition(models.TextChoices):
-        GOOD = "good", "Baik"
-        FAIR = "fair", "Cukup"
-        DAMAGED = "damaged", "Rusak"
+        GOOD = "good", _("Baik")
+        FAIR = "fair", _("Cukup")
+        DAMAGED = "damaged", _("Rusak")
 
     # Pilihan status sirkulasi item.
     class Status(models.TextChoices):
-        AVAILABLE = "available", "Tersedia"
-        ON_LOAN = "on_loan", "Dipinjam"
-        ON_HOLD_SHELF = "on_hold_shelf", "Di rak titipan"
-        IN_TRANSIT = "in_transit", "Dalam transit"
-        MISSING = "missing", "Hilang"
-        LOST = "lost", "Hilang permanen"
-        DAMAGED = "damaged", "Rusak"
-        PROCESSING = "processing", "Diproses"
+        AVAILABLE = "available", _("Tersedia")
+        ON_LOAN = "on_loan", _("Dipinjam")
+        ON_HOLD_SHELF = "on_hold_shelf", _("Di rak titipan")
+        IN_TRANSIT = "in_transit", _("Dalam transit")
+        MISSING = "missing", _("Hilang")
+        LOST = "lost", _("Hilang permanen")
+        DAMAGED = "damaged", _("Rusak")
+        PROCESSING = "processing", _("Diproses")
 
     # Relasi ke bibliografi induk; jika bib dihapus, item ikut terhapus.
     bib = models.ForeignKey(BibliographicRecord, related_name="items", on_delete=models.CASCADE)
@@ -209,7 +210,7 @@ class Authority(models.Model):
     class HeadingType(models.TextChoices):
         PERSONAL = "personal", "Nama Pribadi"
         CORPORATE = "corporate", "Nama Korporasi"
-        SUBJECT = "subject", "Subjek"
+        SUBJECT = "subject", _("Subjek")
         UNIFORM = "uniform", "Judul Seragam"
 
     # Istilah/heading utama yang dikendalikan.

@@ -12,7 +12,6 @@ Format pesan SIP2:
   modulo 65535.
 - Pemisah pesan pada socket TCP = karakter CR (``\\r``).
 """
-
 from __future__ import annotations
 
 import hmac
@@ -21,6 +20,8 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+
+from django.utils.translation import gettext as _
 
 MESSAGE_DELIMITER = "\r"  # Pemisah pesan SIP2 pada koneksi TCP.
 FIELD_TERMINATOR = "|"  # Penutup setiap field variabel.
@@ -141,7 +142,9 @@ def build_message(
         parts.append(text.ljust(length))
     for key, value in (fields or {}).items():
         if not isinstance(key, str) or len(key) != 2:
-            raise SIP2ProtocolError(f"Kode field variabel harus 2 karakter: {key}")
+            raise SIP2ProtocolError(
+                f"Kode field variabel harus 2 karakter: {key}"
+            )
         parts.append(f"{key}{_clean_value(value)}{FIELD_TERMINATOR}")
     body = "".join(parts)
     if checksum:
@@ -213,7 +216,7 @@ def verify_checksum(message: str) -> bool:
 
 def error_message(code: str) -> str:
     # Terjemahkan kode CirculationError ke pesan Indonesia untuk field AF.
-    return ERROR_MESSAGES.get(code, DEFAULT_ERROR_MESSAGE)
+    return _(ERROR_MESSAGES.get(code, DEFAULT_ERROR_MESSAGE))
 
 
 def build_error_response(message: str = MALFORMED_MESSAGE, *, sequence: str = "0") -> str:
@@ -283,8 +286,8 @@ def _handle_login(msg: SIP2Message) -> tuple[str, bool]:
     user_ok = hmac.compare_digest(msg.fixed.get("login_user", ""), expected_user)
     password_ok = hmac.compare_digest(msg.fixed.get("login_password", ""), expected_password)
     if user_ok and password_ok:
-        return _login_response(True, sequence, "Login berhasil."), True
-    return _login_response(False, sequence, "Login gagal: kredensial tidak valid."), False
+        return _login_response(True, sequence, _("Login berhasil.")), True
+    return _login_response(False, sequence, _("Login gagal: kredensial tidak valid.")), False
 
 
 def _handle_checkout(msg: SIP2Message, actor) -> str:
@@ -297,7 +300,7 @@ def _handle_checkout(msg: SIP2Message, actor) -> str:
     barcode = msg.field("AB").strip()
     if not member_no or not barcode:
         return _circulation_response(
-            "12", msg, False, {"AF": "Nomor anggota dan barcode koleksi wajib diisi."}
+            "12", msg, False, {"AF": _("Nomor anggota dan barcode koleksi wajib diisi.")}
         )
     item = Item.objects.select_related("bib").filter(barcode=barcode).first()
     if item is None:
@@ -305,14 +308,14 @@ def _handle_checkout(msg: SIP2Message, actor) -> str:
             "12",
             msg,
             False,
-            {"AA": member_no, "AB": barcode, "AF": f"Koleksi tidak ditemukan: {barcode}."},
+            {"AA": member_no, "AB": barcode, "AF": _("Koleksi tidak ditemukan: %(barcode)s.") % {"barcode": barcode}},
         )
     if not Patron.objects.filter(member_no=member_no).exists():
         return _circulation_response(
             "12",
             msg,
             False,
-            {"AA": member_no, "AB": barcode, "AF": f"Anggota tidak ditemukan: {member_no}."},
+            {"AA": member_no, "AB": barcode, "AF": _("Anggota tidak ditemukan: %(member_no)s.") % {"member_no": member_no}},
         )
     try:
         loan = checkout_item(
@@ -333,7 +336,7 @@ def _handle_checkout(msg: SIP2Message, actor) -> str:
         "AB": barcode,
         "AJ": item.bib.title,
         "AH": loan.due_at.strftime("%Y%m%d"),
-        "AF": f"Peminjaman berhasil. Jatuh tempo: {loan.due_at.isoformat()}.",
+        "AF": _("Peminjaman berhasil. Jatuh tempo: %(due)s.") % {"due": loan.due_at.isoformat()},
     }
     return _circulation_response("12", msg, True, fields)
 
@@ -346,14 +349,14 @@ def _handle_checkin(msg: SIP2Message, actor) -> str:
     barcode = msg.field("AB").strip()
     member_no = msg.field("AA").strip()
     if not barcode:
-        return _circulation_response("10", msg, False, {"AF": "Barcode koleksi wajib diisi."})
+        return _circulation_response("10", msg, False, {"AF": _("Barcode koleksi wajib diisi.")})
     item = Item.objects.select_related("bib").filter(barcode=barcode).first()
     if item is None:
         return _circulation_response(
             "10",
             msg,
             False,
-            {"AB": barcode, "AF": f"Koleksi tidak ditemukan: {barcode}."},
+            {"AB": barcode, "AF": _("Koleksi tidak ditemukan: %(barcode)s.") % {"barcode": barcode}},
         )
     try:
         result = checkin_item(
@@ -366,9 +369,11 @@ def _handle_checkin(msg: SIP2Message, actor) -> str:
     fields = {"AB": barcode, "AJ": item.bib.title}
     if member_no:
         fields["AA"] = member_no
-    message = "Pengembalian berhasil."
+    message = _("Pengembalian berhasil.")
     if result.fine is not None:
-        message += f" Denda: {_format_rupiah(result.fine.amount_cents)}."
+        message += _(" Denda: %(amount)s.") % {
+            "amount": _format_rupiah(result.fine.amount_cents)
+        }
     fields["AF"] = message
     return _circulation_response("10", msg, True, fields)
 
@@ -384,7 +389,7 @@ def _handle_renew(msg: SIP2Message, actor) -> str:
     barcode = msg.field("AB").strip()
     if not member_no or not barcode:
         return _circulation_response(
-            "30", msg, False, {"AF": "Nomor anggota dan barcode koleksi wajib diisi."}
+            "30", msg, False, {"AF": _("Nomor anggota dan barcode koleksi wajib diisi.")}
         )
     item = Item.objects.select_related("bib").filter(barcode=barcode).first()
     if item is None:
@@ -392,14 +397,14 @@ def _handle_renew(msg: SIP2Message, actor) -> str:
             "30",
             msg,
             False,
-            {"AA": member_no, "AB": barcode, "AF": f"Koleksi tidak ditemukan: {barcode}."},
+            {"AA": member_no, "AB": barcode, "AF": _("Koleksi tidak ditemukan: %(barcode)s.") % {"barcode": barcode}},
         )
     if not Patron.objects.filter(member_no=member_no).exists():
         return _circulation_response(
             "30",
             msg,
             False,
-            {"AA": member_no, "AB": barcode, "AF": f"Anggota tidak ditemukan: {member_no}."},
+            {"AA": member_no, "AB": barcode, "AF": _("Anggota tidak ditemukan: %(member_no)s.") % {"member_no": member_no}},
         )
     loan = (
         Loan.objects.filter(
@@ -416,7 +421,7 @@ def _handle_renew(msg: SIP2Message, actor) -> str:
             {
                 "AA": member_no,
                 "AB": barcode,
-                "AF": "Tidak ada pinjaman aktif untuk anggota dan koleksi ini.",
+                "AF": _("Tidak ada pinjaman aktif untuk anggota dan koleksi ini."),
             },
         )
     try:
@@ -433,7 +438,7 @@ def _handle_renew(msg: SIP2Message, actor) -> str:
         "AB": barcode,
         "AJ": item.bib.title,
         "AH": loan.due_at.strftime("%Y%m%d"),
-        "AF": f"Perpanjangan berhasil. Jatuh tempo: {loan.due_at.isoformat()}.",
+        "AF": _("Perpanjangan berhasil. Jatuh tempo: %(due)s.") % {"due": loan.due_at.isoformat()},
     }
     return _circulation_response("30", msg, True, fields)
 
@@ -450,7 +455,7 @@ def _handle_patron_status(msg: SIP2Message) -> str:
         return build_message(
             "64",
             {"patron_status": "N" * 14, "language": "ind", "transaction_date": txn},
-            _with_sequence(msg, {"AF": "Nomor anggota wajib diisi."}),
+            _with_sequence(msg, {"AF": _("Nomor anggota wajib diisi.")}),
         )
     patron = Patron.objects.filter(member_no=member_no).first()
     if patron is None:
@@ -458,7 +463,7 @@ def _handle_patron_status(msg: SIP2Message) -> str:
             "64",
             {"patron_status": "N" * 14, "language": "ind", "transaction_date": txn},
             _with_sequence(
-                msg, {"AA": member_no, "AF": f"Anggota tidak ditemukan: {member_no}."}
+                msg, {"AA": member_no, "AF": _("Anggota tidak ditemukan: %(member_no)s.") % {"member_no": member_no}}
             ),
         )
     today = timezone.localdate()
@@ -468,16 +473,21 @@ def _handle_patron_status(msg: SIP2Message) -> str:
     # 14 flag status: 13 flag larangan (Y = ditolak) + flag terakhir valid patron (Y = valid).
     flags = ("N" if valid else "Y") + "N" * 12 + ("Y" if valid else "N")
     if valid:
-        summary = f"Anggota aktif. Nama: {patron.full_name}. Tidak ada restriksi."
+        summary = _("Anggota aktif. Nama: %(name)s. Tidak ada restriksi.") % {
+            "name": patron.full_name
+        }
     else:
         reasons = []
         if not patron.is_active:
-            reasons.append("tidak aktif")
+            reasons.append(_("tidak aktif"))
         if expired:
-            reasons.append("masa berlaku habis")
+            reasons.append(_("masa berlaku habis"))
         if restricted:
-            reasons.append("direstriksi")
-        summary = f"Anggota bermasalah: {', '.join(reasons)}. Nama: {patron.full_name}."
+            reasons.append(_("direstriksi"))
+        summary = _("Anggota bermasalah: %(reasons)s. Nama: %(name)s.") % {
+            "reasons": ", ".join(str(r) for r in reasons),
+            "name": patron.full_name,
+        }
     fields = {"AA": member_no, "AE": patron.full_name, "AF": summary}
     return build_message(
         "64",
@@ -492,16 +502,17 @@ def _handle_item_status(msg: SIP2Message) -> str:
 
     barcode = msg.field("AB").strip()
     if not barcode:
-        return _circulation_response("18", msg, False, {"AF": "Barcode koleksi wajib diisi."})
+        return _circulation_response("18", msg, False, {"AF": _("Barcode koleksi wajib diisi.")})
     item = Item.objects.select_related("bib").filter(barcode=barcode).first()
     if item is None:
         return _circulation_response(
-            "18", msg, False, {"AB": barcode, "AF": f"Koleksi tidak ditemukan: {barcode}."}
+            "18", msg, False, {"AB": barcode, "AF": _("Koleksi tidak ditemukan: %(barcode)s.") % {"barcode": barcode}}
         )
     fields = {
         "AB": barcode,
         "AJ": item.bib.title,
-        "AF": f"Status koleksi: {item.status} ({item.get_status_display()}).",
+        "AF": _("Status koleksi: %(status)s (%(label)s).")
+        % {"status": item.status, "label": item.get_status_display()},
     }
     return _circulation_response("18", msg, True, fields)
 
@@ -533,11 +544,11 @@ def handle_message(
                     "language": "ind",
                     "transaction_date": transaction_date(),
                 },
-                _with_sequence(msg, {"AF": UNAUTHENTICATED_MESSAGE}),
+                _with_sequence(msg, {"AF": _(UNAUTHENTICATED_MESSAGE)}),
             )
         else:
             response = _circulation_response(
-                RESPONSE_FOR[msg.code], msg, False, {"AF": UNAUTHENTICATED_MESSAGE}
+                RESPONSE_FOR[msg.code], msg, False, {"AF": _(UNAUTHENTICATED_MESSAGE)}
             )
         return response, False
 

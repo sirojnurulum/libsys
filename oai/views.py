@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
@@ -95,15 +96,15 @@ def _parse_date_arg(value: str, label: str) -> tuple[datetime, str]:
         try:
             day = date.fromisoformat(text)
         except ValueError as exc:
-            raise OAIError("badArgument", f"Format {label} tidak valid.") from exc
+            raise OAIError("badArgument", _("Format %(label)s tidak valid.") % {"label": label}) from exc
         return datetime.combine(day, time.min, tzinfo=UTC), "day"
     if _DATETIME_RE.fullmatch(text):
         try:
             parsed = datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
         except ValueError as exc:
-            raise OAIError("badArgument", f"Format {label} tidak valid.") from exc
+            raise OAIError("badArgument", _("Format %(label)s tidak valid.") % {"label": label}) from exc
         return parsed, "second"
-    raise OAIError("badArgument", f"Format {label} tidak valid.")
+    raise OAIError("badArgument", _("Format %(label)s tidak valid.") % {"label": label})
 
 
 def _parse_bounds(from_raw: str, until_raw: str):
@@ -118,9 +119,9 @@ def _parse_bounds(from_raw: str, until_raw: str):
         until_dt, until_granularity = _parse_date_arg(until_raw, "until")
     if from_dt is not None and until_dt is not None:
         if from_granularity != until_granularity:
-            raise OAIError("badArgument", "Granularitas from dan until harus sama.")
+            raise OAIError("badArgument", _("Granularitas from dan until harus sama."))
         if from_dt > until_dt:
-            raise OAIError("badArgument", "from harus kurang dari atau sama dengan until.")
+            raise OAIError("badArgument", _("from harus kurang dari atau sama dengan until."))
     start = from_dt
     end_exclusive = None
     if until_dt is not None:
@@ -241,7 +242,7 @@ def _parse_identifier(identifier: str) -> int:
     # Batasi 18 digit ASCII agar int() aman dan identifier Unicode ditolak.
     match = re.fullmatch(r"oai:libsys:bib:([0-9]{1,18})", identifier or "")
     if not match:
-        raise OAIError("idDoesNotExist", "Identifier tidak dikenal.")
+        raise OAIError("idDoesNotExist", _("Identifier tidak dikenal."))
     return int(match.group(1))
 
 
@@ -249,16 +250,16 @@ def _validate_prefix(params) -> None:
     # metadataPrefix wajib ada dan hanya oai_dc yang didukung.
     prefix = params.get("metadataPrefix", "")
     if not prefix:
-        raise OAIError("badArgument", "metadataPrefix wajib diisi.")
+        raise OAIError("badArgument", _("metadataPrefix wajib diisi."))
     if prefix != "oai_dc":
-        raise OAIError("cannotDisseminateFormat", "Format metadata tidak didukung.")
+        raise OAIError("cannotDisseminateFormat", _("Format metadata tidak didukung."))
 
 
 def _validate_request(params) -> str:
     # Validasi verb, argumen duplikat, argumen ilegal, dan aturan resumptionToken.
     values = params.getlist("verb") if hasattr(params, "getlist") else [params.get("verb", "")]
     if len(values) != 1 or values[0] not in VALID_VERBS:
-        raise OAIError("badVerb", "Verb tidak valid atau tidak ada.")
+        raise OAIError("badVerb", _("Verb tidak valid atau tidak ada."))
     verb = values[0]
     allowed = VERB_ARGS[verb]
     for key in params:
@@ -268,15 +269,15 @@ def _validate_request(params) -> str:
             params.getlist(key) if hasattr(params, "getlist") else [params.get(key)]
         )
         if len(key_values) > 1:
-            raise OAIError("badArgument", f"Argumen {key} duplikat.")
+            raise OAIError("badArgument", _("Argumen %(key)s duplikat.") % {"key": key})
         if key not in allowed:
-            raise OAIError("badArgument", f"Argumen {key} tidak dikenal untuk {verb}.")
+            raise OAIError("badArgument", _("Argumen %(key)s tidak dikenal untuk %(verb)s.") % {"key": key, "verb": verb})
     if "resumptionToken" in params:
         if not params.get("resumptionToken"):
-            raise OAIError("badResumptionToken", "Token tidak valid.")
+            raise OAIError("badResumptionToken", _("Token tidak valid."))
         extra = set(params.keys()) - {"verb", "resumptionToken"}
         if extra:
-            raise OAIError("badArgument", "resumptionToken tidak boleh digabung argumen lain.")
+            raise OAIError("badArgument", _("resumptionToken tidak boleh digabung argumen lain."))
     return verb
 
 
@@ -301,13 +302,13 @@ def _list_records(request, root, now, params, *, verb: str, with_metadata: bool)
         try:
             payload = signing.loads(token, salt=TOKEN_SALT, max_age=TOKEN_MAX_AGE)
         except signing.BadSignature as exc:
-            raise OAIError("badResumptionToken", "Token tidak valid.") from exc
+            raise OAIError("badResumptionToken", _("Token tidak valid.")) from exc
         if (
             not isinstance(payload, dict)
             or payload.get("verb") != verb
             or payload.get("metadataPrefix") != "oai_dc"
         ):
-            raise OAIError("badResumptionToken", "Token tidak valid.")
+            raise OAIError("badResumptionToken", _("Token tidak valid."))
         from_raw = payload.get("from", "")
         until_raw = payload.get("until", "")
         set_raw = payload.get("set", "")
@@ -315,13 +316,13 @@ def _list_records(request, root, now, params, *, verb: str, with_metadata: bool)
             cursor_time = datetime.fromisoformat(payload["last_updated"])
             last_id = int(payload["last_id"])
         except (KeyError, TypeError, ValueError) as exc:
-            raise OAIError("badResumptionToken", "Token tidak valid.") from exc
+            raise OAIError("badResumptionToken", _("Token tidak valid.")) from exc
         if timezone.is_naive(cursor_time):
             cursor_time = cursor_time.replace(tzinfo=UTC)
     else:
         _validate_prefix(params)
         if set_raw:
-            raise OAIError("noSetHierarchy", "Set tidak didukung.")
+            raise OAIError("noSetHierarchy", _("Set tidak didukung."))
     start, end_exclusive = _parse_bounds(from_raw, until_raw)
 
     # Urutan stabil (updated_at, id) dan filter tanggal inklusif penuh.
@@ -341,8 +342,8 @@ def _list_records(request, root, now, params, *, verb: str, with_metadata: bool)
     rows = list(queryset[: page_size + 1])
     if not rows:
         if had_token:
-            raise OAIError("badResumptionToken", "Token tidak valid atau data berubah.")
-        raise OAIError("noRecordsMatch", "Tidak ada data yang cocok.")
+            raise OAIError("badResumptionToken", _("Token tidak valid atau data berubah."))
+        raise OAIError("noRecordsMatch", _("Tidak ada data yang cocok."))
     has_more = len(rows) > page_size
     page_rows = rows[:page_size]
 
@@ -423,10 +424,10 @@ def oai_view(request):
             if "identifier" in params:
                 identifier = params.get("identifier", "")
                 if not identifier:
-                    raise OAIError("badArgument", "identifier tidak boleh kosong.")
+                    raise OAIError("badArgument", _("identifier tidak boleh kosong."))
                 pk = _parse_identifier(identifier)
                 if not BibliographicRecord.objects.filter(pk=pk).exists():
-                    raise OAIError("idDoesNotExist", "Identifier tidak dikenal.")
+                    raise OAIError("idDoesNotExist", _("Identifier tidak dikenal."))
             formats = ET.SubElement(root, f"{{{OAI_NS}}}ListMetadataFormats")
             fmt = ET.SubElement(formats, f"{{{OAI_NS}}}metadataFormat")
             ET.SubElement(fmt, f"{{{OAI_NS}}}metadataPrefix").text = "oai_dc"
@@ -437,18 +438,18 @@ def oai_view(request):
             return _xml_response(root)
 
         if verb == "ListSets":
-            raise OAIError("noSetHierarchy", "Repositori ini belum mendukung set.")
+            raise OAIError("noSetHierarchy", _("Repositori ini belum mendukung set."))
 
         if verb == "GetRecord":
             # identifier wajib diperiksa sebelum validasi metadataPrefix.
             identifier = params.get("identifier", "")
             if not identifier:
-                raise OAIError("badArgument", "identifier wajib diisi.")
+                raise OAIError("badArgument", _("identifier wajib diisi."))
             _validate_prefix(params)
             pk = _parse_identifier(identifier)
             bib = BibliographicRecord.objects.filter(pk=pk).first()
             if bib is None:
-                raise OAIError("idDoesNotExist", "Identifier tidak dikenal.")
+                raise OAIError("idDoesNotExist", _("Identifier tidak dikenal."))
             container = ET.SubElement(root, f"{{{OAI_NS}}}GetRecord")
             container.append(_record_element(bib, with_metadata=True))
             return _xml_response(root)
@@ -464,5 +465,5 @@ def oai_view(request):
     except OAIError as exc:
         return _xml_response(_error_root(request, now, params, exc.code, exc.detail))
     return _xml_response(
-        _error_root(request, now, params, "badVerb", "Verb tidak valid atau tidak ada.")
+        _error_root(request, now, params, "badVerb", _("Verb tidak valid atau tidak ada."))
     )

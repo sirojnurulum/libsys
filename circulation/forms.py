@@ -1,17 +1,18 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from .models import Holiday, LoanPolicy
 
 
 class FinePolicyForm(forms.ModelForm):
     # Form pengaturan kebijakan denda. Input nominal dalam RUPIAH, lalu dikonversi ke SEN saat simpan.
-    fine_per_day_rupiah = forms.IntegerField(label="Denda per hari (Rp)", min_value=0)
-    fine_cap_rupiah = forms.IntegerField(label="Batas maksimal denda (Rp)", min_value=0)
+    fine_per_day_rupiah = forms.IntegerField(label=_("Denda per hari (Rp)"), min_value=0)
+    fine_cap_rupiah = forms.IntegerField(label=_("Batas maksimal denda (Rp)"), min_value=0)
     block_fine_threshold_rupiah = forms.IntegerField(
-        label="Ambang blokir denda (Rp)", min_value=0
+        label=_("Ambang blokir denda (Rp)"), min_value=0
     )
     replacement_price_rupiah = forms.IntegerField(
-        label="Biaya pengganti default (Rp)", min_value=0
+        label=_("Biaya pengganti default (Rp)"), min_value=0
     )
 
     class Meta:
@@ -68,13 +69,13 @@ class FinePolicyForm(forms.ModelForm):
         cleaned = super().clean() or {}
         # Pengali denda minimal 1 agar denda tidak nol/negatif
         if cleaned.get("fine_multiplier") is not None and cleaned["fine_multiplier"] < 1:
-            self.add_error("fine_multiplier", "Pengali minimal 1.")
+            self.add_error("fine_multiplier", _("Pengali minimal 1."))
         # Lama pinjam minimal 1 hari
         if cleaned.get("loan_days") is not None and cleaned["loan_days"] < 1:
-            self.add_error("loan_days", "Lama pinjam minimal 1 hari.")
+            self.add_error("loan_days", _("Lama pinjam minimal 1 hari."))
         # Batas jumlah pinjaman minimal 1
         if cleaned.get("max_items") is not None and cleaned["max_items"] < 1:
-            self.add_error("max_items", "Batas jumlah pinjaman minimal 1.")
+            self.add_error("max_items", _("Batas jumlah pinjaman minimal 1."))
         category = cleaned.get("patron_category")
         item_type = cleaned.get("item_type")
         if category and item_type:
@@ -85,7 +86,7 @@ class FinePolicyForm(forms.ModelForm):
                 duplicate = duplicate.exclude(pk=self.instance.pk)
             if duplicate.exists():
                 raise forms.ValidationError(
-                    "Kebijakan untuk kategori dan jenis koleksi ini sudah ada."
+                    _("Kebijakan untuk kategori dan jenis koleksi ini sudah ada.")
                 )
         return cleaned
 
@@ -107,18 +108,18 @@ class FinePolicyForm(forms.ModelForm):
 class HolidayForm(forms.ModelForm):
     # Form tambah hari libur: tanggal (unik) dan nama hari libur dengan pesan validasi Indonesia.
     date = forms.DateField(
-        label="Tanggal",
+        label=_("Tanggal"),
         widget=forms.DateInput(attrs={"type": "date", "data-testid": "holiday-date-input"}),
         error_messages={
-            "required": "Tanggal libur wajib diisi.",
-            "invalid": "Format tanggal tidak valid.",
+            "required": _("Tanggal libur wajib diisi."),
+            "invalid": _("Format tanggal tidak valid."),
         },
     )
     name = forms.CharField(
-        label="Nama hari libur",
+        label=_("Nama hari libur"),
         max_length=120,
         widget=forms.TextInput(attrs={"data-testid": "holiday-name-input"}),
-        error_messages={"required": "Nama hari libur wajib diisi."},
+        error_messages={"required": _("Nama hari libur wajib diisi.")},
     )
 
     class Meta:
@@ -132,5 +133,5 @@ class HolidayForm(forms.ModelForm):
         if self.instance.pk is not None:
             duplicate = duplicate.exclude(pk=self.instance.pk)
         if duplicate.exists():
-            raise forms.ValidationError("Tanggal libur ini sudah ada.")
+            raise forms.ValidationError(_("Tanggal libur ini sudah ada."))
         return value
